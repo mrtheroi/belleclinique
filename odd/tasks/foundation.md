@@ -32,7 +32,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 |----|-------|-------|--------|--------|
 | T1 | S1 | inline | done (pest 2/2, larastan max 0 errors) | see L5 |
 | T2 | S1 | inline | done (RED: heading not found → GREEN vitest 1/1; tsc strict 0; oxlint 0) | see L7 |
-| T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | pending | — |
+| T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | done, verification pending (pest 11/11, larastan 0) | see L8 |
 | T4 | S2 | inline | pending | — |
 | T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
@@ -55,3 +55,4 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L5 (2026-12-22, user):** "no levantes postgress por que tengo un docker en la nube y ese usaremos" — no local Postgres; dev DB is the user's cloud Postgres, configured by the user in `backend/.env` (agent cannot read/edit `.env*`). T1: Laravel 13.49 skeleton, `install:api` (Sanctum), `statefulApi()`, Pest 5, Larastan level max, `strict_types` in `app/`, `app/Modules/`. Tests still run on SQLite in memory: pending decision.
 - **L6 (2026-12-22, user):** "sqlite" — tests keep running on SQLite in memory (`phpunit.xml`); risk accepted: Postgres-specific behavior is not covered by tests.
 - **L7 (2026-12-22):** T2 — Vite 8 + React 19 + TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), Tailwind 4, shadcn/ui (base-nova, neutral), TanStack Router (file routes) + Query, Zod, Vitest + Testing Library. Linter is oxlint (shipped by Vite template) with `typescript/no-explicit-any: error` instead of ESLint. `fsevents` install script left unapproved (optional).
+- **L8 (2026-12-22):** T3 TDD cycles (RED reason → GREEN): login 404→200; invalid credentials 500→422 `auth.failed`; inactive user 200→422 (same generic message, no account enumeration); `/me` 404→200/401; logout 404→204/401; `InitialAdminSeeder` missing class→created via `firstOrCreate` from `config/clinic.php` (`CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD`). Removed Laravel's sample `/api/user` route and the sample "Test User" seeding. Not covered: seeder with missing env values (fails via `config()->string`), login rate limiting (not in specs).

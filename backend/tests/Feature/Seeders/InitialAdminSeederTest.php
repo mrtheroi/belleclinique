@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Database\Seeders\InitialAdminSeeder;
+use Illuminate\Support\Facades\Hash;
+
+beforeEach(function (): void {
+    config()->set('clinic.initial_admin', [
+        'name' => 'Clinic Admin',
+        'email' => 'admin@bellaclinique.test',
+        'password' => 'initial-secret',
+    ]);
+});
+
+it('creates the initial administrator from configuration', function (): void {
+    $this->seed(InitialAdminSeeder::class);
+
+    $admin = User::query()->where('email', 'admin@bellaclinique.test')->sole();
+
+    expect($admin->name)->toBe('Clinic Admin')
+        ->and($admin->is_active)->toBeTrue()
+        ->and(Hash::check('initial-secret', $admin->password))->toBeTrue();
+});
+
+it('does not duplicate or overwrite the administrator when run again', function (): void {
+    $this->seed(InitialAdminSeeder::class);
+    User::query()->where('email', 'admin@bellaclinique.test')->update(['password' => Hash::make('changed-later')]);
+
+    $this->seed(InitialAdminSeeder::class);
+
+    $admins = User::query()->where('email', 'admin@bellaclinique.test')->get();
+    expect($admins)->toHaveCount(1)
+        ->and(Hash::check('changed-later', $admins->sole()->password))->toBeTrue();
+});
