@@ -50,3 +50,39 @@ it('rejects a deactivated user even with valid credentials', function (): void {
         ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
     $this->assertGuest();
 });
+
+it('rejects an unknown email with the same generic message', function (): void {
+    $this->postJson('/api/login', [
+        'email' => 'nobody@bellaclinique.test',
+        'password' => 'password',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+
+    $this->assertGuest();
+});
+
+it('regenerates the session id on login', function (): void {
+    User::factory()->create(['email' => 'admin@bellaclinique.test']);
+    $this->startSession();
+    $before = session()->getId();
+
+    $this->postJson('/api/login', [
+        'email' => 'admin@bellaclinique.test',
+        'password' => 'password',
+    ])->assertOk();
+
+    expect(app('session.store')->getId())->not->toBe($before);
+});
+
+it('never exposes the password or remember token', function (): void {
+    User::factory()->create(['email' => 'admin@bellaclinique.test']);
+
+    $response = $this->postJson('/api/login', [
+        'email' => 'admin@bellaclinique.test',
+        'password' => 'password',
+    ]);
+
+    $response->assertOk()
+        ->assertJsonMissingPath('data.password')
+        ->assertJsonMissingPath('data.remember_token');
+});

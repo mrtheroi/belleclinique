@@ -6,16 +6,28 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use InvalidArgumentException;
 
 final class InitialAdminSeeder extends Seeder
 {
     public function run(): void
     {
+        $email = config()->string('clinic.initial_admin.email');
+        $password = config()->string('clinic.initial_admin.password');
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('CLINIC_ADMIN_EMAIL must be a valid email address.');
+        }
+
+        if ($password === '') {
+            throw new InvalidArgumentException('CLINIC_ADMIN_PASSWORD must not be empty.');
+        }
+
         User::query()->firstOrCreate(
-            ['email' => config()->string('clinic.initial_admin.email')],
+            ['email' => $email],
             [
                 'name' => config()->string('clinic.initial_admin.name'),
-                'password' => config()->string('clinic.initial_admin.password'),
+                'password' => $password,
                 'is_active' => true,
             ],
         );

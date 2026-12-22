@@ -34,3 +34,16 @@ it('does not duplicate or overwrite the administrator when run again', function 
     expect($admins)->toHaveCount(1)
         ->and(Hash::check('changed-later', $admins->sole()->password))->toBeTrue();
 });
+
+it('refuses to create an administrator with empty or invalid configuration', function (array $override): void {
+    config()->set('clinic.initial_admin', array_merge(config('clinic.initial_admin'), $override));
+
+    expect(fn () => $this->seed(InitialAdminSeeder::class))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(User::query()->count())->toBe(0);
+})->with([
+    'empty email' => [['email' => '']],
+    'invalid email' => [['email' => 'not-an-email']],
+    'empty password' => [['password' => '']],
+]);

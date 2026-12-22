@@ -24,6 +24,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   - Protected endpoints reject (403) an assistant lacking the permission.
   - Frontend: permissions screen listing the catalog grouped by module, with checkboxes per assistant.
 - **S5 — User management (assumption, proposed and not objected).** The administrator can create, list, edit and deactivate users (administrator or assistant). Only the administrator can manage users.
+  - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
 
 ## Tasks
@@ -32,7 +33,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 |----|-------|-------|--------|--------|
 | T1 | S1 | inline | done (pest 2/2, larastan max 0 errors) | see L5 |
 | T2 | S1 | inline | done (RED: heading not found → GREEN vitest 1/1; tsc strict 0; oxlint 0) | see L7 |
-| T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | done, verification pending (pest 11/11, larastan 0) | see L8 |
+| T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | done, verified PASS S2/S6 (pest 18/18, larastan 0) | see L8 |
 | T4 | S2 | inline | pending | — |
 | T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
@@ -41,8 +42,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
 - T3: auth API — login, logout, `/me`, inactive-user rejection, initial admin seeder.
-- T4: auth UI — login page, session bootstrap, protected routes.
-- T5: users API — create, list, edit, deactivate; admin only.
+- T4: auth UI — login page, session bootstrap, protected routes; Vite dev proxy for `/api` and `/sanctum` so the SPA is same-origin in development.
+- T5: users API — create, list, edit, deactivate; admin only; `EnsureUserIsActive` middleware on the `auth:sanctum` group.
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, assign/revoke per assistant, 403 enforcement.
 - T7: users & permissions UI.
 
@@ -56,3 +57,4 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L6 (2026-12-22, user):** "sqlite" — tests keep running on SQLite in memory (`phpunit.xml`); risk accepted: Postgres-specific behavior is not covered by tests.
 - **L7 (2026-12-22):** T2 — Vite 8 + React 19 + TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), Tailwind 4, shadcn/ui (base-nova, neutral), TanStack Router (file routes) + Query, Zod, Vitest + Testing Library. Linter is oxlint (shipped by Vite template) with `typescript/no-explicit-any: error` instead of ESLint. `fsevents` install script left unapproved (optional).
 - **L8 (2026-12-22):** T3 TDD cycles (RED reason → GREEN): login 404→200; invalid credentials 500→422 `auth.failed`; inactive user 200→422 (same generic message, no account enumeration); `/me` 404→200/401; logout 404→204/401; `InitialAdminSeeder` missing class→created via `firstOrCreate` from `config/clinic.php` (`CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD`). Removed Laravel's sample `/api/user` route and the sample "Test User" seeding. Not covered: seeder with missing env values (fails via `config()->string`), login rate limiting (not in specs).
+- **L9 (2026-12-22):** Independent verifier on f2a3d48: S2 PASS, S6 PASS, no blockers. Probes added as regression tests (unknown email generic message, session regenerated on login, password hidden, logout rotates session id + CSRF token). Finding fixed (RED: exception not thrown → GREEN): seeder rejects empty/invalid email and empty password. Findings routed: deactivated user keeps an existing session → T5 (S5 assumption added); cross-origin cookies need Vite proxy or CORS → T4; login rate limiting → open recommendation for the user.
