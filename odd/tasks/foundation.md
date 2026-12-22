@@ -1,0 +1,55 @@
+# Foundation: monorepo, authentication, users, roles and permissions
+
+Objective: bootstrap the Bella Clinique monorepo and deliver authentication, user management and per-assistant permissions.
+Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backend), Vitest + Testing Library (frontend).
+
+## Specs
+
+- **S1 — Monorepo and stack.** One repository with `backend/` and `frontend/` ("hagamos un solo repositorio ... ocupemos uno solo para ambos backend/ y frontend/").
+  - Backend: Laravel API using a service layer organized by module ("podríamos hacer todas estas APIs bajo un service layer"), PostgreSQL ("vamos a ocupar postgres"), `declare(strict_types=1)` and Larastan.
+  - Frontend: React + TypeScript strict ("necesitamos que este tupado fuertemente"), TanStack Router + Query, shadcn/ui, Tailwind, Zod validating every API response.
+  - Single clinic, single branch: no branch/tenant scoping ("bella clinique es una clinica con una sola sucursal").
+  - Acceptance: both apps boot; `pest`, `larastan`, `vitest` and `tsc --noEmit` run green on the empty skeleton.
+- **S2 — Authentication.** Laravel Sanctum SPA cookie auth ("vamos con sanctum"); no Passport.
+  - Endpoints: login, logout, current user (`/me`).
+  - Assumption: login with email + password.
+  - Assumption: a deactivated user cannot log in.
+  - Frontend: login page; protected routes redirect unauthenticated users to login.
+- **S3 — Roles.** "habra un administrador y un asistente, el administrador tendrá acceso a todo, y el sistente va a tener aceeso restingido".
+  - Administrator is granted every ability (`Gate::before`), including abilities of modules added later.
+  - Assistant has no permissions by default.
+- **S4 — Per-assistant permissions.** "podemos tener una seccion en donde el administrador pueda seleccionar los permisos que puede tener el o los asistentes de forma personalizada" — permissions are assigned "a casa sistente por separado" (each assistant individually).
+  - Permissions are named `module.action` (e.g. `clients.view`, `clients.create`); each module registers its own.
+  - Only the administrator can view the permission catalog and assign/revoke an assistant's permissions.
+  - Protected endpoints reject (403) an assistant lacking the permission.
+  - Frontend: permissions screen listing the catalog grouped by module, with checkboxes per assistant.
+- **S5 — User management (assumption, proposed and not objected).** The administrator can create, list, edit and deactivate users (administrator or assistant). Only the administrator can manage users.
+- **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|----|-------|-------|--------|--------|
+| T1 | S1 | inline | done (pest 2/2, larastan max 0 errors; test DB pending decision) | see L5 |
+| T2 | S1 | inline | pending | — |
+| T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | pending | — |
+| T4 | S2 | inline | pending | — |
+| T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
+| T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
+| T7 | S4, S5 | inline | pending | — |
+
+- T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
+- T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
+- T3: auth API — login, logout, `/me`, inactive-user rejection, initial admin seeder.
+- T4: auth UI — login page, session bootstrap, protected routes.
+- T5: users API — create, list, edit, deactivate; admin only.
+- T6: roles & permissions API — admin `Gate::before`, permission catalog, assign/revoke per assistant, 403 enforcement.
+- T7: users & permissions UI.
+
+## Log
+
+- **L1 (2026-12-22, user's original request):** "Hola buenas tardes vamos a trabajar en un proyecto bastante interesante, vamos a trabajar en un proyecto para bella clinique, este proyecto es un sistema completo modular donde vamos a tener diferentes modulos, como por ejemplo, usuarios administradores, clientes, inventario, agenda, pagos, reportes,roles y permisos,  entre otros que vamos a ir viendo en el camimo, es necesario que vayamos viendo de que forma empezar, las tecnologias que quiero que ocupes será, laravle para el backend y react vanilla con tanqstank para el frontend, el front con shdcdn para no hacer todo desde cero y taildwind que me gusta mucho, ¿Como vez? que necesitas para que kpodamos empezar con el ODD"
+- **L2 (2026-12-22):** Decisions: service layer (no hexagonal), PostgreSQL, monorepo, single branch, TypeScript strict, Sanctum SPA. Roles: administrator (all) + assistant (restricted, permissions assigned per assistant individually).
+- **L3 (2026-12-22):** Module order agreed as proposal: foundation → clients → agenda → payments → inventory → reports. Next: user approves specs, then `git init` + T1.
+- **L4 (2026-12-22, user):** "igual si en algun momento cambia esta parte te confirmo vale, pero por ahora va asi" — S2/S5/S6 assumptions approved.
+- **L5 (2026-12-22, user):** "no levantes postgress por que tengo un docker en la nube y ese usaremos" — no local Postgres; dev DB is the user's cloud Postgres, configured by the user in `backend/.env` (agent cannot read/edit `.env*`). T1: Laravel 13.49 skeleton, `install:api` (Sanctum), `statefulApi()`, Pest 5, Larastan level max, `strict_types` in `app/`, `app/Modules/`. Tests still run on SQLite in memory: pending decision.
