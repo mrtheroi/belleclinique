@@ -15,5 +15,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
     });
 });
