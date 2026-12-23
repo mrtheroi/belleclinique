@@ -1,6 +1,6 @@
 # Foundation: monorepo, authentication, users, roles and permissions
 
-Objective: bootstrap the Bella Clinique monorepo and deliver authentication, user management and per-assistant permissions.
+Objective: bootstrap the Belle Clinique monorepo and deliver authentication, user management and per-role permissions.
 Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backend), Vitest + Testing Library (frontend).
 
 ## Specs
@@ -18,12 +18,15 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **S3 — Roles.** "habra un administrador y un asistente, el administrador tendrá acceso a todo, y el sistente va a tener aceeso restingido".
   - Administrator is granted every ability (`Gate::before`), including abilities of modules added later.
   - Assistant has no permissions by default.
-- **S4 — Per-assistant permissions.** "podemos tener una seccion en donde el administrador pueda seleccionar los permisos que puede tener el o los asistentes de forma personalizada" — permissions are assigned "a casa sistente por separado" (each assistant individually).
-  - Permissions are named `module.action` (e.g. `clients.view`, `clients.create`); each module registers its own.
-  - Only the administrator can view the permission catalog and assign/revoke an assistant's permissions.
-  - Protected endpoints reject (403) an assistant lacking the permission.
-  - Frontend: permissions screen listing the catalog grouped by module, with checkboxes per assistant.
+- **S4 — Per-role permissions.** Permissions are assigned to roles, not to individual users: "mira estaba pensando y que sea por rol, ya definiremos mas adelante los permisos de cada rol" (supersedes the per-assistant decision, see L12). Matches the design: "Cada casilla cambia al momento el menú y los botones de ese rol".
+  - Each module has four permissions: ver, crear, editar, eliminar, named `module.view`, `module.create`, `module.update`, `module.delete` (e.g. `clients.view`); each module registers its own.
+  - Only the administrator can view the permission catalog and grant/revoke permissions of a role; the Administrator role itself is not editable (always full access).
+  - Removing "ver" from a role removes that module's other permissions too ("Quitar «Ver» quita lo demás").
+  - Protected endpoints reject (403) a user whose role lacks the permission.
+  - The concrete permission set of each role is defined later by the user.
+  - Frontend: roles screen (PantallaRoles) with checkboxes per module and permission for the selected role.
 - **S5 — User management (assumption, proposed and not objected).** The administrator can create, list, edit and deactivate users (administrator or assistant). Only the administrator can manage users.
+  - From the design: "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." — deactivation keeps the account; an administrator cannot deactivate themself.
   - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
 
@@ -44,7 +47,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T3: auth API — login, logout, `/me`, inactive-user rejection, initial admin seeder.
 - T4: auth UI — login page, session bootstrap, protected routes; Vite dev proxy for `/api` and `/sanctum` so the SPA is same-origin in development.
 - T5: users API — create, list, edit, deactivate; admin only; `EnsureUserIsActive` middleware on the `auth:sanctum` group.
-- T6: roles & permissions API — admin `Gate::before`, permission catalog, assign/revoke per assistant, 403 enforcement.
+- T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
 - T7: users & permissions UI.
 
 ## Log
@@ -58,3 +61,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L7 (2026-12-22):** T2 — Vite 8 + React 19 + TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), Tailwind 4, shadcn/ui (base-nova, neutral), TanStack Router (file routes) + Query, Zod, Vitest + Testing Library. Linter is oxlint (shipped by Vite template) with `typescript/no-explicit-any: error` instead of ESLint. `fsevents` install script left unapproved (optional).
 - **L8 (2026-12-22):** T3 TDD cycles (RED reason → GREEN): login 404→200; invalid credentials 500→422 `auth.failed`; inactive user 200→422 (same generic message, no account enumeration); `/me` 404→200/401; logout 404→204/401; `InitialAdminSeeder` missing class→created via `firstOrCreate` from `config/clinic.php` (`CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD`). Removed Laravel's sample `/api/user` route and the sample "Test User" seeding. Not covered: seeder with missing env values (fails via `config()->string`), login rate limiting (not in specs).
 - **L9 (2026-12-22):** Independent verifier on f2a3d48: S2 PASS, S6 PASS, no blockers. Probes added as regression tests (unknown email generic message, session regenerated on login, password hidden, logout rotates session id + CSRF token). Finding fixed (RED: exception not thrown → GREEN): seeder rejects empty/invalid email and empty password. Findings routed: deactivated user keeps an existing session → T5 (S5 assumption added); cross-origin cookies need Vite proxy or CORS → T4; login rate limiting → open recommendation for the user.
+- **L10 (2026-12-22, user):** "dejame que cree el repo para esto, ahora fijate que me estoy guiando de claude designe para que nos de los muckups del front vale." — user creates the remote repository; UI tasks (T4 UI part, T7) wait for Claude Design mockups.
+- **L11 (2026-12-23):** Reviewed Claude Design system artifact "Belle Clinique" (screens: Acceso, Inicio, Agenda, Clientes, Expediente, Historia, Ventas, Inventario, Reportes, Usuarios, Roles; tokens.json; Hanken Grotesk; shadcn New York/Radix + Tailwind 4; Lucide). Findings vs specs: (a) CONFLICT with S4 — design assigns permissions per role ("Cada casilla cambia al momento el menú y los botones de ese rol", "Ver como Asistente") while S4 says per assistant; awaiting user decision. (b) Permissions: four per module — ver, crear, editar, eliminar; without "ver" the module disappears from the menu. (c) Users: "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." (d) Specialists are agenda resources, not users. (e) Name in design and repo is "Belle Clinique", not "Bella". (f) shadcn was initialized as base-nova; design expects New York (Radix) — re-init needed in T4.
+- **L12 (2026-12-23, user):** "mira estaba pensando y que sea por rol, ya definiremos mas adelante los permisos de cada rol asi no habra problema de nada va!" — S4 rewritten to per-role permissions; T6 reopened in scope accordingly (still pending).
+- **L13 (2026-12-23, user):** "sí, es Belle Clinique" — clinic name is Belle Clinique. Frontend heading fixed (RED: heading not found → GREEN). Local folder and Laravel/npm package names stay `bellaclinique`/`backend`/`frontend` (not user-facing).
