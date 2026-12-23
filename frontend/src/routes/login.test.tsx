@@ -1,0 +1,98 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { mockApi, renderApp } from '@/test/render-app'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('access screen', () => {
+  it('sends a visitor without a session to the access screen', async () => {
+    mockApi((url) => (url.endsWith('/api/me') ? { status: 401, body: { message: 'Unauthenticated.' } } : undefined))
+
+    const { router } = renderApp('/')
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('signs in with valid credentials and lands on the home page', async () => {
+    let signedIn = false
+    const fetchMock = mockApi((url, init) => {
+      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
+      if (url.endsWith('/api/login') && init?.method === 'POST') {
+        signedIn = true
+        return { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
+      }
+      if (url.endsWith('/api/me')) {
+        return signedIn
+          ? { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
+          : { status: 401, body: { message: 'Unauthenticated.' } }
+      }
+      return undefined
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Correo'), 'admin@belleclinique.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'secret-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Belle Clinique' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+    const calls = fetchMock.mock.calls.map(([input]) => String(input))
+    expect(calls.indexOf('/sanctum/csrf-cookie')).toBeLessThan(calls.indexOf('/api/login'))
+    const loginCall = fetchMock.mock.calls.find(([input]) => String(input) === '/api/login')
+    expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({
+      email: 'admin@belleclinique.test',
+      password: 'secret-password',
+    })
+  })
+
+  it('explains how to continue when the credentials are rejected', async () => {
+    mockApi((url, init) => {
+      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
+      if (url.endsWith('/api/login') && init?.method === 'POST') {
+        return {
+          status: 422,
+          body: {
+            message: 'These credentials do not match our records.',
+            errors: { email: ['These credentials do not match our records.'] },
+          },
+        }
+      }
+      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      return undefined
+    })
+    const user = userEvent.setup()
+    const { router } = renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Correo'), 'admin@belleclinique.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(
+      await screen.findByText('El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Correo')).toHaveAttribute('aria-invalid', 'true')
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('tells the user to retry when the system cannot be reached', async () => {
+    mockApi((url) => {
+      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 500, body: { message: 'Server Error' } }
+      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Correo'), 'admin@belleclinique.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'secret-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(
+      await screen.findByText('No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'),
+    ).toBeInTheDocument()
+  })
+})

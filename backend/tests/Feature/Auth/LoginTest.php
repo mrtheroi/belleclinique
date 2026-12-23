@@ -86,3 +86,13 @@ it('never exposes the password or remember token', function (): void {
         ->assertJsonMissingPath('data.password')
         ->assertJsonMissingPath('data.remember_token');
 });
+
+it('treats the Vite dev server as a stateful SPA origin', function (): void {
+    $user = User::factory()->create(['email' => 'admin@bellaclinique.test']);
+
+    $this->withHeader('Origin', 'http://localhost:5173')
+        ->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->assertOk();
+
+    $this->assertAuthenticatedAs($user);
+});

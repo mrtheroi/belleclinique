@@ -12,6 +12,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    // Same-origin in development: the SPA and the API share the Sanctum session cookie.
+    proxy: {
+      '/api': { target: process.env.BACKEND_URL ?? 'http://localhost:8000' },
+      '/sanctum': { target: process.env.BACKEND_URL ?? 'http://localhost:8000' },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

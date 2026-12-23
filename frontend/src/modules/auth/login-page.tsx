@@ -1,0 +1,40 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { ApiError } from '@/lib/api-client'
+import { currentUserQuery, login } from '@/modules/auth/auth-api'
+import { LoginForm } from '@/modules/auth/login-form'
+
+export function LoginPage() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const signIn = useMutation({
+    mutationFn: login,
+    onSuccess: async (user) => {
+      queryClient.setQueryData(currentUserQuery.queryKey, user)
+      await navigate({ to: '/' })
+    },
+  })
+
+  return (
+    <LoginForm
+      onSubmit={(credentials) => signIn.mutate(credentials)}
+      isSubmitting={signIn.isPending}
+      error={credentialsError(signIn.error)}
+      systemError={systemError(signIn.error)}
+    />
+  )
+}
+
+function credentialsError(error: Error | null): string | undefined {
+  if (error instanceof ApiError && error.status === 422) {
+    return 'El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.'
+  }
+  return undefined
+}
+
+function systemError(error: Error | null): string | undefined {
+  if (error === null || credentialsError(error) !== undefined) {
+    return undefined
+  }
+  return 'No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'
+}

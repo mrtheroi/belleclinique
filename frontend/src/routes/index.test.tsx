@@ -1,16 +1,21 @@
-import { render, screen } from '@testing-library/react'
-import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
-import { routeTree } from '@/routeTree.gen'
+import { screen } from '@testing-library/react'
+import { mockApi, renderApp } from '@/test/render-app'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('home route', () => {
-  it('renders the clinic name', async () => {
-    const router = createRouter({
-      routeTree,
-      history: createMemoryHistory({ initialEntries: ['/'] }),
-    })
+  it('shows the clinic name to a user with a session', async () => {
+    mockApi((url) =>
+      url.endsWith('/api/me')
+        ? { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
+        : undefined,
+    )
 
-    render(<RouterProvider router={router} />)
+    const { router } = renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Belle Clinique' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 })
