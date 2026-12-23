@@ -1,0 +1,47 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { currentUserQuery, logout } from '@/modules/auth/auth-api'
+import { AppSidebar } from '@/modules/shell/app-sidebar'
+
+export const Route = createFileRoute('/_app')({
+  beforeLoad: async ({ context }) => {
+    const user = await context.queryClient.ensureQueryData(currentUserQuery)
+    if (user === null) {
+      throw redirect({ to: '/login' })
+    }
+  },
+  component: AppLayout,
+})
+
+function AppLayout() {
+  const { data: user } = useSuspenseQuery(currentUserQuery)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const signOut = useMutation({
+    mutationFn: logout,
+    onSuccess: async () => {
+      queryClient.setQueryData(currentUserQuery.queryKey, null)
+      await navigate({ to: '/login' })
+    },
+  })
+
+  if (user === null) {
+    return null
+  }
+
+  return (
+    <TooltipProvider>
+      <SidebarProvider className="h-svh overflow-hidden">
+        <AppSidebar user={user} onSignOut={() => signOut.mutate()} />
+        <SidebarInset className="min-w-0 overflow-y-auto">
+          <div className="mx-auto grid w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 pt-3 pb-8 md:px-8">
+            <SidebarTrigger className="-mb-4 -ml-2 text-muted-foreground" aria-label="Mostrar u ocultar menú" />
+            <Outlet />
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
+  )
+}

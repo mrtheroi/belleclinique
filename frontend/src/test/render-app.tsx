@@ -13,13 +13,13 @@ export function renderApp(path: string) {
     history: createMemoryHistory({ initialEntries: [path] }),
   })
 
-  render(
+  const { container } = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 
-  return { router, queryClient }
+  return { router, queryClient, container }
 }
 
 type FakeResponse = { status: number; body?: unknown }

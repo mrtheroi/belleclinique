@@ -38,7 +38,7 @@ describe('access screen', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'secret-password')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Belle Clinique' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     const calls = fetchMock.mock.calls.map(([input]) => String(input))
     expect(calls.indexOf('/sanctum/csrf-cookie')).toBeLessThan(calls.indexOf('/api/login'))

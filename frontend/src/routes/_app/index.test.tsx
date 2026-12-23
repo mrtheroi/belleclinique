@@ -6,7 +6,7 @@ afterEach(() => {
 })
 
 describe('home route', () => {
-  it('shows the clinic name to a user with a session', async () => {
+  it('shows the Inicio module to a user with a session', async () => {
     mockApi((url) =>
       url.endsWith('/api/me')
         ? { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
@@ -15,7 +15,7 @@ describe('home route', () => {
 
     const { router } = renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Belle Clinique' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 })

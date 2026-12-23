@@ -39,3 +39,7 @@ export async function login(credentials: Credentials): Promise<User> {
   const body = await apiRequest('/api/login', { method: 'POST', body: JSON.stringify(credentials) })
   return userEnvelopeSchema.parse(body).data
 }
+
+export async function logout(): Promise<void> {
+  await apiRequest('/api/logout', { method: 'POST' })
+}

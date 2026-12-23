@@ -30,6 +30,12 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   - From the design: "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." — deactivation keeps the account; an administrator cannot deactivate themself.
   - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
+- **S7 — App shell.** "si, arranca con la base del front porfavor" (proposal accepted: "Menú lateral con los módulos del diseño ... Barra superior con tu nombre y un botón para cerrar sesión ... Una página vacía para cada módulo").
+  - Sidebar from the design (`MODULOS`): groups "Operación" (Inicio, Agenda, Clientes, Expedientes), "Negocio" (Ventas y caja, Inventario, Reportes), "Configuración" (Usuarios, Roles y permisos); emblem + name at the top, emblem only when collapsed; trigger "Mostrar u ocultar menú".
+  - The design has no top bar: the user's name and the user menu sit in the sidebar footer, so «Cerrar sesión» lives there (deviation from the accepted proposal, follows the design).
+  - Each module has its own protected route with its title (`page-title`) and an empty-state placeholder; unauthenticated visitors are redirected to login.
+  - «Cerrar sesión» calls the logout endpoint and returns to the login screen.
+  - Assumption: until T6 every module shows for every user (no permission filtering yet).
 
 ## Tasks
 
@@ -42,6 +48,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T7 | S4, S5 | inline | pending | — |
+| T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | see L21 |
 
 - T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
@@ -50,6 +57,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T5: users API — create, list, edit, deactivate; admin only; `EnsureUserIsActive` middleware on the `auth:sanctum` group.
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
 - T7: users & permissions UI.
+- T8: app shell — sidebar layout, module routes with placeholders, logout from the user menu.
 
 ## Log
 
@@ -75,3 +83,6 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   2. User will configure `backend/.env` (cloud Postgres, `CLINIC_ADMIN_*`, `SANCTUM_STATEFUL_DOMAINS` incl. `localhost:5173` if set) and run `migrate`, `db:seed`, `serve` to log in.
   3. Then T5 (starts by installing `spatie/laravel-permission` with roles Administración/Asistente), T6, T7.
   Also pending: push/PR (`main` has no commits yet; remote `origin` = github.com/mrtheroi/belleclinique, nothing pushed); `.idea/` and `.atl/` untracked (suggest `.gitignore` for `.idea/`).
+- **L19 (2026-12-23, user):** "ya esta conectada la base de datos al ambiente ahora si continua para que peuda hacer una prueba porfvaor". The configured cloud DB held another system's tables (facturas, pagos, gastos, n8n…); user: "esta bien por que esa base la podemos dejar limpia porfvaor" → `migrate:fresh --force`, then seeded the admin. Login verified by the user: "ya pude entrar, funciona".
+- **L20 (2026-12-23, user):** "perfecto pero no hay nada en el front asi que valdría la pena que lo podamos empezar a armar para que sea vea algo no crees? o continuamos con la T5?" → proposal accepted: "si, arranca con la base del front porfavor". Added S7/T8. T5 question (invitations vs. initial password) still open.
+- **L21 (2026-12-23):** T8 TDD (RED reason → GREEN): menu with groups → no "Módulos" navigation → shadcn Sidebar (`collapsible="icon"`) from `MODULE_GROUPS`, pathless protected layout `_app` (guard moved from `/`), one placeholder route per module («Este módulo todavía está en construcción.»); home title → "Inicio" not found → Inicio placeholder (login test landing expectation updated accordingly); current module → `data-active` missing → `useMatchRoute` + shadcn fix `data-active={isActive || undefined}` (generated code emitted `data-active="false"`, which Tailwind's `data-active:` matches, so every item would look selected); sign-out → no account button → footer `AccountMenu` (initials, name, email) with «Cerrar sesión» → POST `/api/logout` with X-XSRF-TOKEN → login screen; logo/toggle → no img → emblem + name in `SidebarHeader`, `SidebarTrigger` «Mostrar u ocultar menú». Regression pin (passed first run, guard only moved): `/agenda` without session → `/login`. Added shadcn sidebar, dropdown-menu, avatar (+ sheet, tooltip, skeleton, `use-mobile`); jsdom `matchMedia` stub in test setup. Not covered: visual check in a browser; mobile sheet behavior; logout failure shows nothing (no message specified); oxlint warning `set-state-in-effect` in generated `use-mobile.ts` left as generated.
