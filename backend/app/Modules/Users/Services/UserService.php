@@ -10,6 +10,7 @@ use App\Modules\Users\Notifications\UserInvitation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 
 final class UserService
 {
@@ -37,5 +38,26 @@ final class UserService
 
             return $user;
         });
+    }
+
+    public function update(User $actor, User $user, ?Role $role, ?bool $isActive): User
+    {
+        if ($actor->is($user)) {
+            $message = 'Nadie puede quitarse el acceso a sí mismo.';
+            $errors = array_filter(['role' => $role === null ? null : $message, 'is_active' => $isActive === null ? null : $message]);
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        if ($role !== null) {
+            $user->syncRoles([$role->value]);
+        }
+
+        if ($isActive !== null) {
+            $user->forceFill(['is_active' => $isActive])->save();
+        }
+
+        return $user->load('roles');
     }
 }
