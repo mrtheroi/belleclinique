@@ -44,6 +44,7 @@ final class AuthService
 
         /** @var User $user */
         $user = Auth::guard('web')->user();
+        $user->forceFill(['last_login_at' => now()])->save();
 
         return $user;
     }

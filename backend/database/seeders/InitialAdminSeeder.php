@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Users\Enums\Role;
 use Illuminate\Database\Seeder;
 use InvalidArgumentException;
 
@@ -23,7 +24,7 @@ final class InitialAdminSeeder extends Seeder
             throw new InvalidArgumentException('CLINIC_ADMIN_PASSWORD must not be empty.');
         }
 
-        User::query()->firstOrCreate(
+        $admin = User::query()->firstOrCreate(
             ['email' => $email],
             [
                 'name' => config()->string('clinic.initial_admin.name'),
@@ -31,5 +32,9 @@ final class InitialAdminSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        if (! $admin->hasRole(Role::Administrator->value)) {
+            $admin->assignRole(Role::Administrator->value);
+        }
     }
 }

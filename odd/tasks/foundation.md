@@ -26,9 +26,15 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   - Protected endpoints reject (403) a user whose role lacks the permission.
   - The concrete permission set of each role is defined later by the user.
   - Frontend: roles screen (PantallaRoles) with checkboxes per module and permission for the selected role.
-- **S5 — User management (assumption, proposed and not objected).** The administrator can create, list, edit and deactivate users (administrator or assistant). Only the administrator can manage users.
-  - From the design: "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." — deactivation keeps the account; an administrator cannot deactivate themself.
+- **S5 — User management.** Only the administrator can manage users. Invitations by email: "invitación por correo como en el diseño" (L25). From the design (PantallaUsuarios):
+  - List columns: Usuario (name + email), Rol, Último acceso ("Aún no entra" until the first login), Estado ("Invitación pendiente" / "Activo" / "Inactivo"), Acceso (switch). Header: "N activos de M".
+  - "Invitar usuario" dialog: "Recibirá un correo para crear su contraseña." Fields Nombre, Correo, Rol (Administración / Asistente, default Asistente); button "Enviar invitación". Errors: "Escribe su nombre.", "Escribe un correo válido.", "Ese correo ya tiene una cuenta." Confirmation: "Invitación creada para {nombre}".
+  - The invitee receives an email with a link to create their password; until then the user shows "Invitación pendiente" and cannot log in.
+  - Change role inline: "{nombre} ahora es {rol}". Access switch: "{nombre}: acceso activado" / "{nombre}: acceso suspendido".
+  - "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." Own row shows "Tu cuenta" (no switch) and the own role is not editable.
   - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
+  - Assumption: the invitation link is valid for 7 days; after creating the password the person goes to the login screen.
+  - Assumption: no "resend invitation" and no name/email editing (not in the design).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
 - **S7 — App shell.** "si, arranca con la base del front porfavor" (proposal accepted: "Menú lateral con los módulos del diseño ... Barra superior con tu nombre y un botón para cerrar sesión ... Una página vacía para cada módulo").
   - Sidebar from the design (`MODULOS`): groups "Operación" (Inicio, Agenda, Clientes, Expedientes), "Negocio" (Ventas y caja, Inventario, Reportes), "Configuración" (Usuarios, Roles y permisos).
@@ -47,7 +53,10 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T2 | S1 | inline | done (RED: heading not found → GREEN vitest 1/1; tsc strict 0; oxlint 0) | see L7 |
 | T3 | S2, S6 | inline · Risk item 2 (auth) → independent verifier | done, verified PASS S2/S6 (pest 18/18, larastan 0) | see L8 |
 | T4 | S2 | inline | done (vitest 5/5, pest 19/19, e2e via Vite proxy) | see L14 |
-| T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
+| T5a | S3, S5 | inline · Risk items 1 (migrations), 2 (roles) | done (pest 35/35, larastan 0) | see L26 |
+| T5b | S5 | inline · Risk item 2 (account creation) | pending | — |
+| T5c | S5 | inline · Risk item 2 (password set via token) | pending | — |
+| T5d | S5 | inline · Risk item 2 (access control) → independent verifier for T5a–T5d | pending | — |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T7 | S4, S5 | inline | pending | — |
 | T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | ed8a466 |
@@ -57,7 +66,10 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
 - T3: auth API — login, logout, `/me`, inactive-user rejection, initial admin seeder.
 - T4: auth UI — login page, session bootstrap, protected routes; Vite dev proxy for `/api` and `/sanctum` so the SPA is same-origin in development.
-- T5: users API — create, list, edit, deactivate; admin only; `EnsureUserIsActive` middleware on the `auth:sanctum` group.
+- T5a: roles (spatie/laravel-permission: Administración, Asistente), initial admin gets Administración, `last_login_at`, GET `/api/users` admin only (403 otherwise).
+- T5b: POST `/api/users` invitation — validation with the design's messages, user without password, invitation email with a link to the frontend.
+- T5c: POST `/api/invitations/accept` — token + email + password sets the password (7-day broker).
+- T5d: PATCH `/api/users/{user}` role and access; self-protection; `EnsureUserIsActive` on the `auth:sanctum` group.
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
 - T7: users & permissions UI.
 - T8: app shell — sidebar layout, module routes with placeholders, logout from the user menu.
@@ -93,3 +105,5 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L22 (2026-12-23, user):** "ya lo vi, se realizarón unos ajustes en el designe porfvaor revisalos y hazlo propio porfvaor". Design version 1798063534-24b9 ("Menú flotante con letra Jost como versión definitiva"): README Tipografía/Logotipo/Menú lateral changed, tokens add Jost font + `brand-name` style; colors, radii and spacing unchanged. S7 updated, T9 opened.
 - **L23 (2026-12-23):** T9 TDD (RED reason → GREEN): edge arrow → no «Cerrar menú» → `SidebarEdgeToggle` (round button on the floating sidebar's edge, «Cerrar menú»/«Abrir menú», `aria-expanded`, desktop only), in-page `SidebarTrigger` removed, `variant="floating"`; name as text → two header images → `text-brand-name` span (Jost 15/28, 400, 0.14em, uppercase) + `@font-face` Jost, name PNG removed; phone → no banner → `MobileTopBar` («Abrir menú», emblem, name) shown when `useIsMobile`, sheet title/description translated («Menú», «Módulos del sistema.»); phone navigation → page hidden behind open sheet → module links call `setOpenMobile(false)`. Content top padding pt-3 → pt-6 as in the design. Not covered: visual check in a browser (floating card look, arrow position, Jost rendering).
 - **L24 (2026-12-23, user):** "si me gusto ya y se ve perfectamente bien asi como lo revisamos" — T8/T9 visually approved in the browser by the user.
+- **L25 (2026-12-23, user):** "invitación por correo como en el diseño" — T5 decision. S5 rewritten from the design (PantallaUsuarios); T5 split into T5a–T5d. In development the email goes to the log unless `MAIL_MAILER` is configured.
+- **L26 (2026-12-23):** T5a TDD (RED reason → GREEN): admin role → `getRoleNames()` undefined / `Role` enum missing → spatie/laravel-permission 8.6, `HasRoles`, enum `Role` (Administración, Asistente), data migration creating both roles, `InitialAdminSeeder` assigns Administración (also to an admin created before roles existed, idempotent); list → no `last_login_at` column → migration (`password` nullable for invitees, `last_login_at`), `UserService::list`, `UserListItemResource` (`role`, `status` invited/active/inactive, ISO `last_login_at`), GET `/api/users`; assistant → 200 instead of 403 → `role:Administración` middleware group; login → `last_login_at` null → set on success. Pins: guest 401, invited user (no password) cannot log in. Note: the cloud DB needs `php artisan migrate` + `php artisan db:seed` so the existing admin gets the role. Backend `CLAUDE.md` (Laravel skeleton) asks to install laravel/boost; not done, not requested by the user.

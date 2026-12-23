@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {
     $this->withHeader('Origin', 'http://localhost');
@@ -23,6 +24,33 @@ it('logs in a user with valid credentials and returns the user', function (): vo
             'email' => 'admin@bellaclinique.test',
         ]]);
     $this->assertAuthenticatedAs($user);
+});
+
+it('records when the user last logged in', function (): void {
+    Carbon::setTestNow('2026-12-23 10:30:00');
+    $user = User::factory()->create(['email' => 'admin@bellaclinique.test']);
+
+    $this->postJson('/api/login', [
+        'email' => 'admin@bellaclinique.test',
+        'password' => 'password',
+    ])->assertOk();
+
+    expect($user->fresh()?->last_login_at?->toDateTimeString())->toBe('2026-12-23 10:30:00');
+});
+
+it('rejects an invited user who has not created a password yet', function (): void {
+    User::factory()->create(['email' => 'invited@bellaclinique.test', 'password' => null]);
+
+    $this->postJson('/api/login', [
+        'email' => 'invited@bellaclinique.test',
+        'password' => '',
+    ])->assertUnprocessable();
+    $this->postJson('/api/login', [
+        'email' => 'invited@bellaclinique.test',
+        'password' => 'anything',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+    $this->assertGuest();
 });
 
 it('rejects invalid credentials with a validation error', function (): void {
