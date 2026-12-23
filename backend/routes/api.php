@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Users\Enums\Role;
+use App\Modules\Users\Http\Controllers\InvitationController;
 use App\Modules\Users\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/invitations/accept', [InvitationController::class, 'accept']);
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
