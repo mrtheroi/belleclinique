@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { Outlet, createRootRouteWithContext } from '@tanstack/react-router'
+import { SystemUnavailable } from '@/components/system/system-unavailable'
 
 export type RouterContext = {
   queryClient: QueryClient
@@ -7,4 +8,5 @@ export type RouterContext = {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: () => <Outlet />,
+  errorComponent: SystemUnavailable,
 })

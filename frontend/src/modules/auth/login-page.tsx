@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
 import { ApiError } from '@/lib/api-client'
 import { currentUserQuery, login } from '@/modules/auth/auth-api'
 import { LoginForm } from '@/modules/auth/login-form'
@@ -42,5 +43,5 @@ function systemError(error: Error | null): string | undefined {
   if (error === null || credentialsError(error) !== undefined) {
     return undefined
   }
-  return 'No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'
+  return SYSTEM_UNAVAILABLE_MESSAGE
 }
