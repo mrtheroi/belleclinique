@@ -95,4 +95,34 @@ describe('access screen', () => {
       await screen.findByText('No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'),
     ).toBeInTheDocument()
   })
+
+  it('asks the user to wait a minute after too many failed attempts', async () => {
+    mockApi((url, init) => {
+      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
+      if (url.endsWith('/api/login') && init?.method === 'POST') {
+        return {
+          status: 429,
+          body: {
+            message: 'Too many login attempts. Please try again in 60 seconds.',
+            errors: { email: ['Too many login attempts. Please try again in 60 seconds.'] },
+          },
+        }
+      }
+      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Correo'), 'admin@belleclinique.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(
+      await screen.findByText('Hiciste tres intentos fallidos. Espera un minuto e inténtalo de nuevo.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'),
+    ).not.toBeInTheDocument()
+  })
 })

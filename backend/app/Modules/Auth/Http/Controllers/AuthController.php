@@ -16,7 +16,7 @@ final class AuthController
 
     public function login(LoginRequest $request): UserResource
     {
-        $user = $this->auth->login($request->email(), $request->password());
+        $user = $this->auth->login($request->email(), $request->password(), (string) $request->ip());
         $request->session()->regenerate();
 
         return new UserResource($user);

@@ -26,8 +26,14 @@ export function LoginPage() {
 }
 
 function credentialsError(error: Error | null): string | undefined {
-  if (error instanceof ApiError && error.status === 422) {
+  if (!(error instanceof ApiError)) {
+    return undefined
+  }
+  if (error.status === 422) {
     return 'El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.'
+  }
+  if (error.status === 429) {
+    return 'Hiciste tres intentos fallidos. Espera un minuto e inténtalo de nuevo.'
   }
   return undefined
 }
