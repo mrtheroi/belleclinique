@@ -33,8 +33,7 @@ final class UserService
             ]);
             $user->assignRole($role->value);
 
-            $token = Password::broker('invitations')->createToken($user);
-            $user->notify(new UserInvitation($token));
+            $this->sendInvitation($user);
 
             return $user;
         });
@@ -59,5 +58,20 @@ final class UserService
         }
 
         return $user->load('roles');
+    }
+
+    public function resendInvitation(User $user): void
+    {
+        if ($user->password !== null) {
+            throw ValidationException::withMessages(['user' => 'Esta persona ya creó su contraseña.']);
+        }
+
+        $this->sendInvitation($user);
+    }
+
+    private function sendInvitation(User $user): void
+    {
+        $token = Password::broker('invitations')->createToken($user);
+        $user->notify(new UserInvitation($token));
     }
 }

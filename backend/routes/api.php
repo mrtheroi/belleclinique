@@ -19,5 +19,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
+        Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation']);
     });
 });

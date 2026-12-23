@@ -11,6 +11,7 @@ use App\Modules\Users\Http\Resources\UserListItemResource;
 use App\Modules\Users\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 final class UserController
 {
@@ -31,5 +32,12 @@ final class UserController
     public function update(UpdateUserRequest $request, User $user): UserListItemResource
     {
         return UserListItemResource::make($this->users->update($request->actor(), $user, $request->role(), $request->isActive()));
+    }
+
+    public function resendInvitation(User $user): Response
+    {
+        $this->users->resendInvitation($user);
+
+        return response()->noContent();
     }
 }

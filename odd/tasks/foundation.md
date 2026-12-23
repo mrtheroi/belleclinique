@@ -34,7 +34,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   - "Suspender el acceso conserva la cuenta y su historial. Nadie puede quitarse el acceso a sí mismo." Own row shows "Tu cuenta" (no switch) and the own role is not editable.
   - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
   - Assumption: the invitation link is valid for 7 days; after creating the password the person goes to the login screen.
-  - Assumption: no "resend invitation" and no name/email editing (not in the design).
+  - "agrega reenviar invitación porfavor" (L31): the administrator can resend the invitation of a user whose status is "Invitación pendiente". A new link is emailed and the previous link stops working. Assumptions: confirmation "Invitación reenviada a {nombre}"; for someone who already created their password the API answers "Esta persona ya creó su contraseña." and sends nothing; the expired-link message becomes "Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación."
+  - Assumption: no name/email editing (not in the design).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
 - **S7 — App shell.** "si, arranca con la base del front porfavor" (proposal accepted: "Menú lateral con los módulos del diseño ... Barra superior con tu nombre y un botón para cerrar sesión ... Una página vacía para cada módulo").
   - Sidebar from the design (`MODULOS`): groups "Operación" (Inicio, Agenda, Clientes, Expedientes), "Negocio" (Ventas y caja, Inventario, Reportes), "Configuración" (Usuarios, Roles y permisos).
@@ -57,10 +58,12 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T5b | S5 | inline · Risk item 2 (account creation) | done (pest 43/43, larastan 0) | see L27 |
 | T5c | S5 | inline · Risk item 2 (password set via token) | done (pest 52/52, larastan 0) | see L28 |
 | T5d | S5 | inline · Risk item 2 (access control) → independent verifier for T5a–T5d | done, verified PASS S2/S5, S3 PARTIAL (Gate::before → T6) | see L29, L30 |
+| T5e | S5 | inline · Risk item 2 (token reissue) | done (pest 100/100, larastan 0) | see L32 |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T7 | S4, S5 | inline | pending | — |
 | T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | ed8a466 |
-| T9 | S7 | inline | done (vitest 15/15, tsc 0, oxlint 0 errors) | see L23 |
+| T9 | S7 | inline | done (vitest 15/15, tsc 0, oxlint 0 errors) | 18eef5d |
+| T10 | S1 | inline · Risk item 5 (dev dependency) | pending | — |
 
 - T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
@@ -70,6 +73,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T5b: POST `/api/users` invitation — validation with the design's messages, user without password, invitation email with a link to the frontend.
 - T5c: POST `/api/invitations/accept` — token + email + password sets the password (7-day broker).
 - T5d: PATCH `/api/users/{user}` role and access; self-protection; `EnsureUserIsActive` on the `auth:sanctum` group.
+- T5e: POST `/api/users/{user}/invitation` resend for invited users.
+- T10: install Laravel Boost (`laravel/boost` dev dependency, `boost:install`).
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
 - T7: users & permissions UI.
 - T8: app shell — sidebar layout, module routes with placeholders, logout from the user menu.
@@ -112,3 +117,4 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L29 (2026-12-23):** T5d TDD (RED reason → GREEN): role change → 404 → PATCH `/api/users/{user}` (`syncRoles`); access → status stayed active → `is_active` toggle keeps account and role; self change → 200 → «Nadie puede quitarse el acceso a sí mismo.» for own role or access (422, nothing changes); invalid input → English messages → «Elige un rol.», «Indica si tiene acceso.» (assumption); suspended user with an open session → 200 → `EnsureUserIsActive` (alias `active`) on the authenticated group logs out, invalidates the session and answers 401. Pin: assistant → 403.
 - **L30 (2026-12-23):** Independent verifier on 2184a5b..1208041: S2 PASS, S5 PASS, S3 PARTIAL (only `Gate::before`, planned in T6); no blockers; 40/40 probes. Probes P1–P15, P18–P22 added as `tests/Feature/Users/UsersRegressionTest.php` (pest 97/97). Not added: P16, P17, P23 (they pin findings, not desired behavior). Non-blocking findings: (1) `users` and `invitations` brokers share `password_reset_tokens` — give invitations its own table before adding "forgot password"; (2) suspend + reactivate between two requests keeps the old session; (3) no rate limit on accept (64-char token); (4) a suspended invitee still shows `invited`; (5) concurrent duplicate invites → 500 from the unique index (reasoned, not reproduced); (6) migration `down()` fails if invitees exist; (7) PostgreSQL not exercised (`->change()`, `lower(email)`) — check with `php artisan migrate` on the dev DB.
 - **L31 (2026-12-23, user):** "agrega reenviar invitación porfavor y agrega el laravel boost porfvaor" — new S5 bullet (resend) and T5e; T10 installs Laravel Boost (dev dependency).
+- **L32 (2026-12-23):** T5e TDD (RED reason → GREEN): resend → 404 → POST `/api/users/{user}/invitation` (admin group; `UserService::resendInvitation` reuses the same `sendInvitation` step as `invite`: `createToken` replaces the previous token, so the old link stops working); already has a password → 204 → 422 «Esta persona ya creó su contraseña.», nothing sent; expired-link message → updated in tests first (6 RED) → «Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.». Pin: assistant → 403, nothing sent.

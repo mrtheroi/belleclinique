@@ -162,7 +162,7 @@ it('P14 expired invitation (just over 7 days) rejected, just under accepted', fu
     $token2 = inviteAndCaptureToken($this, 'otra@b.test');
     $this->travel(7 * 24 * 60 + 1)->minutes();
     $this->postJson('/api/invitations/accept', ['email' => 'otra@b.test', 'token' => $token2, 'password' => 'secreto123', 'password_confirmation' => 'secreto123'])
-        ->assertStatus(422)->assertJsonValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración una nueva invitación.']);
+        ->assertStatus(422)->assertJsonValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 });
 
 it('P15 accept with malformed input gives 422, not 500', function (array $payload): void {

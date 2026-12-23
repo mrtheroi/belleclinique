@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 final class InvitationService
 {
-    private const string INVALID_LINK = 'Este enlace ya no sirve. Pide a Administración una nueva invitación.';
+    private const string INVALID_LINK = 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.';
 
     public function accept(string $email, string $token, string $password): void
     {
