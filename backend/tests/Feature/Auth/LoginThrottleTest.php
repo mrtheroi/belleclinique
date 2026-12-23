@@ -57,3 +57,57 @@ it('lets the user try again once the lockout minute has passed', function (): vo
 
     $this->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])->assertOk();
 });
+
+it('keeps the lock for a full minute counted from the third failure', function (): void {
+    failLogin($this);
+    $this->travel(50)->seconds();
+    failLogin($this);
+    failLogin($this);
+    $this->travel(11)->seconds();
+
+    $this->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->assertTooManyRequests();
+});
+
+it('does not extend the lock with attempts made while locked', function (): void {
+    failLogin($this);
+    failLogin($this);
+    failLogin($this);
+    $this->travel(30)->seconds();
+    $this->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->assertTooManyRequests();
+    $this->travel(31)->seconds();
+
+    $this->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])->assertOk();
+});
+
+it('counts attempts regardless of email casing and surrounding spaces', function (): void {
+    failLogin($this, 'ADMIN@bellaclinique.test');
+    failLogin($this, ' Admin@BellaClinique.test ');
+    failLogin($this, 'admin@bellaclinique.test');
+
+    $this->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->assertTooManyRequests();
+});
+
+it('counts attempts of a deactivated user', function (): void {
+    User::factory()->inactive()->create(['email' => 'off@bellaclinique.test']);
+    $attempt = fn () => $this->postJson('/api/login', ['email' => 'off@bellaclinique.test', 'password' => 'password']);
+
+    $attempt()->assertUnprocessable();
+    $attempt()->assertUnprocessable();
+    $attempt()->assertUnprocessable();
+    $attempt()->assertTooManyRequests();
+});
+
+it('does not block the same account from another IP', function (): void {
+    foreach (range(1, 3) as $ignored) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
+            ->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'wrong-password'])
+            ->assertUnprocessable();
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+        ->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->assertOk();
+});

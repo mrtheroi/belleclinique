@@ -21,21 +21,26 @@ final class AuthService
      */
     public function login(string $email, string $password, string $ip): User
     {
-        $throttleKey = Str::transliterate(Str::lower($email).'|'.$ip);
+        $attemptsKey = 'login-attempts|'.Str::transliterate(Str::lower($email).'|'.$ip);
+        $lockoutKey = 'login-lockout|'.Str::transliterate(Str::lower($email).'|'.$ip);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_FAILED_ATTEMPTS)) {
+        if (RateLimiter::tooManyAttempts($lockoutKey, 1)) {
             throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]),
+                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($lockoutKey)]),
             ])->status(429);
         }
 
         if (! Auth::guard('web')->attempt(['email' => $email, 'password' => $password, 'is_active' => true])) {
-            RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
+            if (RateLimiter::hit($attemptsKey, self::LOCKOUT_SECONDS) >= self::MAX_FAILED_ATTEMPTS) {
+                // The lockout window starts at the failure that reaches the limit, not at the first one.
+                RateLimiter::hit($lockoutKey, self::LOCKOUT_SECONDS);
+                RateLimiter::clear($attemptsKey);
+            }
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        RateLimiter::clear($throttleKey);
+        RateLimiter::clear($attemptsKey);
 
         /** @var User $user */
         $user = Auth::guard('web')->user();
