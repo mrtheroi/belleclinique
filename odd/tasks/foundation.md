@@ -31,7 +31,9 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
   - Assumption: deactivating a user also ends their current sessions (requests from an already logged-in deactivated user get 401).
 - **S6 — Initial administrator (assumption).** A seeder creates the first administrator from environment values.
 - **S7 — App shell.** "si, arranca con la base del front porfavor" (proposal accepted: "Menú lateral con los módulos del diseño ... Barra superior con tu nombre y un botón para cerrar sesión ... Una página vacía para cada módulo").
-  - Sidebar from the design (`MODULOS`): groups "Operación" (Inicio, Agenda, Clientes, Expedientes), "Negocio" (Ventas y caja, Inventario, Reportes), "Configuración" (Usuarios, Roles y permisos); emblem + name at the top, emblem only when collapsed; trigger "Mostrar u ocultar menú".
+  - Sidebar from the design (`MODULOS`): groups "Operación" (Inicio, Agenda, Clientes, Expedientes), "Negocio" (Ventas y caja, Inventario, Reportes), "Configuración" (Usuarios, Roles y permisos).
+  - Design update (L22): "El menú es una tarjeta `sidebar` flotante, separada del borde. Se abre y se cierra con la flecha redonda de su orilla, nunca con un botón en la página. Cerrado muestra el emblema y los iconos, con el nombre de cada módulo al pasar el cursor. En celular, el menú se abre desde la barra superior." Edge toggle labels «Cerrar menú» / «Abrir menú»; mobile bar button «Abrir menú».
+  - "En la barra lateral va el emblema original junto al nombre en texto, y solo el emblema cuando está cerrada. El nombre usa el estilo `brand-name`: Jost en mayúsculas espaciadas." (15/28 px, 400, letter-spacing 0.14em). "Jost se reserva para el nombre de la clínica."
   - The design has no top bar: the user's name and the user menu sit in the sidebar footer, so «Cerrar sesión» lives there (deviation from the accepted proposal, follows the design).
   - Each module has its own protected route with its title (`page-title`) and an empty-state placeholder; unauthenticated visitors are redirected to login.
   - «Cerrar sesión» calls the logout endpoint and returns to the login screen.
@@ -48,7 +50,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T5 | S5 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
 | T7 | S4, S5 | inline | pending | — |
-| T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | see L21 |
+| T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | ed8a466 |
+| T9 | S7 | inline | done (vitest 15/15, tsc 0, oxlint 0 errors) | see L23 |
 
 - T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
@@ -58,6 +61,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
 - T7: users & permissions UI.
 - T8: app shell — sidebar layout, module routes with placeholders, logout from the user menu.
+- T9: apply design update — floating sidebar, edge toggle, Jost brand name, mobile top bar.
 
 ## Log
 
@@ -86,3 +90,5 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L19 (2026-12-23, user):** "ya esta conectada la base de datos al ambiente ahora si continua para que peuda hacer una prueba porfvaor". The configured cloud DB held another system's tables (facturas, pagos, gastos, n8n…); user: "esta bien por que esa base la podemos dejar limpia porfvaor" → `migrate:fresh --force`, then seeded the admin. Login verified by the user: "ya pude entrar, funciona".
 - **L20 (2026-12-23, user):** "perfecto pero no hay nada en el front asi que valdría la pena que lo podamos empezar a armar para que sea vea algo no crees? o continuamos con la T5?" → proposal accepted: "si, arranca con la base del front porfavor". Added S7/T8. T5 question (invitations vs. initial password) still open.
 - **L21 (2026-12-23):** T8 TDD (RED reason → GREEN): menu with groups → no "Módulos" navigation → shadcn Sidebar (`collapsible="icon"`) from `MODULE_GROUPS`, pathless protected layout `_app` (guard moved from `/`), one placeholder route per module («Este módulo todavía está en construcción.»); home title → "Inicio" not found → Inicio placeholder (login test landing expectation updated accordingly); current module → `data-active` missing → `useMatchRoute` + shadcn fix `data-active={isActive || undefined}` (generated code emitted `data-active="false"`, which Tailwind's `data-active:` matches, so every item would look selected); sign-out → no account button → footer `AccountMenu` (initials, name, email) with «Cerrar sesión» → POST `/api/logout` with X-XSRF-TOKEN → login screen; logo/toggle → no img → emblem + name in `SidebarHeader`, `SidebarTrigger` «Mostrar u ocultar menú». Regression pin (passed first run, guard only moved): `/agenda` without session → `/login`. Added shadcn sidebar, dropdown-menu, avatar (+ sheet, tooltip, skeleton, `use-mobile`); jsdom `matchMedia` stub in test setup. Not covered: visual check in a browser; mobile sheet behavior; logout failure shows nothing (no message specified); oxlint warning `set-state-in-effect` in generated `use-mobile.ts` left as generated.
+- **L22 (2026-12-23, user):** "ya lo vi, se realizarón unos ajustes en el designe porfvaor revisalos y hazlo propio porfvaor". Design version 1798063534-24b9 ("Menú flotante con letra Jost como versión definitiva"): README Tipografía/Logotipo/Menú lateral changed, tokens add Jost font + `brand-name` style; colors, radii and spacing unchanged. S7 updated, T9 opened.
+- **L23 (2026-12-23):** T9 TDD (RED reason → GREEN): edge arrow → no «Cerrar menú» → `SidebarEdgeToggle` (round button on the floating sidebar's edge, «Cerrar menú»/«Abrir menú», `aria-expanded`, desktop only), in-page `SidebarTrigger` removed, `variant="floating"`; name as text → two header images → `text-brand-name` span (Jost 15/28, 400, 0.14em, uppercase) + `@font-face` Jost, name PNG removed; phone → no banner → `MobileTopBar` («Abrir menú», emblem, name) shown when `useIsMobile`, sheet title/description translated («Menú», «Módulos del sistema.»); phone navigation → page hidden behind open sheet → module links call `setOpenMobile(false)`. Content top padding pt-3 → pt-6 as in the design. Not covered: visual check in a browser (floating card look, arrow position, Jost rendering).

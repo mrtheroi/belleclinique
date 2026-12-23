@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { currentUserQuery, logout } from '@/modules/auth/auth-api'
 import { AppSidebar } from '@/modules/shell/app-sidebar'
+import { MobileTopBar } from '@/modules/shell/mobile-top-bar'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context }) => {
@@ -36,8 +37,8 @@ function AppLayout() {
       <SidebarProvider className="h-svh overflow-hidden">
         <AppSidebar user={user} onSignOut={() => signOut.mutate()} />
         <SidebarInset className="min-w-0 overflow-y-auto">
-          <div className="mx-auto grid w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 pt-3 pb-8 md:px-8">
-            <SidebarTrigger className="-mb-4 -ml-2 text-muted-foreground" aria-label="Mostrar u ocultar menú" />
+          <MobileTopBar />
+          <div className="mx-auto grid w-full max-w-[1280px] grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 pt-6 pb-8 md:px-8">
             <Outlet />
           </div>
         </SidebarInset>

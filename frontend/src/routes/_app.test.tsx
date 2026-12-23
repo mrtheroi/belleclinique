@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockApi, renderApp } from '@/test/render-app'
 
@@ -84,17 +84,75 @@ describe('app shell', () => {
     expect(new Headers(logoutCall?.[1]?.headers).get('X-XSRF-TOKEN')).toBe('csrf-token-value')
   })
 
-  it('shows the clinic logo and collapses the menu with its toggle', async () => {
+  it('opens and closes the menu with the arrow on its edge', async () => {
     mockSignedIn()
     const user = userEvent.setup()
     const { container } = renderApp('/')
 
-    expect(await screen.findByRole('img', { name: 'Belle Clinique' })).toBeInTheDocument()
+    const close = await screen.findByRole('button', { name: 'Cerrar menú' })
     const sidebar = container.querySelector('[data-slot="sidebar"][data-state]')
     expect(sidebar).toHaveAttribute('data-state', 'expanded')
+    expect(close).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Mostrar u ocultar menú' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Mostrar u ocultar menú' }))
+    await user.click(close)
 
     expect(sidebar).toHaveAttribute('data-state', 'collapsed')
+    const open = screen.getByRole('button', { name: 'Abrir menú' })
+    expect(open).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(open)
+
+    expect(sidebar).toHaveAttribute('data-state', 'expanded')
+  })
+
+  it('shows the emblem with the clinic name as text at the top of the menu', async () => {
+    mockSignedIn()
+    const { container } = renderApp('/')
+
+    expect(await screen.findByRole('img', { name: 'Belle Clinique' })).toBeInTheDocument()
+    const header = container.querySelector('[data-slot="sidebar-header"]')
+    expect(header?.querySelectorAll('img')).toHaveLength(1)
+    expect(within(header as HTMLElement).getByText('Belle Clinique')).toHaveClass('text-brand-name')
+  })
+
+  describe('on a phone', () => {
+    const desktopWidth = window.innerWidth
+
+    beforeEach(() => {
+      window.innerWidth = 375
+    })
+
+    afterEach(() => {
+      window.innerWidth = desktopWidth
+    })
+
+    it('opens the menu from the top bar', async () => {
+      mockSignedIn()
+      const user = userEvent.setup()
+      renderApp('/')
+
+      const topBar = await screen.findByRole('banner')
+      expect(within(topBar).getByText('Belle Clinique')).toHaveClass('text-brand-name')
+      expect(screen.queryByRole('button', { name: 'Cerrar menú' })).not.toBeInTheDocument()
+
+      await user.click(within(topBar).getByRole('button', { name: 'Abrir menú' }))
+
+      const menu = await screen.findByRole('dialog', { name: 'Menú' })
+      expect(within(menu).getByRole('navigation', { name: 'Módulos' })).toBeInTheDocument()
+    })
+
+    it('closes the menu after choosing a module', async () => {
+      mockSignedIn()
+      const user = userEvent.setup()
+      renderApp('/')
+
+      await user.click(await screen.findByRole('button', { name: 'Abrir menú' }))
+      const menu = await screen.findByRole('dialog', { name: 'Menú' })
+      await user.click(within(menu).getByRole('link', { name: 'Agenda' }))
+
+      expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument())
+    })
   })
 })

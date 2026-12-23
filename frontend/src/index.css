@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Belle Clinique design system: Hanken Grotesk is the only family. */
+/* Belle Clinique design system: Hanken Grotesk for the interface, Jost only for the clinic name. */
 @font-face {
     font-family: "Hanken Grotesk";
     src: url("./assets/fonts/HankenGrotesk-Variable.woff2") format("woff2");
@@ -21,8 +21,17 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: "Jost";
+    src: url("./assets/fonts/Jost-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 @theme inline {
     --font-sans: "Hanken Grotesk", Arial, sans-serif;
+    --font-brand: "Jost", "Hanken Grotesk", sans-serif;
     --font-heading: var(--font-sans);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -122,6 +131,14 @@
 }
 
 @layer utilities {
+    .text-brand-name {
+        font-family: var(--font-brand);
+        font-size: 15px;
+        line-height: 28px;
+        font-weight: 400;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
     .text-page-title {
         font-size: 28px;
         line-height: 34px;
