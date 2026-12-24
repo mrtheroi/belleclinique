@@ -222,4 +222,24 @@ describe('client file', () => {
     expect(field).toHaveValue('Labios sin inflamación.')
     expect(screen.queryByText('Nota guardada')).not.toBeInTheDocument()
   })
+
+  it('says the evolution notes could not be loaded, and lets them be asked again (assumed message)', async () => {
+    let fails = true
+    mockApi((url) => {
+      if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+      if (pathOf(url) === `/api/clients/${lucia.id}`) return { status: 200, body: clientDocument(lucia) }
+      if (pathOf(url) === `/api/clients/${lucia.id}/clinical-history`) return { status: 200, body: { data: null } }
+      if (pathOf(url) === `/api/clients/${lucia.id}/notes`)
+        return fails ? { status: 500 } : { status: 200, body: notes }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp(`/clientes/${lucia.id}`)
+    const card = within(await screen.findByRole('region', { name: 'Notas de evolución' }))
+
+    expect(await card.findByText('No pudimos cargar las notas.')).toBeInTheDocument()
+    fails = false
+    await user.click(card.getByRole('button', { name: 'Reintentar' }))
+    expect(card.queryByText('No pudimos cargar las notas.')).not.toBeInTheDocument()
+  })
 })
