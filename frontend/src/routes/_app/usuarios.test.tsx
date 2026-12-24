@@ -204,4 +204,20 @@ describe('users screen', () => {
     expect(await screen.findByText('No pudimos guardar el cambio. Inténtalo de nuevo.')).toBeInTheDocument()
     expect(claudia).toBeChecked()
   })
+
+  it('says so inside the dialog when the invitation cannot be sent', async () => {
+    mockUsersApi((url, init) => (url.endsWith('/api/users') && init?.method === 'POST' ? { status: 500 } : undefined))
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Sofía Herrera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'sofia@belleclinique.test')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await within(dialog).findByText('No pudimos enviar la invitación. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Sofía Herrera')
+    expect(screen.queryByText('sofia@belleclinique.test')).not.toBeInTheDocument()
+  })
 })

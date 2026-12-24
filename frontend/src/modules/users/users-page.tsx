@@ -71,6 +71,7 @@ export function UsersPage() {
   }
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
+  const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
   const subtitle =
     users === undefined
@@ -113,6 +114,7 @@ export function UsersPage() {
         onOpenChange={setInviteOpen}
         onSubmit={(values) => invite.mutate(values)}
         errors={inviteErrors}
+        formError={inviteFailed ? 'No pudimos enviar la invitación. Inténtalo de nuevo.' : undefined}
         isSubmitting={invite.isPending}
       />
     </>

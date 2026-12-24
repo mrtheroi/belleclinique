@@ -1,4 +1,6 @@
+import { TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,10 +23,18 @@ type InviteUserDialogProps = {
   onOpenChange: (open: boolean) => void
   onSubmit: (values: InviteValues) => void
   errors: InviteErrors
+  formError?: string | undefined
   isSubmitting: boolean
 }
 
-export function InviteUserDialog({ open, onOpenChange, onSubmit, errors, isSubmitting }: InviteUserDialogProps) {
+export function InviteUserDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+  errors,
+  formError,
+  isSubmitting,
+}: InviteUserDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -37,6 +47,7 @@ export function InviteUserDialog({ open, onOpenChange, onSubmit, errors, isSubmi
             onCancel={() => onOpenChange(false)}
             onSubmit={onSubmit}
             errors={errors}
+            formError={formError}
             isSubmitting={isSubmitting}
           />
         )}
@@ -45,11 +56,11 @@ export function InviteUserDialog({ open, onOpenChange, onSubmit, errors, isSubmi
   )
 }
 
-type InviteFormProps = Pick<InviteUserDialogProps, 'onSubmit' | 'errors' | 'isSubmitting'> & {
+type InviteFormProps = Pick<InviteUserDialogProps, 'onSubmit' | 'errors' | 'formError' | 'isSubmitting'> & {
   onCancel: () => void
 }
 
-function InviteForm({ onCancel, onSubmit, errors, isSubmitting }: InviteFormProps) {
+function InviteForm({ onCancel, onSubmit, errors, formError, isSubmitting }: InviteFormProps) {
   const [values, setValues] = useState<InviteValues>({ name: '', email: '', role: 'Asistente' })
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -59,6 +70,12 @@ function InviteForm({ onCancel, onSubmit, errors, isSubmitting }: InviteFormProp
 
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+      {formError !== undefined && (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
+      )}
       <Field data-invalid={errors.name !== undefined}>
         <FieldLabel htmlFor="invite-name">Nombre</FieldLabel>
         <Input
