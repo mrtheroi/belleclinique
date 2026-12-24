@@ -163,3 +163,11 @@ it('dates the registration, the birth date check and the age by the clinic clock
         ->assertJsonPath('data.attributes.registered_on', '2026-12-23')
         ->assertJsonPath('data.attributes.age', 35);
 });
+
+it('keeps the allergy when the yes comes as 1 instead of true', function (): void {
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', clientAttributes(['has_allergies' => 1, 'allergies' => 'Penicilina'])))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.has_allergies', true)
+        ->assertJsonPath('data.attributes.allergies', 'Penicilina');
+});
