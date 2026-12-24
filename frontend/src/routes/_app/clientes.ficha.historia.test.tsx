@@ -135,4 +135,12 @@ describe('clinical history on the client file', () => {
     expect(await dialog.findByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/clientes/7')
     expect(dialog.queryByRole('link', { name: /historia clínica/ })).not.toBeInTheDocument()
   })
+
+  it('S10: «Actualizar» needs both records.update and records.create, as saving does', async () => {
+    api(captured, { ...admin, role: 'Asistente', permissions: ['clients.view', 'records.view', 'records.update'] })
+    renderApp('/clientes/7')
+    const card = await historyCard()
+    expect(await card.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
+    expect(card.queryByRole('link', { name: 'Actualizar' })).not.toBeInTheDocument()
+  })
 })

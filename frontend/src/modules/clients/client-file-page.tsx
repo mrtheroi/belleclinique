@@ -98,7 +98,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
                   client={client}
                   history={history}
                   canCapture={can(me, 'records.create')}
-                  canUpdate={can(me, 'records.update')}
+                  canUpdate={can(me, 'records.create') && can(me, 'records.update')}
                 />
               )
             ) : (
