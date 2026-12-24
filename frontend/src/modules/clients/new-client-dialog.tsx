@@ -222,7 +222,7 @@ export function ClientForm({
         </div>
       )}
       <DialogFooter className="sm:col-span-2">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" disabled={isSubmitting}>
