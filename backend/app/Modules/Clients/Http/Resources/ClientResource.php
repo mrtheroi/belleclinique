@@ -39,7 +39,7 @@ final class ClientResource extends Resource
             'phone' => $this->client->phone,
             'email' => $this->client->email,
             'age' => $this->client->age(),
-            'registered_on' => $this->client->created_at->toDateString(),
+            'registered_on' => $this->client->registeredOn(),
         ];
     }
 

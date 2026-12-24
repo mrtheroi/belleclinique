@@ -52,4 +52,16 @@ it('finds clients by any part of the name, ignoring accents and capitals, or by 
     'phone with spaces' => ['339 876', ['Ana López']],
     'nobody' => ['Mariana', []],
     'blank shows everyone' => ['  ', ['Ana López', 'Lucía Fernández Ortiz']],
+    'name with a number is still a name search' => ['lucia 33', []],
+    'percent is a plain character' => ['%', []],
+    'underscore is a plain character' => ['_', []],
 ]);
+
+it('treats % and _ inside a name as plain characters', function (): void {
+    Client::factory()->create(['name' => 'Ana_María López']);
+    Client::factory()->create(['name' => 'Anaxmaría Ruiz']);
+
+    $response = $this->actingAs($this->admin)->getJson('/api/clients?filter[search]=ana_mar')->assertOk();
+
+    expect(collect($response->json('data'))->pluck('attributes.name')->all())->toBe(['Ana_María López']);
+});

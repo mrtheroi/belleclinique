@@ -108,3 +108,19 @@ it('tidies what was typed: trims spaces, keeps only the digits of the phone and 
         'allergies' => 'Ninguna',
     ]);
 });
+
+it('dates the registration, the birth date check and the age by the clinic clock, not UTC', function (): void {
+    config()->set('clinic.timezone', 'America/Mexico_City');
+    Carbon::setTestNow(Carbon::parse('2026-12-23 20:00:00', 'America/Mexico_City'));
+    $admin = userWithRole(Role::Administrator);
+
+    $this->actingAs($admin)
+        ->postJson('/api/clients', document('clients', clientAttributes(['birth_date' => '2026-12-24'])))
+        ->assertJsonApiValidationErrors(['birth_date' => 'Escribe una fecha de nacimiento válida.']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/clients', document('clients', clientAttributes(['birth_date' => '1990-12-24'])))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.registered_on', '2026-12-23')
+        ->assertJsonPath('data.attributes.age', 35);
+});

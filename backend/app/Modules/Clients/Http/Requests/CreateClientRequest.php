@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
+use App\Models\Client;
 use App\Modules\Clients\Enums\MaritalStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
@@ -46,7 +47,7 @@ final class CreateClientRequest extends DocumentRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', 'regex:/^\S+(\s\S+)+$/u'],
-            'birth_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'birth_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.Client::clinicToday()->toDateString()],
             'marital_status' => ['required', Rule::enum(MaritalStatus::class)],
             'occupation' => ['required', 'string', 'max:255'],
             'language' => ['required', 'string', 'max:255'],

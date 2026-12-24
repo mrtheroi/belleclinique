@@ -1,0 +1,221 @@
+{
+  "created": {
+    "data": {
+      "id": "4",
+      "type": "clients",
+      "attributes": {
+        "name": "Lucía Fernández",
+        "birth_date": "1990-05-14",
+        "marital_status": "single",
+        "occupation": "Contadora",
+        "language": "Español",
+        "religion": "Ninguna",
+        "address": "Av. Juárez 1",
+        "allergies": "Ninguna",
+        "phone": "5512345678",
+        "email": "l@example.com",
+        "age": 36,
+        "registered_on": "2026-12-23"
+      },
+      "links": {
+        "self": "http://localhost/api/clients/4"
+      }
+    },
+    "links": {
+      "self": "http://localhost/api/clients"
+    }
+  },
+  "invalid": {
+    "errors": [
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe nombre y apellido.",
+        "source": {
+          "pointer": "/data/attributes/name"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe una fecha de nacimiento válida.",
+        "source": {
+          "pointer": "/data/attributes/birth_date"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Elige soltera o casada.",
+        "source": {
+          "pointer": "/data/attributes/marital_status"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe su profesión.",
+        "source": {
+          "pointer": "/data/attributes/occupation"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe su lengua.",
+        "source": {
+          "pointer": "/data/attributes/language"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe su religión.",
+        "source": {
+          "pointer": "/data/attributes/religion"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe su domicilio.",
+        "source": {
+          "pointer": "/data/attributes/address"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe sus alergias o «Ninguna».",
+        "source": {
+          "pointer": "/data/attributes/allergies"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "El teléfono debe tener 10 dígitos.",
+        "source": {
+          "pointer": "/data/attributes/phone"
+        }
+      },
+      {
+        "status": "422",
+        "title": "Unprocessable Content",
+        "detail": "Escribe un correo válido.",
+        "source": {
+          "pointer": "/data/attributes/email"
+        }
+      }
+    ]
+  },
+  "list-empty": {
+    "data": [],
+    "links": {
+      "first": "http://localhost/api/clients?page%5Bsize%5D=25&filter%5Bsearch%5D=zzz&page%5Bnumber%5D=1",
+      "last": "http://localhost/api/clients?page%5Bsize%5D=25&filter%5Bsearch%5D=zzz&page%5Bnumber%5D=1",
+      "prev": null,
+      "next": null,
+      "self": "http://localhost/api/clients?filter%5Bsearch%5D=zzz"
+    },
+    "meta": {
+      "page": {
+        "current_page": 1,
+        "per_page": 25,
+        "from": null,
+        "to": null,
+        "total": 0,
+        "last_page": 1
+      }
+    }
+  },
+  "list": {
+    "data": [
+      {
+        "id": "3",
+        "type": "clients",
+        "attributes": {
+          "name": "Asha Hayes",
+          "birth_date": "2000-04-11",
+          "marital_status": "single",
+          "occupation": "Pediatricians",
+          "language": "Español",
+          "religion": "Católica",
+          "address": "46581 Lubowitz Mission Suite 058",
+          "allergies": "Ninguna",
+          "phone": "5564423138",
+          "email": "maiya16@example.com",
+          "age": 26,
+          "registered_on": "2026-12-23"
+        },
+        "links": {
+          "self": "http://localhost/api/clients/3"
+        }
+      },
+      {
+        "id": "1",
+        "type": "clients",
+        "attributes": {
+          "name": "Jacklyn Dicki",
+          "birth_date": "1981-01-13",
+          "marital_status": "single",
+          "occupation": "Transportation Equipment Painters",
+          "language": "Español",
+          "religion": "Católica",
+          "address": "80011 Mann Crescent Apt. 720",
+          "allergies": "Ninguna",
+          "phone": "5523970166",
+          "email": "cara79@example.org",
+          "age": 45,
+          "registered_on": "2026-12-23"
+        },
+        "links": {
+          "self": "http://localhost/api/clients/1"
+        }
+      }
+    ],
+    "links": {
+      "first": "http://localhost/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=1",
+      "last": "http://localhost/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=2",
+      "prev": null,
+      "next": "http://localhost/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=2",
+      "self": "http://localhost/api/clients?page%5Bsize%5D=2"
+    },
+    "meta": {
+      "page": {
+        "current_page": 1,
+        "per_page": 2,
+        "from": 1,
+        "to": 2,
+        "total": 4,
+        "last_page": 2
+      }
+    }
+  },
+  "show": {
+    "data": {
+      "id": "4",
+      "type": "clients",
+      "attributes": {
+        "name": "Lucía Fernández",
+        "birth_date": "1990-05-14",
+        "marital_status": "single",
+        "occupation": "Contadora",
+        "language": "Español",
+        "religion": "Ninguna",
+        "address": "Av. Juárez 1",
+        "allergies": "Ninguna",
+        "phone": "5512345678",
+        "email": "l@example.com",
+        "age": 36,
+        "registered_on": "2026-12-23"
+      },
+      "links": {
+        "self": "http://localhost/api/clients/4"
+      }
+    },
+    "links": {
+      "self": "http://localhost/api/clients/4"
+    }
+  }
+}

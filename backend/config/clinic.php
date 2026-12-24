@@ -5,6 +5,12 @@ declare(strict_types=1);
 return [
     'name' => 'Belle Clinique',
 
+    /*
+     * The clinic's own clock: calendar dates (registration day, today, ages) follow it,
+     * while timestamps stay stored in UTC.
+     */
+    'timezone' => env('CLINIC_TIMEZONE', 'America/Mexico_City'),
+
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     'invitation_expire_days' => 7,

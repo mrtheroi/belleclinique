@@ -23,17 +23,24 @@ final class ClientService
      */
     public function list(int $pageNumber, int $pageSize, string $search = ''): LengthAwarePaginator
     {
+        $isPhone = $search !== '' && preg_match('/^[\d\s\-().+]+$/', $search) === 1;
         $digits = preg_replace('/\D/', '', $search) ?? '';
 
         return Client::query()
-            ->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search, $digits): void {
-                $query->where('search_name', 'like', '%'.Client::searchable($search).'%');
-                if ($digits !== '') {
-                    $query->orWhere('phone', 'like', $digits.'%');
-                }
-            }))
+            ->when($isPhone, fn (Builder $query) => $query->whereRaw("phone like ? escape '\\'", [self::escapeLike($digits).'%']))
+            ->when($search !== '' && ! $isPhone, fn (Builder $query) => $query->whereRaw(
+                "search_name like ? escape '\\'", ['%'.self::escapeLike(Client::searchable($search)).'%']
+            ))
             ->orderBy('search_name')->orderBy('id')
             ->paginate(perPage: $pageSize, pageName: 'page[number]', page: $pageNumber)
             ->appends(array_filter(['page' => ['size' => $pageSize], 'filter' => $search === '' ? null : ['search' => $search]]));
+    }
+
+    /**
+     * Makes % and _ plain characters in a LIKE pattern (backslash is the escape on SQLite and Postgres).
+     */
+    private static function escapeLike(string $value): string
+    {
+        return addcslashes($value, '\\%_');
     }
 }

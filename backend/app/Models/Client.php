@@ -63,6 +63,27 @@ class Client extends Model
 
     public function age(): int
     {
-        return (int) $this->birth_date->diffInYears(now());
+        return (int) $this->birth_date->diffInYears(self::clinicToday());
+    }
+
+    /**
+     * The day the client was registered, on the clinic's calendar.
+     */
+    public function registeredOn(): string
+    {
+        return $this->created_at->copy()->setTimezone(self::clinicTimezone())->toDateString();
+    }
+
+    /**
+     * Today on the clinic's calendar, as a date at midnight.
+     */
+    public static function clinicToday(): Carbon
+    {
+        return Carbon::today(self::clinicTimezone())->shiftTimezone(config()->string('app.timezone'));
+    }
+
+    private static function clinicTimezone(): string
+    {
+        return config()->string('clinic.timezone');
     }
 }
