@@ -49,6 +49,17 @@ final class ErrorDocument
         return new JsonResponse(['errors' => $errors], $status, [...$headers, 'Content-Type' => self::MEDIA_TYPE]);
     }
 
+    /**
+     * "page.size" becomes "page[size]", as it is written in the query string.
+     */
+    private static function queryParameter(string $field): string
+    {
+        $segments = explode('.', $field);
+        $name = array_shift($segments);
+
+        return $name.implode('', array_map(fn (string $segment): string => '['.$segment.']', $segments));
+    }
+
     private static function pointer(string $field): string
     {
         $path = str_replace('.', '/', $field);
@@ -67,9 +78,11 @@ final class ErrorDocument
         $errors = [];
 
         foreach ($exception->validator->errors()->messages() as $field => $messages) {
-            $source = in_array($field, $parameters, true)
-                ? ['parameter' => $field]
-                : ['pointer' => self::pointer($field)];
+            $source = match (true) {
+                in_array($field, $parameters, true) => ['parameter' => $field],
+                $request->query->has(explode('.', $field)[0]) => ['parameter' => self::queryParameter($field)],
+                default => ['pointer' => self::pointer($field)],
+            };
 
             foreach ($messages as $message) {
                 $errors[] = [...self::error($exception->status, $message), 'source' => $source];

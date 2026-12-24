@@ -6,6 +6,7 @@ namespace App\Modules\Users\Http\Controllers;
 
 use App\Models\User;
 use App\Modules\Users\Http\Requests\InviteUserRequest;
+use App\Modules\Users\Http\Requests\ListUsersRequest;
 use App\Modules\Users\Http\Requests\UpdateUserRequest;
 use App\Modules\Users\Http\Resources\UserListItemResource;
 use App\Modules\Users\Services\UserService;
@@ -17,9 +18,10 @@ final class UserController
 {
     public function __construct(private readonly UserService $users) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(ListUsersRequest $request): AnonymousResourceCollection
     {
-        return UserListItemResource::collection($this->users->list());
+        return UserListItemResource::collection($this->users->list($request->pageNumber(), $request->pageSize()))
+            ->additional(['meta' => ['active' => $this->users->activeCount()]]);
     }
 
     public function show(User $user): UserListItemResource

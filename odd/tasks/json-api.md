@@ -26,7 +26,7 @@ Objective: every API response, request body and error follows the JSON:API spec.
 | T1 | S5 | inline | done (pest 133/133, larastan 0) | see L4 |
 | T2 | S6 | inline | done (pest 139/139) | see L5 |
 | T3 | S1, S2, S4 | inline | done (pest 141/141, larastan 0) | see L6 |
-| T4 | S3 | inline | pending | — |
+| T4 | S3 | inline | done (pest 146/146, larastan 0) | see L7 |
 | T5 | S7 | inline | pending | — |
 | T6 | all + foundation T6 | independent verifier (Risk item 2: auth/permissions contract) | pending | — |
 
@@ -38,3 +38,4 @@ Objective: every API response, request body and error follows the JSON:API spec.
 - **L4:** T1 TDD: `App\Http\JsonApi\ErrorDocument` rendered for `api/*` in `bootstrap/app.php`: 401, 403 (AuthorizationException and Spatie/HTTP 403), 404 (missing model or route), 405, 429 with `Retry-After` (login lockout now throws `ThrottleRequestsException`), 500 always «Server Error» (no internal message), 422 one object per message with `source.pointer` or `source.parameter` (route parameter names). Tests use a new `assertJsonApiValidationErrors` macro (tests/Pest.php). Frontend still parses the old error format until T5.
 - **L5:** T2 TDD: `App\Http\JsonApi\DocumentRequest` (abstract form request) checks `data.type` («El documento debe ser de tipo «users».», pointer `/data/type`) and on PATCH `data.id` («El id del documento debe ser «{id}».», pointer `/data/id`), then validates `data.attributes` with the existing rules and messages. Used by Login (`sessions`), Invite and Update (`users`), Accept invitation (`invitations`). Existing tests converted with the `document()` helper (tests/Pest.php).
 - **L6:** T3 TDD: base `App\Http\JsonApi\Resource` (+ `ResourceCollection`) adds top-level `links.self` (request URL); `users` (list item and current user; current user has `permissions`), `roles` (`name`, `editable`, `permissions`) and `permission-modules` (id = module key) resources; `roles` relationship via `?include=roles`; resource `links.self` to new admin-only `GET /api/users/{user}` (`users.show`) and `GET /api/roles/{role}` (`roles.show`). Note: keys come as `id` then `type` (framework order). Top-level self of a POST is the POST URL.
+- **L7:** T4 TDD: `GET /api/users` paginated (`page[number]`, `page[size]`, default 25, 1–100 else 422 «El tamaño de página debe estar entre 1 y 100.» with `source.parameter` `page[size]`); `meta.page` (`current_page`, `per_page`, `from`, `to`, `total`, `last_page`) and `meta.active` (everyone but suspended accounts with a password); `links` `first`/`last`/`prev`/`next` keep `page[size]`, plus `self`. Query-string validation errors now use `source.parameter` (`ErrorDocument`).

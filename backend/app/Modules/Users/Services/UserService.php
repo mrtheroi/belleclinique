@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use App\Modules\Users\Notifications\UserInvitation;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
@@ -17,9 +18,22 @@ final class UserService
     /**
      * @return Collection<int, User>
      */
-    public function list(): Collection
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function list(int $pageNumber, int $pageSize): LengthAwarePaginator
     {
-        return User::query()->with('roles')->orderBy('id')->get();
+        return User::query()->with('roles')->orderBy('id')
+            ->paginate(perPage: $pageSize, pageName: 'page[number]', page: $pageNumber)
+            ->appends(['page' => ['size' => $pageSize]]);
+    }
+
+    /**
+     * Users who can enter or are about to: everyone but the suspended accounts.
+     */
+    public function activeCount(): int
+    {
+        return User::query()->where(fn ($query) => $query->where('is_active', true)->orWhereNull('password'))->count();
     }
 
     public function invite(string $name, string $email, Role $role): User
