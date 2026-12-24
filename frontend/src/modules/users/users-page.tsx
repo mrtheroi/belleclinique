@@ -52,16 +52,8 @@ export function UsersPage() {
   const invite = useMutation({
     mutationFn: inviteUser,
     onSuccess: (invited) => {
-      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
-        current === undefined
-          ? current
-          : {
-              ...current,
-              users: [...current.users, invited],
-              total: current.total + 1,
-              active: current.active + 1,
-            },
-      )
+      // The server decides on which page the new user lands and how many pages there are now.
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
       setInviteOpen(false)
       notify(`Invitación creada para ${invited.name}`)
     },

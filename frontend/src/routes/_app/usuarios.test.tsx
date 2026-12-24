@@ -172,6 +172,50 @@ describe('users screen', () => {
     ])
   })
 
+  it('asks the list again after inviting, so a full page sends the new user to the next one', async () => {
+    const full: UserListFixture[] = Array.from({ length: 25 }, (_, index) => ({
+      id: index + 1,
+      name: `Persona ${index + 1}`,
+      email: `persona${index + 1}@belleclinique.test`,
+      role: 'Asistente',
+      status: 'active',
+      last_login_at: null,
+    }))
+    const invited: UserListFixture = {
+      ...full[0]!,
+      id: 26,
+      name: 'Sofía Herrera',
+      email: 'sofia@belleclinique.test',
+      status: 'invited',
+    }
+    let sent = false
+    mockApi((url, init) => {
+      if (url.startsWith('/api/me')) return { status: 200, body: meDocument(me) }
+      if (pathOf(url) === '/api/users' && init?.method === 'POST') {
+        sent = true
+        return { status: 201, body: userDocument(invited) }
+      }
+      if (pathOf(url) === '/api/users')
+        return {
+          status: 200,
+          body: usersDocument(full, sent ? { total: 26, last_page: 2, active: 26 } : { active: 25 }),
+        }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Sofía Herrera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'sofia@belleclinique.test')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Páginas de usuarios' })).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(26)
+    expect(screen.queryByText('sofia@belleclinique.test')).not.toBeInTheDocument()
+  })
+
   it('invites a new user from the dialog', async () => {
     const invited: UserListFixture = {
       id: 5,
@@ -181,9 +225,15 @@ describe('users screen', () => {
       status: 'invited',
       last_login_at: null,
     }
-    const fetchMock = mockUsersApi((url, init) =>
-      url === '/api/users' && init?.method === 'POST' ? { status: 201, body: userDocument(invited) } : undefined,
-    )
+    let sent = false
+    const fetchMock = mockUsersApi((url, init) => {
+      if (url === '/api/users' && init?.method === 'POST') {
+        sent = true
+        return { status: 201, body: userDocument(invited) }
+      }
+      if (url === '/api/users' && sent) return { status: 200, body: usersDocument([...users, invited], { active: 4 }) }
+      return undefined
+    })
     const user = userEvent.setup()
     renderApp('/usuarios')
 
@@ -200,7 +250,7 @@ describe('users screen', () => {
 
     expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Invitar usuario' })).not.toBeInTheDocument()
-    expect(screen.getByText('sofia@belleclinique.test')).toBeInTheDocument()
+    expect(await screen.findByText('sofia@belleclinique.test')).toBeInTheDocument()
     expect(screen.getByText('4 activos de 5')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/users', 'POST')).toEqual([
       {
