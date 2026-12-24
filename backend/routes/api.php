@@ -1,8 +1,33 @@
 <?php
 
-use Illuminate\Http\Request;
+declare(strict_types=1);
+
+use App\Modules\Auth\Http\Controllers\AuthController;
+use App\Modules\Permissions\Http\Controllers\PermissionController;
+use App\Modules\Permissions\Http\Controllers\RoleController;
+use App\Modules\Users\Enums\Role;
+use App\Modules\Users\Http\Controllers\InvitationController;
+use App\Modules\Users\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/invitations/accept', [InvitationController::class, 'accept']);
+
+Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+        Route::post('/users', [UserController::class, 'store']);
+        Route::patch('/users/{user}', [UserController::class, 'update']);
+        Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation']);
+
+        Route::get('/permissions', [PermissionController::class, 'index']);
+        Route::get('/roles', [RoleController::class, 'index']);
+        Route::get('/roles/{role}', [RoleController::class, 'show'])->name('roles.show');
+        Route::put('/roles/{role}/permissions/{permission}', [RoleController::class, 'grant']);
+        Route::delete('/roles/{role}/permissions/{permission}', [RoleController::class, 'revoke']);
+    });
+});

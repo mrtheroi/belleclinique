@@ -1,0 +1,400 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { meDocument, type UserListFixture, userDocument, usersDocument, validationErrorDocument } from '@/test/json-api'
+import { mockApi, renderApp } from '@/test/render-app'
+
+const me = { id: 1, name: 'Adriana Belmonte', email: 'adriana@belleclinique.test' }
+const users: UserListFixture[] = [
+  {
+    id: 1,
+    name: 'Adriana Belmonte',
+    email: 'adriana@belleclinique.test',
+    role: 'Administración',
+    status: 'active',
+    last_login_at: null,
+  },
+  {
+    id: 2,
+    name: 'Claudia Mena',
+    email: 'claudia@belleclinique.test',
+    role: 'Asistente',
+    status: 'active',
+    last_login_at: '2026-10-30T15:00:00Z',
+  },
+  {
+    id: 3,
+    name: 'Paola Ríos',
+    email: 'paola@belleclinique.test',
+    role: 'Asistente',
+    status: 'invited',
+    last_login_at: null,
+  },
+  {
+    id: 4,
+    name: 'Jorge Pineda',
+    email: 'jorge@belleclinique.test',
+    role: 'Asistente',
+    status: 'inactive',
+    last_login_at: null,
+  },
+]
+
+type Handler = Parameters<typeof mockApi>[0]
+
+/** The path of a request, without its query string. */
+function pathOf(url: string): string {
+  return url.split('?')[0] ?? url
+}
+
+function mockUsersApi(extra: Handler = () => undefined, listed: UserListFixture[] = users) {
+  return mockApi((url, init) => {
+    const handled = extra(pathOf(url), init)
+    if (handled !== undefined) return handled
+    if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+    if (pathOf(url) === '/api/users' && (init?.method ?? 'GET') === 'GET')
+      return { status: 200, body: usersDocument(listed) }
+    return undefined
+  })
+}
+
+function requestsTo(fetchMock: ReturnType<typeof mockApi>, path: string, method: string) {
+  return fetchMock.mock.calls
+    .filter(([input, init]) => pathOf(String(input)) === path && init?.method === method)
+    .map(([, init]) => (init?.body === undefined ? undefined : JSON.parse(String(init.body))))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('users screen', () => {
+  it('lists the users with their role, last access, status and access', async () => {
+    mockUsersApi()
+
+    renderApp('/usuarios')
+
+    expect(await screen.findByRole('heading', { name: 'Usuarios' })).toBeInTheDocument()
+    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Usuario', 'Rol', 'Último acceso', 'Estado', 'Acceso'])
+
+    const rows = within(table).getAllByRole('row').slice(1)
+    const own = rows[0] as HTMLElement
+    expect(within(own).getByText('adriana@belleclinique.test')).toBeInTheDocument()
+    expect(within(own).getByText('Administración')).toBeInTheDocument()
+    expect(within(own).getByText('Aún no entra')).toBeInTheDocument()
+    expect(within(own).getByText('Activo')).toBeInTheDocument()
+    expect(within(own).getByText('Tu cuenta')).toBeInTheDocument()
+    expect(within(own).queryByRole('switch')).not.toBeInTheDocument()
+    expect(within(own).queryByRole('combobox')).not.toBeInTheDocument()
+
+    const claudia = rows[1] as HTMLElement
+    expect(within(claudia).getByRole('combobox', { name: 'Rol de Claudia Mena' })).toHaveTextContent('Asistente')
+    expect(within(claudia).getByText('30 oct 2026')).toBeInTheDocument()
+    expect(within(claudia).getByRole('switch', { name: 'Acceso de Claudia Mena' })).toBeChecked()
+
+    expect(within(rows[2] as HTMLElement).getByText('Invitación pendiente')).toBeInTheDocument()
+    const jorge = rows[3] as HTMLElement
+    expect(within(jorge).getByText('Inactivo')).toBeInTheDocument()
+    expect(within(jorge).getByRole('switch', { name: 'Acceso de Jorge Pineda' })).not.toBeChecked()
+  })
+
+  it('changes the role of another user and confirms it', async () => {
+    const fetchMock = mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? { status: 200, body: userDocument({ ...users[1]!, role: 'Administración' }) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('combobox', { name: 'Rol de Claudia Mena' }))
+    await user.click(await screen.findByRole('option', { name: 'Administración' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ahora es Administración')
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { role: 'Administración' } } },
+    ])
+  })
+
+  it('suspends and restores access with the switch', async () => {
+    const fetchMock = mockUsersApi((url, init) => {
+      if (init?.method !== 'PATCH') return undefined
+      if (url === '/api/users/2') return { status: 200, body: userDocument({ ...users[1]!, status: 'inactive' }) }
+      if (url === '/api/users/4') return { status: 200, body: userDocument({ ...users[3]!, status: 'active' }) }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    const claudia = await screen.findByRole('switch', { name: 'Acceso de Claudia Mena' })
+    await user.click(claudia)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena: acceso suspendido')
+    expect(claudia).not.toBeChecked()
+
+    await user.click(screen.getByRole('switch', { name: 'Acceso de Jorge Pineda' }))
+
+    expect(await screen.findByText('Jorge Pineda: acceso activado')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { is_active: false } } },
+    ])
+    expect(requestsTo(fetchMock, '/api/users/4', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '4', attributes: { is_active: true } } },
+    ])
+  })
+
+  it('shows a suspended pending invitation without access, and gives it back', async () => {
+    const invitee = users.find((listed) => listed.status === 'invited')!
+    const fetchMock = mockUsersApi(
+      (url, init) => {
+        if (init?.method === 'PATCH' && url === `/api/users/${invitee.id}`)
+          return { status: 200, body: userDocument({ ...invitee, is_active: true }) }
+        return undefined
+      },
+      [...users.filter((listed) => listed !== invitee), { ...invitee, is_active: false }],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    const access = await screen.findByRole('switch', { name: `Acceso de ${invitee.name}` })
+    expect(access).not.toBeChecked()
+    await user.click(access)
+
+    expect(await screen.findByText(`${invitee.name}: acceso activado`)).toBeInTheDocument()
+    expect(access).toBeChecked()
+    expect(requestsTo(fetchMock, `/api/users/${invitee.id}`, 'PATCH')).toEqual([
+      { data: { type: 'users', id: String(invitee.id), attributes: { is_active: true } } },
+    ])
+  })
+
+  it('asks the list again after inviting, so a full page sends the new user to the next one', async () => {
+    const full: UserListFixture[] = Array.from({ length: 25 }, (_, index) => ({
+      id: index + 1,
+      name: `Persona ${index + 1}`,
+      email: `persona${index + 1}@belleclinique.test`,
+      role: 'Asistente',
+      status: 'active',
+      last_login_at: null,
+    }))
+    const invited: UserListFixture = {
+      ...full[0]!,
+      id: 26,
+      name: 'Sofía Herrera',
+      email: 'sofia@belleclinique.test',
+      status: 'invited',
+    }
+    let sent = false
+    mockApi((url, init) => {
+      if (url.startsWith('/api/me')) return { status: 200, body: meDocument(me) }
+      if (pathOf(url) === '/api/users' && init?.method === 'POST') {
+        sent = true
+        return { status: 201, body: userDocument(invited) }
+      }
+      if (pathOf(url) === '/api/users')
+        return {
+          status: 200,
+          body: usersDocument(full, sent ? { total: 26, last_page: 2, active: 26 } : { active: 25 }),
+        }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Sofía Herrera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'sofia@belleclinique.test')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
+    expect(await screen.findByRole('navigation', { name: 'Páginas de usuarios' })).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(26)
+    expect(screen.queryByText('sofia@belleclinique.test')).not.toBeInTheDocument()
+  })
+
+  it('invites a new user from the dialog', async () => {
+    const invited: UserListFixture = {
+      id: 5,
+      name: 'Sofía Herrera',
+      email: 'sofia@belleclinique.test',
+      role: 'Administración',
+      status: 'invited',
+      last_login_at: null,
+    }
+    let sent = false
+    const fetchMock = mockUsersApi((url, init) => {
+      if (url === '/api/users' && init?.method === 'POST') {
+        sent = true
+        return { status: 201, body: userDocument(invited) }
+      }
+      if (url === '/api/users' && sent) return { status: 200, body: usersDocument([...users, invited], { active: 4 }) }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    expect(within(dialog).getByText('Recibirá un correo para crear su contraseña.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('combobox', { name: 'Rol' })).toHaveTextContent('Asistente')
+
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Sofía Herrera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'sofia@belleclinique.test')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Rol' }))
+    await user.click(await screen.findByRole('option', { name: 'Administración' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Invitar usuario' })).not.toBeInTheDocument()
+    expect(await screen.findByText('sofia@belleclinique.test')).toBeInTheDocument()
+    expect(screen.getByText('4 activos de 5')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users', 'POST')).toEqual([
+      {
+        data: {
+          type: 'users',
+          attributes: { name: 'Sofía Herrera', email: 'sofia@belleclinique.test', role: 'Administración' },
+        },
+      },
+    ])
+  })
+
+  it('shows what to fix when the invitation is rejected', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users' && init?.method === 'POST'
+        ? {
+            status: 422,
+            body: validationErrorDocument({ name: 'Escribe su nombre.', email: 'Ese correo ya tiene una cuenta.' }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Correo'), 'claudia@belleclinique.test')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await within(dialog).findByText('Escribe su nombre.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Ese correo ya tiene una cuenta.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(dialog).getByLabelText('Correo')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('dialog', { name: 'Invitar usuario' })).toBeInTheDocument()
+  })
+
+  it('resends a pending invitation from its row', async () => {
+    const fetchMock = mockUsersApi((url, init) =>
+      url === '/api/users/3/invitation' && init?.method === 'POST' ? { status: 204 } : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    const rows = (await screen.findAllByRole('row')).slice(1)
+    expect(
+      within(rows[1] as HTMLElement).queryByRole('button', { name: /Reenviar invitación/ }),
+    ).not.toBeInTheDocument()
+    await user.click(within(rows[2] as HTMLElement).getByRole('button', { name: 'Reenviar invitación a Paola Ríos' }))
+
+    expect(await screen.findByText('Invitación reenviada a Paola Ríos')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users/3/invitation', 'POST')).toHaveLength(1)
+  })
+
+  it('tells an assistant that the screen is not available to them', async () => {
+    mockApi((url) => {
+      if (url.startsWith('/api/me'))
+        return { status: 200, body: meDocument({ id: 2, name: 'Claudia Mena', email: 'claudia@belleclinique.test' }) }
+      if (pathOf(url) === '/api/users')
+        return {
+          status: 403,
+          body: { errors: [{ status: '403', title: 'Forbidden', detail: 'User does not have the right roles.' }] },
+        }
+      return undefined
+    })
+
+    renderApp('/usuarios')
+
+    expect(await screen.findByText('No tienes acceso a esta pantalla.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Invitar usuario' })).not.toBeInTheDocument()
+  })
+
+  it('says so when a change cannot be saved', async () => {
+    mockUsersApi((_url, init) => (init?.method === 'PATCH' ? { status: 500 } : undefined))
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    const claudia = await screen.findByRole('switch', { name: 'Acceso de Claudia Mena' })
+    await user.click(claudia)
+
+    expect(await screen.findByText('No pudimos guardar el cambio. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(claudia).toBeChecked()
+  })
+
+  it('says so inside the dialog when the invitation cannot be sent', async () => {
+    mockUsersApi((url, init) => (url === '/api/users' && init?.method === 'POST' ? { status: 500 } : undefined))
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Sofía Herrera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'sofia@belleclinique.test')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await within(dialog).findByText('No pudimos enviar la invitación. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Sofía Herrera')
+    expect(screen.queryByText('sofia@belleclinique.test')).not.toBeInTheDocument()
+  })
+
+  it('moves between pages when there are more users than fit in one', async () => {
+    const secondPage: UserListFixture[] = [
+      {
+        id: 26,
+        name: 'Itzel Vargas',
+        email: 'itzel@belleclinique.test',
+        role: 'Asistente',
+        status: 'active',
+        last_login_at: null,
+      },
+    ]
+    const fetchMock = mockApi((url) => {
+      if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+      if (pathOf(url) !== '/api/users') return undefined
+      const pageNumber = new URL(url, 'http://localhost').searchParams.get('page[number]')
+      return pageNumber === '2'
+        ? { status: 200, body: usersDocument(secondPage, { current_page: 2, total: 26, last_page: 2, active: 25 }) }
+        : { status: 200, body: usersDocument(users, { current_page: 1, total: 26, last_page: 2, active: 25 }) }
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
+    expect(screen.getByText('25 activos de 26')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    expect(await screen.findByText('itzel@belleclinique.test')).toBeInTheDocument()
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    const requested = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .filter((url) => pathOf(url) === '/api/users')
+      .map((url) => Object.fromEntries(new URL(url, 'http://localhost').searchParams))
+    expect(requested).toEqual([
+      { include: 'roles', 'page[number]': '1', 'page[size]': '25' },
+      { include: 'roles', 'page[number]': '2', 'page[size]': '25' },
+    ])
+  })
+
+  it('shows no pager when every user fits in one page', async () => {
+    mockUsersApi()
+    renderApp('/usuarios')
+
+    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument()
+  })
+})

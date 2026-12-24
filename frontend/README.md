@@ -1,0 +1,97 @@
+# Belle Clinique — Frontend
+
+SPA de Belle Clinique. Versión **0.1.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+
+## Stack
+
+| Pieza | Uso |
+|-------|-----|
+| React 19 + TypeScript estricto | Interfaz |
+| Vite | Servidor de desarrollo y build |
+| TanStack Router | Rutas por archivo en `src/routes` |
+| TanStack Query | Datos del servidor y caché |
+| shadcn/ui (Radix) + Tailwind 4 | Componentes y estilos con los tokens de Belle Clinique |
+| Zod | Valida las respuestas de la API |
+| Vitest + Testing Library | Pruebas |
+| oxlint + Prettier | Lint y formato |
+
+## Configuración
+
+| Variable | Para qué sirve |
+|----------|----------------|
+| `BACKEND_URL` | A dónde manda Vite `/api` y `/sanctum` (por omisión `http://localhost:8000`) |
+
+El backend debe tener `localhost:5173` en `SANCTUM_STATEFUL_DOMAINS`.
+
+## Comandos
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm test             # pruebas
+npm run typecheck    # TypeScript
+npm run lint         # oxlint
+```
+
+## Autenticación
+
+1. El login pide `/sanctum/csrf-cookie` y luego `POST /api/login`; la sesión vive en una cookie.
+2. `GET /api/me` trae la persona con su rol y permisos; el menú lateral depende de ellos.
+3. Los permisos se vuelven a pedir al regresar a la ventana. Si la sesión terminó, se vuelve al login.
+4. Al cerrar sesión o al vencer la sesión se borra la caché, para que la siguiente cuenta no vea nada de la anterior.
+
+## Páginas
+
+El backend revisa el permiso de cada petición; la tabla dice dónde aparece el acceso en la interfaz.
+
+| Ruta | Página | Quién la ve en el menú |
+|------|--------|---------|
+| `/login` | Inicio de sesión | — |
+| `/invitacion` | Crear la contraseña desde el correo | — |
+| `/` | Inicio | sesión |
+| `/usuarios` | Usuarios e invitaciones | Administración |
+| `/roles` | Roles y permisos | Administración |
+| `/agenda`, `/clientes`, `/ventas`, `/inventario`, `/expedientes`, `/reportes` | Próximamente | el permiso `.view` del módulo |
+
+## Arquitectura
+
+Las rutas solo conectan la URL con la página; cada módulo tiene su API, sus páginas y sus componentes.
+
+```
+src/
+├── lib/
+│   ├── api-client.ts                    # fetch con cookie, CSRF y errores de la API
+│   ├── json-api.ts                      # Lee y escribe documentos JSON:API
+│   ├── utils.ts                         # Utilidades de clases (cn)
+│   └── validation-errors.ts             # Errores 422 por campo
+├── modules/
+│   ├── auth/
+│   │   ├── auth-api.ts                  # Login, logout y usuario actual
+│   │   ├── invitation-form.tsx          # Formulario de la nueva contraseña
+│   │   ├── invitation-page.tsx          # Página de la invitación
+│   │   ├── login-form.tsx               # Formulario de acceso
+│   │   └── login-page.tsx               # Página de acceso y sus mensajes
+│   ├── roles/
+│   │   ├── permissions-table.tsx        # Tabla de permisos por módulo
+│   │   ├── roles-api.ts                 # API de roles y permisos
+│   │   └── roles-page.tsx               # Página de roles
+│   ├── shell/
+│   │   ├── account-menu.tsx             # Menú de la cuenta y cierre de sesión
+│   │   ├── app-sidebar.tsx              # Menú lateral por permisos
+│   │   ├── mobile-top-bar.tsx           # Barra superior en móvil
+│   │   ├── module-placeholder.tsx       # Módulos que todavía no existen
+│   │   ├── modules.ts                   # Módulos, rutas y su permiso
+│   │   └── sidebar-edge-toggle.tsx      # Flecha para abrir y cerrar el menú
+│   └── users/
+│       ├── format-last-access.ts        # «Hace 5 minutos», «Ayer»…
+│       ├── invite-user-dialog.tsx       # Diálogo de invitación
+│       ├── users-api.ts                 # API de usuarios
+│       ├── users-page.tsx               # Página de usuarios
+│       └── users-table.tsx              # Tabla con rol y acceso
+└── routes/
+    ├── __root.tsx                       # Raíz y pantalla de reintento
+    ├── _app.tsx                         # Layout con sesión, menú y cierre de sesión
+    ├── _app/                            # Una ruta por página (ver la tabla de páginas)
+    ├── invitacion.tsx                   # Ruta de la invitación
+    └── login.tsx                        # Ruta de acceso
+```

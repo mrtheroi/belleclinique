@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Users\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Assert;
 use Tests\TestCase;
 
 /*
@@ -15,7 +19,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -47,4 +51,49 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function userWithRole(Role $role, array $attributes = []): User
+{
+    $user = User::factory()->create($attributes);
+    $user->assignRole($role->value);
+
+    return $user;
+}
+
+/*
+ * Asserts JSON:API validation errors: each field maps to the message expected for it,
+ * found by its body pointer (/data/attributes/{field}) or its route parameter.
+ */
+TestResponse::macro('assertJsonApiValidationErrors', function (array $expected): TestResponse {
+    /** @var TestResponse $this */
+    $this->assertUnprocessable()->assertHeader('Content-Type', 'application/vnd.api+json');
+    $errors = collect($this->json('errors'));
+
+    foreach ($expected as $field => $message) {
+        $found = $errors->contains(fn (array $error): bool => $error['detail'] === $message
+            && (($error['source']['pointer'] ?? null) === '/data/attributes/'.$field || ($error['source']['parameter'] ?? null) === $field));
+
+        Assert::assertTrue($found, "No JSON:API error for [{$field}] with [{$message}]. Errors: ".json_encode($errors));
+    }
+
+    return $this;
+});
+
+/**
+ * A JSON:API request document.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @return array{data: array<string, mixed>}
+ */
+function document(string $type, array $attributes, int|string|null $id = null): array
+{
+    return ['data' => [
+        'type' => $type,
+        ...($id === null ? [] : ['id' => (string) $id]),
+        'attributes' => $attributes,
+    ]];
 }

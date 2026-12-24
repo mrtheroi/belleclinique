@@ -1,0 +1,161 @@
+// JSON:API documents as the backend sends them, for mocked responses.
+
+type UserFixture = {
+  id: number
+  name: string
+  email: string
+  role?: 'Administración' | 'Asistente'
+  permissions?: string[]
+}
+
+export function meDocument(user: UserFixture) {
+  const role = user.role ?? 'Administración'
+  return {
+    data: {
+      id: String(user.id),
+      type: 'users',
+      attributes: { name: user.name, email: user.email, permissions: user.permissions ?? [] },
+      relationships: { roles: { data: [{ id: roleIds[role], type: 'roles' }] } },
+      links: { self: `http://localhost:8000/api/users/${user.id}` },
+    },
+    included: [roleObject(role)],
+    links: { self: 'http://localhost:8000/api/me' },
+  }
+}
+
+export type UserListFixture = {
+  id: number
+  name: string
+  email: string
+  role: 'Administración' | 'Asistente'
+  status: 'active' | 'invited' | 'inactive'
+  /** Defaults to what the status implies; a pending invitation can be suspended too. */
+  is_active?: boolean
+  last_login_at: string | null
+}
+
+const roleIds = { Administración: '1', Asistente: '2' } as const
+
+function roleObject(name: UserListFixture['role']) {
+  return {
+    id: roleIds[name],
+    type: 'roles',
+    attributes: { name, editable: name !== 'Administración', permissions: [] },
+    links: { self: `http://localhost:8000/api/roles/${roleIds[name]}` },
+  }
+}
+
+function userObject(user: UserListFixture) {
+  return {
+    id: String(user.id),
+    type: 'users',
+    attributes: {
+      name: user.name,
+      email: user.email,
+      status: user.status,
+      is_active: user.is_active ?? user.status !== 'inactive',
+      last_login_at: user.last_login_at,
+    },
+    relationships: { roles: { data: [{ id: roleIds[user.role], type: 'roles' }] } },
+    links: { self: `http://localhost:8000/api/users/${user.id}` },
+  }
+}
+
+export function userDocument(user: UserListFixture) {
+  return {
+    data: userObject(user),
+    included: [roleObject(user.role)],
+    links: { self: 'http://localhost:8000/api/users' },
+  }
+}
+
+export function usersDocument(
+  users: UserListFixture[],
+  page: { current_page?: number; per_page?: number; total?: number; last_page?: number; active?: number } = {},
+) {
+  const perPage = page.per_page ?? 25
+  const currentPage = page.current_page ?? 1
+  const total = page.total ?? users.length
+  const roles = [...new Set(users.map((user) => user.role))]
+  return {
+    data: users.map(userObject),
+    included: roles.map(roleObject),
+    links: { first: null, last: null, prev: null, next: null, self: 'http://localhost:8000/api/users' },
+    meta: {
+      page: {
+        current_page: currentPage,
+        per_page: perPage,
+        from: users.length === 0 ? null : (currentPage - 1) * perPage + 1,
+        to: users.length === 0 ? null : (currentPage - 1) * perPage + users.length,
+        total,
+        last_page: page.last_page ?? 1,
+      },
+      active: page.active ?? users.filter((user) => user.status !== 'inactive').length,
+    },
+  }
+}
+
+/** A 422 error document: one error per field, pointed at its attribute. */
+export function validationErrorDocument(messages: Record<string, string>) {
+  return {
+    errors: Object.entries(messages).map(([field, detail]) => ({
+      status: '422',
+      title: 'Unprocessable Content',
+      detail,
+      source: { pointer: `/data/attributes/${field}` },
+    })),
+  }
+}
+
+/** The body of a JSON:API request the app sent. */
+export function sentDocument(init: RequestInit | undefined): unknown {
+  return init?.body === undefined ? undefined : JSON.parse(String(init.body))
+}
+
+export type RoleFixture = {
+  id: number
+  name: 'Administración' | 'Asistente'
+  permissions: string[]
+  users_count: number
+}
+
+function roleFixtureObject(role: RoleFixture) {
+  return {
+    id: String(role.id),
+    type: 'roles',
+    attributes: {
+      name: role.name,
+      editable: role.name !== 'Administración',
+      permissions: role.permissions,
+      users_count: role.users_count,
+    },
+    links: { self: `http://localhost:8000/api/roles/${role.id}` },
+  }
+}
+
+export function roleDocument(role: RoleFixture) {
+  return { data: roleFixtureObject(role), links: { self: `http://localhost:8000/api/roles/${role.id}` } }
+}
+
+export function rolesDocument(roles: RoleFixture[]) {
+  return { data: roles.map(roleFixtureObject), links: { self: 'http://localhost:8000/api/roles' } }
+}
+
+const ALL_ACTIONS = ['view', 'create', 'update', 'delete']
+
+/** The permission catalog exactly as the backend serves it. */
+export const catalogDocument = {
+  data: [
+    ['appointments', 'Agenda', 'Citas y su estado', ALL_ACTIONS],
+    ['clients', 'Clientes', 'Datos de contacto', ALL_ACTIONS],
+    ['records', 'Expedientes', 'Historia clínica, sesiones, fotos, consentimientos', ALL_ACTIONS],
+    ['inventory', 'Inventario', 'Existencias y movimientos', ALL_ACTIONS],
+    ['sales', 'Ventas y caja', 'Cobros y corte', ALL_ACTIONS],
+    ['reports', 'Reportes', 'Ingresos y desempeño', ['view']],
+  ].map(([module, label, description, actions]) => ({
+    id: module,
+    type: 'permission-modules',
+    attributes: { label, description, actions },
+  })),
+  links: { self: 'http://localhost:8000/api/permissions' },
+}
