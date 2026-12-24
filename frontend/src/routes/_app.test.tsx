@@ -1,12 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { meDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 const adminUser = { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }
 
 function mockSignedIn() {
   return mockApi((url) =>
-    url.endsWith('/api/me') ? { status: 200, body: { data: adminUser } } : undefined,
+    url.endsWith('/api/me') ? { status: 200, body: meDocument(adminUser) } : undefined,
   )
 }
 
@@ -67,7 +68,7 @@ describe('app shell', () => {
         return { status: 204 }
       }
       if (url.endsWith('/api/me')) {
-        return signedIn ? { status: 200, body: { data: adminUser } } : { status: 401 }
+        return signedIn ? { status: 200, body: meDocument(adminUser) } : { status: 401 }
       }
       return undefined
     })

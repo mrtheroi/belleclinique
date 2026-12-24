@@ -11,7 +11,7 @@ import { ROLES, type Role, roleSchema, type UserListItem } from './users-api'
 
 type UsersTableProps = {
   users: UserListItem[]
-  currentUserId: number
+  currentUserId: string
   now: Date
   onRoleChange: (user: UserListItem, role: Role) => void
   onAccessChange: (user: UserListItem, isActive: boolean) => void

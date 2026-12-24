@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { meDocument, validationErrorDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 afterEach(() => {
@@ -8,7 +9,7 @@ afterEach(() => {
 
 describe('access screen', () => {
   it('sends a visitor without a session to the access screen', async () => {
-    mockApi((url) => (url.endsWith('/api/me') ? { status: 401, body: { message: 'Unauthenticated.' } } : undefined))
+    mockApi((url) => (url.endsWith('/api/me') ? { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } } : undefined))
 
     const { router } = renderApp('/')
 
@@ -22,12 +23,12 @@ describe('access screen', () => {
       if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
       if (url.endsWith('/api/login') && init?.method === 'POST') {
         signedIn = true
-        return { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
+        return { status: 200, body: meDocument({ id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }) }
       }
       if (url.endsWith('/api/me')) {
         return signedIn
-          ? { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
-          : { status: 401, body: { message: 'Unauthenticated.' } }
+          ? { status: 200, body: meDocument({ id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }) }
+          : { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } }
       }
       return undefined
     })
@@ -43,9 +44,10 @@ describe('access screen', () => {
     const calls = fetchMock.mock.calls.map(([input]) => String(input))
     expect(calls.indexOf('/sanctum/csrf-cookie')).toBeLessThan(calls.indexOf('/api/login'))
     const loginCall = fetchMock.mock.calls.find(([input]) => String(input) === '/api/login')
+    expect(new Headers(loginCall?.[1]?.headers).get('Content-Type')).toBe('application/vnd.api+json')
+    expect(new Headers(loginCall?.[1]?.headers).get('Accept')).toBe('application/vnd.api+json')
     expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({
-      email: 'admin@belleclinique.test',
-      password: 'secret-password',
+      data: { type: 'sessions', attributes: { email: 'admin@belleclinique.test', password: 'secret-password' } },
     })
   })
 
@@ -55,13 +57,10 @@ describe('access screen', () => {
       if (url.endsWith('/api/login') && init?.method === 'POST') {
         return {
           status: 422,
-          body: {
-            message: 'These credentials do not match our records.',
-            errors: { email: ['These credentials do not match our records.'] },
-          },
+          body: validationErrorDocument({ email: 'These credentials do not match our records.' }),
         }
       }
-      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      if (url.endsWith('/api/me')) return { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } }
       return undefined
     })
     const user = userEvent.setup()
@@ -80,8 +79,8 @@ describe('access screen', () => {
 
   it('tells the user to retry when the system cannot be reached', async () => {
     mockApi((url) => {
-      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 500, body: { message: 'Server Error' } }
-      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      if (url.endsWith('/sanctum/csrf-cookie')) return { status: 500, body: { errors: [{ status: '500', title: 'Internal Server Error', detail: 'Server Error' }] } }
+      if (url.endsWith('/api/me')) return { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } }
       return undefined
     })
     const user = userEvent.setup()
@@ -102,13 +101,10 @@ describe('access screen', () => {
       if (url.endsWith('/api/login') && init?.method === 'POST') {
         return {
           status: 429,
-          body: {
-            message: 'Too many login attempts. Please try again in 60 seconds.',
-            errors: { email: ['Too many login attempts. Please try again in 60 seconds.'] },
-          },
+          body: { errors: [{ status: '429', title: 'Too Many Requests', detail: 'Too many login attempts. Please try again in 60 seconds.' }] },
         }
       }
-      if (url.endsWith('/api/me')) return { status: 401, body: { message: 'Unauthenticated.' } }
+      if (url.endsWith('/api/me')) return { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } }
       return undefined
     })
     const user = userEvent.setup()

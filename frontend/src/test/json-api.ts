@@ -1,0 +1,92 @@
+// JSON:API documents as the backend sends them, for mocked responses.
+
+type UserFixture = { id: number; name: string; email: string; permissions?: string[] }
+
+export function meDocument(user: UserFixture) {
+  return {
+    data: {
+      id: String(user.id),
+      type: 'users',
+      attributes: { name: user.name, email: user.email, permissions: user.permissions ?? [] },
+      links: { self: `http://localhost:8000/api/users/${user.id}` },
+    },
+    links: { self: 'http://localhost:8000/api/me' },
+  }
+}
+
+export type UserListFixture = {
+  id: number
+  name: string
+  email: string
+  role: 'Administración' | 'Asistente'
+  status: 'active' | 'invited' | 'inactive'
+  last_login_at: string | null
+}
+
+const roleIds = { Administración: '1', Asistente: '2' } as const
+
+function roleObject(name: UserListFixture['role']) {
+  return {
+    id: roleIds[name],
+    type: 'roles',
+    attributes: { name, editable: name !== 'Administración', permissions: [] },
+    links: { self: `http://localhost:8000/api/roles/${roleIds[name]}` },
+  }
+}
+
+function userObject(user: UserListFixture) {
+  return {
+    id: String(user.id),
+    type: 'users',
+    attributes: { name: user.name, email: user.email, status: user.status, last_login_at: user.last_login_at },
+    relationships: { roles: { data: [{ id: roleIds[user.role], type: 'roles' }] } },
+    links: { self: `http://localhost:8000/api/users/${user.id}` },
+  }
+}
+
+export function userDocument(user: UserListFixture) {
+  return { data: userObject(user), included: [roleObject(user.role)], links: { self: 'http://localhost:8000/api/users' } }
+}
+
+export function usersDocument(
+  users: UserListFixture[],
+  page: { current_page?: number; per_page?: number; total?: number; last_page?: number; active?: number } = {},
+) {
+  const perPage = page.per_page ?? 25
+  const currentPage = page.current_page ?? 1
+  const total = page.total ?? users.length
+  const roles = [...new Set(users.map((user) => user.role))]
+  return {
+    data: users.map(userObject),
+    included: roles.map(roleObject),
+    links: { first: null, last: null, prev: null, next: null, self: 'http://localhost:8000/api/users' },
+    meta: {
+      page: {
+        current_page: currentPage,
+        per_page: perPage,
+        from: users.length === 0 ? null : (currentPage - 1) * perPage + 1,
+        to: users.length === 0 ? null : (currentPage - 1) * perPage + users.length,
+        total,
+        last_page: page.last_page ?? 1,
+      },
+      active: page.active ?? users.filter((user) => user.status !== 'inactive').length,
+    },
+  }
+}
+
+/** A 422 error document: one error per field, pointed at its attribute. */
+export function validationErrorDocument(messages: Record<string, string>) {
+  return {
+    errors: Object.entries(messages).map(([field, detail]) => ({
+      status: '422',
+      title: 'Unprocessable Content',
+      detail,
+      source: { pointer: `/data/attributes/${field}` },
+    })),
+  }
+}
+
+/** The body of a JSON:API request the app sent. */
+export function sentDocument(init: RequestInit | undefined): unknown {
+  return init?.body === undefined ? undefined : JSON.parse(String(init.body))
+}

@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { validationErrorDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 const link = '/invitacion?token=abc123&email=paola%40belleclinique.test'
@@ -30,10 +31,15 @@ describe('invitation page', () => {
     expect(calls.indexOf('/sanctum/csrf-cookie')).toBeLessThan(calls.indexOf('/api/invitations/accept'))
     const accept = fetchMock.mock.calls.find(([input]) => String(input) === '/api/invitations/accept')
     expect(JSON.parse(String(accept?.[1]?.body))).toEqual({
-      email: 'paola@belleclinique.test',
-      token: 'abc123',
-      password: 'mi-contraseña-segura',
-      password_confirmation: 'mi-contraseña-segura',
+      data: {
+        type: 'invitations',
+        attributes: {
+          email: 'paola@belleclinique.test',
+          token: 'abc123',
+          password: 'mi-contraseña-segura',
+          password_confirmation: 'mi-contraseña-segura',
+        },
+      },
     })
   })
 
@@ -41,7 +47,7 @@ describe('invitation page', () => {
     mockApi((url, init) => {
       if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
       if (url.endsWith('/api/invitations/accept') && init?.method === 'POST') {
-        return { status: 422, body: { message: 'Usa al menos 8 caracteres.', errors: { password: ['Usa al menos 8 caracteres.'] } } }
+        return { status: 422, body: validationErrorDocument({ password: 'Usa al menos 8 caracteres.' }) }
       }
       return undefined
     })
@@ -61,7 +67,7 @@ describe('invitation page', () => {
     mockApi((url, init) => {
       if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
       if (url.endsWith('/api/invitations/accept') && init?.method === 'POST') {
-        return { status: 422, body: { message, errors: { token: [message] } } }
+        return { status: 422, body: validationErrorDocument({ token: message }) }
       }
       return undefined
     })

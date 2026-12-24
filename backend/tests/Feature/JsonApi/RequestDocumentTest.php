@@ -67,3 +67,17 @@ it('accepts an invitation with an invitations document', function (): void {
 
     expect($invited->fresh()?->password)->not->toBeNull();
 });
+
+it('reads a body sent with the JSON:API media type, as the browser sends it', function (): void {
+    $user = App\Models\User::factory()->create(['email' => 'ana@belleclinique.test']);
+
+    $this->call('POST', '/api/login', server: [
+        'CONTENT_TYPE' => 'application/vnd.api+json',
+        'HTTP_ACCEPT' => 'application/vnd.api+json',
+        'HTTP_ORIGIN' => 'http://localhost',
+    ], content: json_encode(document('sessions', ['email' => 'ana@belleclinique.test', 'password' => 'password']), JSON_THROW_ON_ERROR))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.api+json');
+
+    $this->assertAuthenticatedAs($user);
+});

@@ -10,21 +10,25 @@ import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
+import { UsersPager } from './users-pager'
 import { UsersTable } from './users-table'
-import {
-  type UserChanges,
-  type UserListItem,
-  inviteUser,
-  resendInvitation,
-  updateUser,
-  usersQuery,
-} from './users-api'
+import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
+
+/** How the count of users with access changes when a user is replaced by its updated version. */
+function activeDelta(users: UserListItem[], updated: UserListItem): number {
+  const before = users.find((user) => user.id === updated.id)
+  const hadAccess = before !== undefined && before.status !== 'inactive'
+  const hasAccess = updated.status !== 'inactive'
+  return Number(hasAccess) - Number(hadAccess)
+}
 
 const SAVE_FAILED_MESSAGE = 'No pudimos guardar el cambio. Inténtalo de nuevo.'
 
 export function UsersPage() {
   const { data: me } = useSuspenseQuery(currentUserQuery)
-  const { data: users, error: usersError } = useQuery(usersQuery)
+  const [pageNumber, setPageNumber] = useState(1)
+  const usersPageQuery = usersQuery(pageNumber)
+  const { data: page, error: usersError } = useQuery(usersPageQuery)
   const queryClient = useQueryClient()
   const notify = useNotify()
   const [now] = useState(() => new Date())
@@ -33,8 +37,14 @@ export function UsersPage() {
     mutationFn: ({ user, changes }: { user: UserListItem; changes: UserChanges; notice: string }) =>
       updateUser(user.id, changes),
     onSuccess: (updated, { notice }) => {
-      queryClient.setQueryData(usersQuery.queryKey, (current) =>
-        current?.map((user) => (user.id === updated.id ? updated : user)),
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : {
+              ...current,
+              users: current.users.map((user) => (user.id === updated.id ? updated : user)),
+              active: current.active + activeDelta(current.users, updated),
+            },
       )
       notify(notice)
     },
@@ -45,7 +55,16 @@ export function UsersPage() {
   const invite = useMutation({
     mutationFn: inviteUser,
     onSuccess: (invited) => {
-      queryClient.setQueryData(usersQuery.queryKey, (current) => [...(current ?? []), invited])
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : {
+              ...current,
+              users: [...current.users, invited],
+              total: current.total + 1,
+              active: current.active + 1,
+            },
+      )
       setInviteOpen(false)
       notify(`Invitación creada para ${invited.name}`)
     },
@@ -64,7 +83,9 @@ export function UsersPage() {
         <PageHeader title="Usuarios" />
         <Alert variant="destructive">
           <TriangleAlert />
-          <AlertDescription>{forbidden ? 'No tienes acceso a esta pantalla.' : SYSTEM_UNAVAILABLE_MESSAGE}</AlertDescription>
+          <AlertDescription>
+            {forbidden ? 'No tienes acceso a esta pantalla.' : SYSTEM_UNAVAILABLE_MESSAGE}
+          </AlertDescription>
         </Alert>
       </>
     )
@@ -73,10 +94,7 @@ export function UsersPage() {
   const inviteErrors: InviteErrors = validationErrors(invite.error)
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
-  const subtitle =
-    users === undefined
-      ? undefined
-      : `${users.filter((user) => user.status !== 'inactive').length} activos de ${users.length}`
+  const subtitle = page === undefined ? undefined : `${page.active} activos de ${page.total}`
 
   return (
     <>
@@ -91,13 +109,17 @@ export function UsersPage() {
           Invitar usuario
         </Button>
       </PageHeader>
-      {users !== undefined && me !== null && (
+      {page !== undefined && me !== null && (
         <UsersTable
-          users={users}
+          users={page.users}
           currentUserId={me.id}
           now={now}
           onRoleChange={(user, role) =>
-            update.mutate({ user, changes: { role }, notice: `${user.name} ahora es ${role}` })
+            update.mutate({
+              user,
+              changes: { role },
+              notice: `${user.name} ahora es ${role}`,
+            })
           }
           onResendInvitation={(user) => resend.mutate(user)}
           onAccessChange={(user, isActive) =>
@@ -108,6 +130,9 @@ export function UsersPage() {
             })
           }
         />
+      )}
+      {page !== undefined && (
+        <UsersPager currentPage={page.currentPage} lastPage={page.lastPage} onPageChange={setPageNumber} />
       )}
       <InviteUserDialog
         open={inviteOpen}

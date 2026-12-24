@@ -1,20 +1,22 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ApiError, apiRequest } from '@/lib/api-client'
+import { requestDocument, resourceSchema } from '@/lib/json-api'
 
-export const userSchema = z.object({
-  id: z.number().int(),
-  name: z.string(),
-  email: z.string(),
+const currentUserDocumentSchema = z.object({
+  data: resourceSchema('users', { name: z.string(), email: z.string(), permissions: z.array(z.string()) }),
 })
 
-export type User = z.infer<typeof userSchema>
+export type User = { id: string; name: string; email: string; permissions: string[] }
 
-const userEnvelopeSchema = z.object({ data: userSchema })
+function parseCurrentUser(body: unknown): User {
+  const { data } = currentUserDocumentSchema.parse(body)
+  return { id: data.id, ...data.attributes }
+}
 
 export async function fetchCurrentUser(): Promise<User | null> {
   try {
-    return userEnvelopeSchema.parse(await apiRequest('/api/me')).data
+    return parseCurrentUser(await apiRequest('/api/me'))
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       return null
@@ -36,8 +38,8 @@ export type Credentials = {
 
 export async function login(credentials: Credentials): Promise<User> {
   await apiRequest('/sanctum/csrf-cookie')
-  const body = await apiRequest('/api/login', { method: 'POST', body: JSON.stringify(credentials) })
-  return userEnvelopeSchema.parse(body).data
+  const body = await apiRequest('/api/login', { method: 'POST', body: requestDocument('sessions', credentials) })
+  return parseCurrentUser(body)
 }
 
 export async function logout(): Promise<void> {
@@ -53,5 +55,5 @@ export type InvitationAcceptance = {
 
 export async function acceptInvitation(acceptance: InvitationAcceptance): Promise<void> {
   await apiRequest('/sanctum/csrf-cookie')
-  await apiRequest('/api/invitations/accept', { method: 'POST', body: JSON.stringify(acceptance) })
+  await apiRequest('/api/invitations/accept', { method: 'POST', body: requestDocument('invitations', acceptance) })
 }

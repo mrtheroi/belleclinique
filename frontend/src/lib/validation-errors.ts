@@ -1,22 +1,32 @@
 import { z } from 'zod'
 import { ApiError } from './api-client'
 
-const validationBodySchema = z.object({ errors: z.record(z.string(), z.array(z.string())) })
+const errorDocumentSchema = z.object({
+  errors: z.array(
+    z.object({
+      detail: z.string(),
+      source: z.object({ pointer: z.string().optional(), parameter: z.string().optional() }).optional(),
+    }),
+  ),
+})
 
-/** First message per field of a Laravel 422 response; empty for any other error. */
+const ATTRIBUTE_POINTER = '/data/attributes/'
+
+/** First message per field of a JSON:API 422 response; empty for any other error. */
 export function validationErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError) || error.status !== 422) {
     return {}
   }
-  const parsed = validationBodySchema.safeParse(error.body)
+  const parsed = errorDocumentSchema.safeParse(error.body)
   if (!parsed.success) {
     return {}
   }
   const messages: Record<string, string> = {}
-  for (const [field, fieldMessages] of Object.entries(parsed.data.errors)) {
-    const first = fieldMessages[0]
-    if (first !== undefined) {
-      messages[field] = first
+  for (const { detail, source } of parsed.data.errors) {
+    const pointer = source?.pointer
+    const field = pointer?.startsWith(ATTRIBUTE_POINTER) === true ? pointer.slice(ATTRIBUTE_POINTER.length) : source?.parameter
+    if (field !== undefined && messages[field] === undefined) {
+      messages[field] = detail
     }
   }
   return messages

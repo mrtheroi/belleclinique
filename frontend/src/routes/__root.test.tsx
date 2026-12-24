@@ -11,7 +11,7 @@ describe('unreachable system', () => {
     let backendUp = false
     mockApi((url) => {
       if (!url.endsWith('/api/me')) return undefined
-      return backendUp ? { status: 401, body: { message: 'Unauthenticated.' } } : { status: 502 }
+      return backendUp ? { status: 401, body: { errors: [{ status: '401', title: 'Unauthorized', detail: 'Unauthenticated.' }] } } : { status: 502 }
     })
     const user = userEvent.setup()
     renderApp('/')

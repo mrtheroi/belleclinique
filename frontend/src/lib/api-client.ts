@@ -1,3 +1,5 @@
+import { JSON_API_MEDIA_TYPE } from './json-api'
+
 export class ApiError extends Error {
   readonly status: number
   readonly body: unknown
@@ -17,10 +19,10 @@ function readCookie(name: string): string | undefined {
 
 export async function apiRequest(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
+  headers.set('Accept', JSON_API_MEDIA_TYPE)
   headers.set('X-Requested-With', 'XMLHttpRequest')
   if (init.body !== undefined) {
-    headers.set('Content-Type', 'application/json')
+    headers.set('Content-Type', JSON_API_MEDIA_TYPE)
   }
   const xsrfToken = readCookie('XSRF-TOKEN')
   if (xsrfToken !== undefined) {

@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import { meDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 afterEach(() => {
@@ -9,7 +10,7 @@ describe('home route', () => {
   it('shows the Inicio module to a user with a session', async () => {
     mockApi((url) =>
       url.endsWith('/api/me')
-        ? { status: 200, body: { data: { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' } } }
+        ? { status: 200, body: meDocument({ id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }) }
         : undefined,
     )
 
