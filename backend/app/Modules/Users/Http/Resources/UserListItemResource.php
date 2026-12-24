@@ -32,6 +32,8 @@ final class UserListItemResource extends Resource
             'name' => $this->user->name,
             'email' => $this->user->email,
             'status' => $this->status(),
+            // Access on its own: a pending invitation can be suspended too.
+            'is_active' => $this->user->is_active,
             'last_login_at' => $this->user->last_login_at?->toIso8601String(),
         ];
     }

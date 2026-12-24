@@ -99,10 +99,7 @@ function InviteForm({ onCancel, onSubmit, errors, formError, isSubmitting }: Inv
       </Field>
       <Field data-invalid={errors.role !== undefined}>
         <FieldLabel htmlFor="invite-role">Rol</FieldLabel>
-        <Select
-          value={values.role}
-          onValueChange={(value) => setValues({ ...values, role: roleSchema.parse(value) })}
-        >
+        <Select value={values.role} onValueChange={(value) => setValues({ ...values, role: roleSchema.parse(value) })}>
           <SelectTrigger id="invite-role">
             <SelectValue />
           </SelectTrigger>

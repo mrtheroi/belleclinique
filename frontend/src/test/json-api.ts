@@ -29,6 +29,8 @@ export type UserListFixture = {
   email: string
   role: 'Administración' | 'Asistente'
   status: 'active' | 'invited' | 'inactive'
+  /** Defaults to what the status implies; a pending invitation can be suspended too. */
+  is_active?: boolean
   last_login_at: string | null
 }
 
@@ -47,7 +49,13 @@ function userObject(user: UserListFixture) {
   return {
     id: String(user.id),
     type: 'users',
-    attributes: { name: user.name, email: user.email, status: user.status, last_login_at: user.last_login_at },
+    attributes: {
+      name: user.name,
+      email: user.email,
+      status: user.status,
+      is_active: user.is_active ?? user.status !== 'inactive',
+      last_login_at: user.last_login_at,
+    },
     relationships: { roles: { data: [{ id: roleIds[user.role], type: 'roles' }] } },
     links: { self: `http://localhost:8000/api/users/${user.id}` },
   }

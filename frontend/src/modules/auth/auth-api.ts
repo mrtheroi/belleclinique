@@ -28,10 +28,14 @@ export async function fetchCurrentUser(): Promise<User | null> {
   }
 }
 
+/**
+ * The signed-in user and their permissions. Asked again when someone comes back to the window after half a
+ * minute, so a change of permissions reaches an open session without reloading.
+ */
 export const currentUserQuery = queryOptions({
   queryKey: ['auth', 'current-user'],
   queryFn: fetchCurrentUser,
-  staleTime: Infinity,
+  staleTime: 30_000,
 })
 
 export type Credentials = {
