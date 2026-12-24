@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { clientDocument, clientFixture, meDocument, sentDocument } from '@/test/json-api'
+import { clientDocument, clientFixture, meDocument, sentDocument, validationErrorDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 const me = { id: 1, name: 'Adriana Belmonte', email: 'adriana@belleclinique.test' }
@@ -621,5 +621,44 @@ describe('clinical history capture', () => {
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('button', { name: /Revisión y firma/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/clientes/7/historia')
+  })
+
+  it('stops every text answer at the length the server keeps', async () => {
+    api(pausedWith(answered))
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
+
+    const limits: Record<string, string> = {}
+    for (const link of within(nav).getAllByRole('button')) {
+      await user.click(link)
+      for (const box of screen.queryAllByRole('textbox'))
+        limits[box.id || box.getAttribute('aria-label') || ''] = box.getAttribute('maxlength') ?? 'none'
+    }
+
+    expect(Object.entries(limits).filter(([, limit]) => limit === 'none')).toEqual([])
+    expect(limits['h-plan']).toBe('2000')
+    expect(limits['h-reason']).toBe('5000')
+  })
+
+  it('takes the user to the answer the server rejected and says why', async () => {
+    const respond = api(pausedWith(answered)).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      init?.method === 'PUT'
+        ? new Response(
+            JSON.stringify(
+              validationErrorDocument({ 'answers/assessment/plan': 'El plan de tratamiento es demasiado largo.' }),
+            ),
+            { status: 422 },
+          )
+        : respond(input, init),
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    await user.click(await screen.findByRole('button', { name: 'Guardar y salir' }))
+
+    expect(await screen.findByText('El plan de tratamiento es demasiado largo.')).toBeInTheDocument()
+    expect(screen.getByText('Valoración médica', { selector: '[data-slot=card-title]' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Plan de tratamiento')).toHaveAttribute('aria-invalid', 'true')
   })
 })

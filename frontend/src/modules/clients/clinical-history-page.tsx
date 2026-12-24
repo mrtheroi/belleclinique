@@ -6,6 +6,7 @@ import { useNotify } from '@/components/notice/notice-context'
 import { PageHeader } from '@/components/page-header'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { validationErrors } from '@/lib/validation-errors'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -27,6 +28,8 @@ import {
   GYNECO_ANSWERED,
   GYNECO_GROUPS,
   GYNECO_STEP,
+  LIMITS,
+  stepOf,
   NOBODY,
   NOTES,
   QUESTIONS,
@@ -92,6 +95,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
   const [dataOpen, setDataOpen] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  /** What the server refused in the last save, by answer (`answers/assessment/plan`). */
+  const [rejected, setRejected] = useState<Record<string, string>>({})
   const notify = useNotify()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -102,7 +107,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
       notify('Avance guardado')
       void navigate({ to: '/clientes/$clientId', params: { clientId } })
     },
-    onError: () => notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error'),
+    onMutate: () => setRejected({}),
+    onError: (error) => refused(error),
   })
   const complete = useMutation({
     mutationFn: (signed: string) =>
@@ -112,8 +118,20 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
       notify('Historia clínica guardada')
       void navigate({ to: '/clientes/$clientId', params: { clientId } })
     },
-    onError: () => notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error'),
+    onMutate: () => setRejected({}),
+    onError: (error) => refused(error),
   })
+  function refused(error: unknown) {
+    const errors = validationErrors(error)
+    const [first] = Object.keys(errors)
+    if (first === undefined) {
+      notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error')
+      return
+    }
+    goTo(stepOf(first))
+    setRejected(errors)
+  }
+  const invalid = (field: string) => rejected[field] !== undefined
   // One save at a time: a late draft would otherwise undo a completed, signed history.
   const saving = pause.isPending || complete.isPending
 
@@ -250,6 +268,19 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
             <CardDescription>{section.description}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-5">
+            {Object.entries(rejected).some(([field]) => stepOf(field) === step) && (
+              <Alert variant="destructive" className="border-destructive bg-destructive-soft">
+                <CircleAlert />
+                <AlertTitle>Corrige estos datos para guardar</AlertTitle>
+                <AlertDescription className="text-destructive">
+                  {Object.entries(rejected)
+                    .filter(([field]) => stepOf(field) === step)
+                    .map(([field, message]) => (
+                      <p key={field}>{message}</p>
+                    ))}
+                </AlertDescription>
+              </Alert>
+            )}
             {step === 0 && (
               <>
                 <div className="overflow-x-auto">
@@ -297,6 +328,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                     <Label htmlFor="h-cancer-type">Tipo de cáncer</Label>
                     <Input
                       id="h-cancer-type"
+                      maxLength={LIMITS.short}
+                      aria-invalid={invalid('answers/hereditary/cancer_type')}
                       placeholder="Por ejemplo, de hígado"
                       value={hereditary.cancer_type ?? ''}
                       onChange={(event) =>
@@ -322,6 +355,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                 <Label htmlFor="h-light-detail">Especifique</Label>
                 <Input
                   id="h-light-detail"
+                  maxLength={LIMITS.detail}
+                  aria-invalid={invalid('answers/light_detail')}
                   placeholder="Dosis, fecha o tratamiento"
                   value={answers.light_detail ?? ''}
                   onChange={(event) => setAnswers((current) => ({ ...current, light_detail: event.target.value }))}
@@ -364,6 +399,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                             <Label htmlFor={`h-gyneco-${field.key}`}>{field.label}</Label>
                             <Input
                               id={`h-gyneco-${field.key}`}
+                              maxLength={LIMITS.short}
+                              aria-invalid={invalid(`answers/gyneco/${field.key}`)}
                               type={field.type ?? 'text'}
                               min={field.type === 'number' ? 0 : undefined}
                               max={field.type === 'date' ? today() : undefined}
@@ -385,8 +422,9 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                 </Label>
                 <Textarea
                   id="h-reason"
+                  maxLength={LIMITS.reason}
                   rows={6}
-                  aria-invalid={highlighted.includes('reason')}
+                  aria-invalid={highlighted.includes('reason') || invalid('answers/reason')}
                   value={answers.reason ?? ''}
                   onChange={(event) => {
                     setAnswers((current) => ({ ...current, reason: event.target.value }))
@@ -404,6 +442,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                       <Label htmlFor={`h-${sign.key}`}>{sign.label}</Label>
                       <Input
                         id={`h-${sign.key}`}
+                        maxLength={LIMITS.assessment}
+                        aria-invalid={invalid(`answers/assessment/${sign.key}`)}
                         type={sign.step === undefined ? 'text' : 'number'}
                         min={sign.step === undefined ? undefined : 0}
                         step={sign.step}
@@ -419,6 +459,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                     <Label htmlFor={`h-${note.key}`}>{note.label}</Label>
                     <Textarea
                       id={`h-${note.key}`}
+                      maxLength={LIMITS.assessment}
+                      aria-invalid={invalid(`answers/assessment/${note.key}`)}
                       rows={note.rows}
                       value={answers.assessment?.[note.key] ?? ''}
                       onChange={(event) => setAssessment(note.key, event.target.value)}
@@ -563,6 +605,7 @@ function YesNoQuestion({ question, answered, invalid, onChange }: YesNoQuestionP
                 <Label htmlFor={id}>{detail.label}</Label>
                 <Input
                   id={id}
+                  maxLength={LIMITS.detail}
                   type={detail.type ?? 'text'}
                   min={detail.type === 'number' ? 0 : undefined}
                   max={detail.type === 'month' ? today().slice(0, 7) : undefined}

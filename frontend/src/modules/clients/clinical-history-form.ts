@@ -29,6 +29,9 @@ export const REASON_STEP = 7
 export const ASSESSMENT_STEP = 8
 export const REVIEW_STEP = 9
 
+/** The longest text the server keeps for each kind of answer (SaveClinicalHistoryRequest). */
+export const LIMITS = { short: 255, detail: 500, assessment: 2000, reason: 5000 } as const
+
 export const DISEASES = [
   ['diabetes', 'Diabetes'],
   ['hypertension', 'Hipertensión'],
@@ -217,4 +220,18 @@ export function warnings(answers: HistoryAnswers): string[] {
     const detail = detailText(asked, answers.questions?.[asked.id])
     return asked.short + (detail === '' ? '' : ` (${detail})`)
   })
+}
+
+const LIGHT_STEP = 3
+
+/** The section holding an answer the server pointed at, such as `answers/assessment/plan`. */
+export function stepOf(field: string): number {
+  const [, part, id] = field.split('/')
+  if (part === 'hereditary') return 0
+  if (part === 'questions') return QUESTIONS.find((asked) => asked.id === id)?.step ?? REVIEW_STEP
+  if (part === 'light_detail') return LIGHT_STEP
+  if (part === 'gyneco') return GYNECO_STEP
+  if (part === 'reason') return REASON_STEP
+  if (part === 'assessment') return ASSESSMENT_STEP
+  return REVIEW_STEP
 }
