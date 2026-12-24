@@ -55,10 +55,12 @@ export function ClinicalHistoryPage({ clientId }: { clientId: string }) {
   const clientRequest = useQuery(clientQuery(clientId))
   const historyRequest = useQuery(clinicalHistoryQuery(clientId))
   const client = clientRequest.data
-  const history = historyRequest.data
+  // The form starts from the history as the server has it now: a copy cached by the file may be outdated,
+  // and saving from it would overwrite what someone else captured meanwhile.
+  const history = historyRequest.isFetchedAfterMount && !historyRequest.isError ? historyRequest.data : undefined
 
   if (client === undefined || history === undefined) {
-    const failed = (clientRequest.isError && client === undefined) || (historyRequest.isError && history === undefined)
+    const failed = (clientRequest.isError && client === undefined) || historyRequest.isError
     if (!failed) return null
     return (
       <div role="alert" className="grid justify-items-start gap-3 text-sm">

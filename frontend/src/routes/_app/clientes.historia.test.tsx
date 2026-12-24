@@ -684,4 +684,25 @@ describe('clinical history capture', () => {
     release()
     expect(await screen.findByText('Avance guardado')).toBeInTheDocument()
   })
+
+  it('starts the capture from the history as it is now, not as the file last saw it', async () => {
+    let stored = pausedWith({ ...answered, reason: 'Manchas en las mejillas' })
+    const respond = api().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      pathOf(String(input)) === historyUrl && init?.method !== 'PUT'
+        ? new Response(JSON.stringify(stored), { status: 200 })
+        : respond(input, init),
+    )
+    const user = userEvent.setup()
+    const { router } = renderApp('/clientes/7')
+    await screen.findByRole('region', { name: 'Historia clínica' })
+
+    // Someone else saves this history meanwhile.
+    stored = pausedWith({ ...answered, reason: 'Acné en la frente' })
+    await router.navigate({ to: '/clientes/$clientId/historia', params: { clientId: '7' } })
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
+    await user.click(within(nav).getByRole('button', { name: /Motivo de consulta/ }))
+
+    expect(screen.getByLabelText(/¿Qué le gustaría atender o mejorar?/)).toHaveValue('Acné en la frente')
+  })
 })
