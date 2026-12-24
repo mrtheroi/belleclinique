@@ -5,6 +5,26 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-24
+
+### Agregado
+
+- **Clientes**: Alta, lista, búsqueda, ficha y corrección de datos personales, con los datos de la historia clínica en papel
+  - `GET /api/clients` paginado, con búsqueda literal por nombre o teléfono
+  - `POST /api/clients` (`clients.create`): solo nombre, sexo y teléfono son obligatorios
+  - `GET /api/clients/{client}` y `PATCH /api/clients/{client}` (`clients.update`)
+  - Sexo hombre o mujer, fecha de nacimiento y teléfono de 10 dígitos
+  - Alergias como pregunta de sí o no con su detalle, solo para quien tiene `records.view`
+- **Notas de evolución**: Notas en el expediente del cliente, con autora y fecha de la clínica
+  - `GET /api/clients/{client}/notes` (`records.view`) y `POST /api/clients/{client}/notes` (`records.create`)
+  - Las notas no se editan ni se borran
+
+### Corregido
+
+- **Alergias**: El texto de la alergia se guarda también cuando el «sí» llega como `1` o `"1"`
+
+---
+
 ## [0.1.0] - 2026-12-24
 
 ### Agregado

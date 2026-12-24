@@ -5,6 +5,25 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-24
+
+### Agregado
+
+- **Clientes** (`/clientes`): Lista con las columnas del diseño, búsqueda y alta de cliente
+  - Formulario con los datos personales de la historia clínica, sexo y pregunta de alergias
+  - Teléfono con máscara y máximo 10 dígitos; edad calculada desde la fecha de nacimiento
+  - Diálogo de datos personales, con edición para quien tiene `clients.update`
+- **Expediente** (`/clientes/$clientId`): Ficha del cliente con el acceso a la historia clínica
+- **Notas de evolución**: Escribir y leer notas en el expediente, según los permisos de expedientes
+
+### Corregido
+
+- **Guardados lentos**: Mientras se guarda un cliente, el formulario se bloquea y el diálogo de edición no se puede cerrar
+- **Notas**: Lo que se escribe mientras se guarda una nota ya no se pierde
+- **Error al cargar notas**: Se muestra «No pudimos cargar las notas.» con «Reintentar»
+
+---
+
 ## [0.1.0] - 2026-12-24
 
 ### Agregado
