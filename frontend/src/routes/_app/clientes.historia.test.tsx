@@ -605,4 +605,21 @@ describe('clinical history capture', () => {
     expect(await screen.findByText('Historia clínica guardada')).toBeInTheDocument()
     expect(answeredApi.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1)
   })
+
+  it('says the history could not be loaded, with a retry and a way back to the file (assumed message)', async () => {
+    let fails = true
+    const respond = api().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      fails && pathOf(String(input)) === historyUrl ? new Response(null, { status: 500 }) : respond(input, init),
+    )
+    const user = userEvent.setup()
+    const { router } = renderApp('/clientes/7/historia')
+
+    expect(await screen.findByText('No pudimos cargar la historia clínica. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver al expediente' })).toHaveAttribute('href', '/clientes/7')
+    fails = false
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: /Revisión y firma/ })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/clientes/7/historia')
+  })
 })

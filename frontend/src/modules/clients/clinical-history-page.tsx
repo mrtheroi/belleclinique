@@ -49,10 +49,37 @@ import { Choices } from './new-client-dialog'
 
 /** «Historia clínica»: the paper form, one section at a time, as the design lays it out. */
 export function ClinicalHistoryPage({ clientId }: { clientId: string }) {
-  const { data: client } = useQuery(clientQuery(clientId))
-  const { data: history } = useQuery(clinicalHistoryQuery(clientId))
+  const clientRequest = useQuery(clientQuery(clientId))
+  const historyRequest = useQuery(clinicalHistoryQuery(clientId))
+  const client = clientRequest.data
+  const history = historyRequest.data
 
-  if (client === undefined || history === undefined) return null
+  if (client === undefined || history === undefined) {
+    const failed = (clientRequest.isError && client === undefined) || (historyRequest.isError && history === undefined)
+    if (!failed) return null
+    return (
+      <div role="alert" className="grid justify-items-start gap-3 text-sm">
+        <p className="text-destructive">No pudimos cargar la historia clínica. Inténtalo de nuevo.</p>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            disabled={clientRequest.isFetching || historyRequest.isFetching}
+            onClick={() => {
+              if (clientRequest.isError) void clientRequest.refetch()
+              if (historyRequest.isError) void historyRequest.refetch()
+            }}
+          >
+            Reintentar
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/clientes/$clientId" params={{ clientId }}>
+              Volver al expediente
+            </Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return <HistoryCapture client={client} history={history} />
 }
