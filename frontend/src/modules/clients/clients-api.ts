@@ -68,3 +68,22 @@ export async function registerClient(client: NewClient): Promise<Client> {
   const body = await apiRequest('/api/clients', { method: 'POST', body: requestDocument('clients', client) })
   return toClient(z.object({ data: clientResourceSchema }).parse(body).data)
 }
+
+export function clientQuery(id: string) {
+  return queryOptions({
+    queryKey: ['client', id],
+    queryFn: async (): Promise<Client> =>
+      toClient(z.object({ data: clientResourceSchema }).parse(await apiRequest(`/api/clients/${id}`)).data),
+  })
+}
+
+/** A calendar date (YYYY-MM-DD) the way it is written in Mexico: 14/05/1990. */
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split('-')
+  return `${day}/${month}/${year}`
+}
+
+/** Whether what was written under allergies names any. */
+export function hasAllergies(allergies: string): boolean {
+  return !/^(ninguna|ninguno|no|negadas?|niega)\.?$/i.test(allergies.trim())
+}
