@@ -1,15 +1,24 @@
 // JSON:API documents as the backend sends them, for mocked responses.
 
-type UserFixture = { id: number; name: string; email: string; permissions?: string[] }
+type UserFixture = {
+  id: number
+  name: string
+  email: string
+  role?: 'Administración' | 'Asistente'
+  permissions?: string[]
+}
 
 export function meDocument(user: UserFixture) {
+  const role = user.role ?? 'Administración'
   return {
     data: {
       id: String(user.id),
       type: 'users',
       attributes: { name: user.name, email: user.email, permissions: user.permissions ?? [] },
+      relationships: { roles: { data: [{ id: roleIds[role], type: 'roles' }] } },
       links: { self: `http://localhost:8000/api/users/${user.id}` },
     },
+    included: [roleObject(role)],
     links: { self: 'http://localhost:8000/api/me' },
   }
 }

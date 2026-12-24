@@ -184,7 +184,7 @@ describe('users screen', () => {
 
   it('tells an assistant that the screen is not available to them', async () => {
     mockApi((url) => {
-      if (url.endsWith('/api/me')) return { status: 200, body: meDocument({ id: 2, name: 'Claudia Mena', email: 'claudia@belleclinique.test' }) }
+      if (url.startsWith('/api/me')) return { status: 200, body: meDocument({ id: 2, name: 'Claudia Mena', email: 'claudia@belleclinique.test' }) }
       if (pathOf(url) === '/api/users') return { status: 403, body: { errors: [{ status: '403', title: 'Forbidden', detail: 'User does not have the right roles.' }] } }
       return undefined
     })

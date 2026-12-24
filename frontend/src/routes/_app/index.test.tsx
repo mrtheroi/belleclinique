@@ -9,7 +9,7 @@ afterEach(() => {
 describe('home route', () => {
   it('shows the Inicio module to a user with a session', async () => {
     mockApi((url) =>
-      url.endsWith('/api/me')
+      url.startsWith('/api/me')
         ? { status: 200, body: meDocument({ id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }) }
         : undefined,
     )

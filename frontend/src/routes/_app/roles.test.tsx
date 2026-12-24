@@ -21,7 +21,7 @@ function mockRolesApi(extra: Handler = () => undefined) {
   return mockApi((url, init) => {
     const handled = extra(url, init)
     if (handled !== undefined) return handled
-    if (url === '/api/me') return { status: 200, body: meDocument(me) }
+    if (url.startsWith('/api/me')) return { status: 200, body: meDocument(me) }
     if (url === '/api/roles') return { status: 200, body: rolesDocument([administrator, assistant]) }
     if (url === '/api/permissions') return { status: 200, body: catalogDocument }
     return undefined
@@ -145,7 +145,7 @@ describe('roles screen', () => {
       body: { errors: [{ status: '403', title: 'Forbidden', detail: 'User does not have the right roles.' }] },
     }
     mockApi((url) => {
-      if (url === '/api/me')
+      if (url.startsWith('/api/me'))
         return { status: 200, body: meDocument({ id: 2, name: 'Claudia Mena', email: 'claudia@belleclinique.test' }) }
       if (url === '/api/roles' || url === '/api/permissions') return forbidden
       return undefined

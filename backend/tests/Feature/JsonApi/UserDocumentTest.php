@@ -71,3 +71,13 @@ it('describes the current user with the permissions they can use', function (): 
             'links' => ['self' => url('/api/me?include=roles')],
         ]);
 });
+
+it('includes the role of the current user when asked, so the menu can follow it', function (): void {
+    $assistant = userWithRole(Role::Assistant);
+
+    $this->actingAs($assistant)
+        ->getJson('/api/me?include=roles')
+        ->assertOk()
+        ->assertJsonPath('data.relationships.roles.data.0.type', 'roles')
+        ->assertJsonPath('included.0.attributes.name', 'Asistente');
+});

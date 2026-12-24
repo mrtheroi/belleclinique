@@ -6,9 +6,7 @@ import { mockApi, renderApp } from '@/test/render-app'
 const adminUser = { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }
 
 function mockSignedIn() {
-  return mockApi((url) =>
-    url.endsWith('/api/me') ? { status: 200, body: meDocument(adminUser) } : undefined,
-  )
+  return mockApi((url) => (url.startsWith('/api/me') ? { status: 200, body: meDocument(adminUser) } : undefined))
 }
 
 afterEach(() => {
@@ -29,7 +27,11 @@ describe('app shell', () => {
     }
     for (const [group, modules] of Object.entries(groups)) {
       const section = within(menu).getByRole('group', { name: group })
-      expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(modules)
+      expect(
+        within(section)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(modules)
     }
   })
 
@@ -43,7 +45,9 @@ describe('app shell', () => {
     const agenda = within(menu).getByRole('link', { name: 'Agenda' })
     expect(agenda).toHaveAttribute('aria-current', 'page')
     expect(agenda).toHaveAttribute('data-active', 'true')
-    const others = within(menu).getAllByRole('link').filter((link) => link !== agenda)
+    const others = within(menu)
+      .getAllByRole('link')
+      .filter((link) => link !== agenda)
     for (const link of others) {
       expect(link).not.toHaveAttribute('aria-current')
       expect(link).not.toHaveAttribute('data-active')
@@ -51,7 +55,7 @@ describe('app shell', () => {
   })
 
   it('sends a visitor without a session from a module to the login screen', async () => {
-    mockApi((url) => (url.endsWith('/api/me') ? { status: 401 } : undefined))
+    mockApi((url) => (url.startsWith('/api/me') ? { status: 401 } : undefined))
 
     const { router } = renderApp('/agenda')
 
@@ -67,7 +71,7 @@ describe('app shell', () => {
         signedIn = false
         return { status: 204 }
       }
-      if (url.endsWith('/api/me')) {
+      if (url.startsWith('/api/me')) {
         return signedIn ? { status: 200, body: meDocument(adminUser) } : { status: 401 }
       }
       return undefined
@@ -155,5 +159,32 @@ describe('app shell', () => {
       expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument())
     })
+  })
+
+  it('shows an assistant only Inicio and the modules their role can see', async () => {
+    mockApi((url) =>
+      url.startsWith('/api/me')
+        ? {
+            status: 200,
+            body: meDocument({
+              id: 2,
+              name: 'Claudia Mena',
+              email: 'claudia@belleclinique.test',
+              role: 'Asistente',
+              permissions: ['clients.view', 'clients.create', 'reports.view'],
+            }),
+          }
+        : undefined,
+    )
+
+    renderApp('/')
+
+    const nav = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Inicio', 'Clientes', 'Reportes'])
+    expect(within(nav).queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
   })
 })

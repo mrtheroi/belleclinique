@@ -16,7 +16,7 @@ import {
 import emblem from '@/assets/brand/belle-clinique-emblem.png'
 import type { User } from '@/modules/auth/auth-api'
 import { AccountMenu } from './account-menu'
-import { MODULE_GROUPS, type ModuleGroup } from './modules'
+import { type ModuleGroup, visibleModuleGroups } from './modules'
 import { SidebarEdgeToggle } from './sidebar-edge-toggle'
 
 type AppSidebarProps = {
@@ -41,7 +41,7 @@ export function AppSidebar({ user, onSignOut }: AppSidebarProps) {
         </div>
       </SidebarHeader>
       <SidebarContent role="navigation" aria-label="Módulos">
-        {MODULE_GROUPS.map((group) => (
+        {visibleModuleGroups(user).map((group) => (
           <ModuleMenuGroup key={group.label} group={group} />
         ))}
       </SidebarContent>
