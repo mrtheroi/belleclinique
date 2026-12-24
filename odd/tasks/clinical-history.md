@@ -28,8 +28,8 @@ Branch: feat/clinical-history (from feat/clients). Delivery: one PR per feature,
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
 | T1 | S1–S7, S10 | inline · Risk item 1 (new table), item 2 (clinical data by permission) | done | a679270 |
-| T2 | S1–S3, S8 | inline | pending | |
-| T3 | S4–S7 | inline | pending | |
+| T2 | S1–S3, S8 | inline | done | 68584b0 |
+| T3 | S4–S7 | inline | in progress | |
 | T4 | S9, S10 | inline | pending | |
 | T5 | all | independent verifier (Risk item 2) | pending | |
 
@@ -42,3 +42,4 @@ T1 backend: table and API for the history (draft/complete, answers validated per
 - **L3 (2026-12-24, user):** "ya sube la PR y porfvaor marca a codex review para que ya tengamos todo arriba y vamos por feauture subiendo las cosas porfvaor". Remote was empty: `main` created at the first commit a862eb3; PR #1 feat/foundation → main, PR #2 feat/clients → feat/foundation (retarget to main after #1 merges); «@codex review» commented on both. This feature goes up as its own PR when done.
 - **L4 (2026-12-24, user):** "recuerda que para el tema de la historia ya tenemos en claude designe como debe ir va!" — the specs already follow PantallaHistoria; the PDF only backs them.
 - **L5 (2026-12-24):** T1 done in a679270. New table `clinical_histories` (one per client, cascade on client delete), GET/PUT `/api/clients/{client}/clinical-history`. RED seen for: empty history (404), draft save (405, then 201→200), records.create (200 instead of 403), completion (draft), missing sections (English messages), «Nadie» with a relative (200), records.update on a complete one (200). Passed on first run (guards written with an earlier step, logged): no gynecology for men, unknown questions and answers rejected. Pest 332/332, Larastan 0, Pint. The user must run `php artisan migrate` on the cloud DB.
+- **L6 (2026-12-24):** T2 done in 68584b0. Screen with header, allergy line, «Datos personales» (data dialog without the file link), «Guardar y salir» («Avance guardado» → file; error «No pudimos guardar la historia. Inténtalo de nuevo.», assumed), nav of the 10 sections with «Completa», «Anterior»/«Siguiente», sections 0–4 (and the data of 6). RED seen for each test. The old file-page test now mocks the history request. Vitest 97/97, tsc 0, oxlint clean.
