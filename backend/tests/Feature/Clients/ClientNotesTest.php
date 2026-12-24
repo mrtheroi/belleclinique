@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Client;
 use App\Models\ClientNote;
+use App\Models\User;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Carbon;
@@ -84,4 +85,46 @@ it('lets an assistant see notes only with records.view and write them only with 
 
 it('answers 404 for the notes of a client that does not exist', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))->getJson('/api/clients/999/notes')->assertNotFound();
+});
+
+it('ignores the author and client sent in the document', function (): void {
+    $client = Client::factory()->create();
+    $other = Client::factory()->create();
+    $me = userWithRole(Role::Administrator);
+    $victim = User::factory()->create();
+
+    $this->actingAs($me)->postJson("/api/clients/{$client->id}/notes", document('client-notes', [
+        'body' => 'Hola', 'author_id' => $victim->id, 'client_id' => $other->id,
+    ]))->assertCreated();
+
+    $note = ClientNote::query()->sole();
+    expect($note->author_id)->toBe($me->id)->and($note->client_id)->toBe($client->id);
+});
+
+it('keeps the notes away from guests and inactive users', function (): void {
+    $client = Client::factory()->create();
+    $inactive = User::factory()->inactive()->create();
+    $inactive->assignRole(Role::Administrator->value);
+
+    $this->getJson("/api/clients/{$client->id}/notes")->assertUnauthorized();
+    $this->postJson("/api/clients/{$client->id}/notes", document('client-notes', ['body' => 'x']))->assertUnauthorized();
+    $this->actingAs($inactive)->postJson("/api/clients/{$client->id}/notes", document('client-notes', ['body' => 'x']))->assertUnauthorized();
+    expect(ClientNote::query()->count())->toBe(0);
+});
+
+it('never shows the notes of another client', function (): void {
+    $a = Client::factory()->create();
+    $b = Client::factory()->create();
+    ClientNote::factory()->for($a)->create(['body' => 'secreto de A']);
+
+    $this->actingAs(userWithRole(Role::Administrator))->getJson("/api/clients/{$b->id}/notes")
+        ->assertOk()->assertExactJson(['data' => [], 'links' => ['self' => url("/api/clients/{$b->id}/notes")]]);
+});
+
+it('rejects a document of another type', function (): void {
+    $client = Client::factory()->create();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson("/api/clients/{$client->id}/notes", document('notes', ['body' => 'x']))->assertUnprocessable();
+    expect(ClientNote::query()->count())->toBe(0);
 });
