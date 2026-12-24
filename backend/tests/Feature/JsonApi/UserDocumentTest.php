@@ -30,6 +30,7 @@ it('shows a user as a JSON:API document with its role included', function (): vo
                     'status' => 'active',
                     'is_active' => true,
                     'last_login_at' => '2026-10-30T18:10:00+00:00',
+                    'specialist' => null,
                 ],
                 'relationships' => [
                     'roles' => ['data' => [['type' => 'roles', 'id' => (string) $assistantRole->id]]],
