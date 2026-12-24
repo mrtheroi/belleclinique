@@ -193,7 +193,6 @@ export const NOTES = [
   { key: 'plan', label: 'Plan de tratamiento', rows: 3 },
 ] as const
 
-
 function monthYear(month: string): string {
   return new Date(`${month}-15T12:00:00`).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ClipboardList, ClipboardPlus, PencilLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
@@ -27,6 +27,7 @@ import {
   SEX_LABELS,
   updateClient,
 } from './clients-api'
+import { clinicalHistoryQuery } from './clinical-history-api'
 import { ClientForm, type NewClientErrors } from './new-client-dialog'
 
 function personalData(client: Client): [string, string | null][] {
@@ -79,6 +80,10 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
   const notify = useNotify()
   const [editing, setEditing] = useState(false)
   const seesRecords = can(me, 'records.view')
+  const { data: history } = useQuery({
+    ...clinicalHistoryQuery(client?.id ?? ''),
+    enabled: client !== null && seesRecords && linksToFile,
+  })
 
   const save = useMutation({
     mutationFn: ({ id, data }: { id: string; data: NewClient }) => updateClient(id, data),
@@ -173,11 +178,12 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
               )}
               {seesRecords &&
                 linksToFile &&
-                (can(me, 'records.create') ? (
+                history !== undefined &&
+                (history?.status !== 'complete' && can(me, 'records.create') ? (
                   <Button asChild>
                     <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }} onClick={close}>
                       <ClipboardPlus />
-                      Capturar historia clínica
+                      {history === null ? 'Capturar' : 'Continuar'} historia clínica
                     </Link>
                   </Button>
                 ) : (

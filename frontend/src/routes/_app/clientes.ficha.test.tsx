@@ -90,7 +90,7 @@ describe('client file', () => {
     const user = userEvent.setup()
     renderApp('/clientes/2')
 
-    await user.click(await screen.findByRole('link', { name: 'Llenar historia clínica' }))
+    await user.click(await screen.findByRole('link', { name: 'Capturar' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Historia clínica' })).toBeInTheDocument()
     expect(screen.getByText(/^Lucía Fernández Ortiz, Mujer/)).toBeInTheDocument()
@@ -112,12 +112,9 @@ describe('client file', () => {
     ])
     expect(screen.getByRole('tab', { name: 'Ficha' })).toHaveAttribute('aria-selected', 'true')
 
-    const history = screen.getByRole('region', { name: 'Historia clínica' })
+    const history = await screen.findByRole('region', { name: 'Historia clínica' })
     expect(within(history).getByText('Todavía no se captura')).toBeInTheDocument()
-    expect(within(history).getByRole('link', { name: 'Llenar historia clínica' })).toHaveAttribute(
-      'href',
-      '/clientes/2/historia',
-    )
+    expect(within(history).getByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/clientes/2/historia')
     const today = screen.getByRole('region', { name: 'Cita de hoy' })
     expect(within(today).getByText('No tiene cita hoy.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Datos personales' })).not.toBeInTheDocument()

@@ -1,17 +1,20 @@
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ClipboardPlus, IdCard, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, IdCard, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { initials } from '@/lib/initials'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
 import { ClientDataDialog } from './client-data-dialog'
+import { ClientHistoryCard } from './client-history-card'
+import { clinicalHistoryQuery } from './clinical-history-api'
+import { warnings } from './clinical-history-form'
 import { ClientNotesCard } from './client-notes-card'
 import { clientQuery, formatPhone } from './clients-api'
 
@@ -22,6 +25,8 @@ function EmptyTab({ children }: { children: string }) {
 export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
+  const seesRecords = can(me, 'records.view')
+  const { data: history } = useQuery({ ...clinicalHistoryQuery(clientId), enabled: seesRecords })
   const [dataOpen, setDataOpen] = useState(false)
   const queryClient = useQueryClient()
 
@@ -31,6 +36,8 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   if (client === undefined) {
     return null
   }
+
+  const flags = history ? warnings(history.answers) : []
 
   return (
     <>
@@ -59,11 +66,21 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           Datos personales
         </Button>
       </div>
-      {can(me, 'records.view') && client.has_allergies === true && (
+      {seesRecords && client.has_allergies === true && (
         <Alert variant="destructive" className="border-destructive/40 bg-destructive/10">
           <TriangleAlert />
           <AlertTitle>Alergia: {client.allergies}</AlertTitle>
-          <AlertDescription>Avisa a la especialista antes de atender.</AlertDescription>
+          <AlertDescription>
+            {'Avisa a la especialista antes de atender.' +
+              (flags.length > 0 ? ` También: ${flags.join(', ').toLowerCase()}.` : '')}
+          </AlertDescription>
+        </Alert>
+      )}
+      {seesRecords && client.has_allergies !== true && flags.length > 0 && (
+        <Alert className="border-warning bg-warning-soft text-warning">
+          <TriangleAlert />
+          <AlertTitle>Avisa a la especialista antes de atender</AlertTitle>
+          <AlertDescription className="text-warning">{flags.join(', ')}.</AlertDescription>
         </Alert>
       )}
       <Tabs defaultValue="ficha" className="gap-4">
@@ -75,21 +92,23 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
         </TabsList>
         <TabsContent value="ficha" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="grid gap-6">
-            <Card role="region" aria-labelledby="client-history">
-              <CardHeader>
-                <CardTitle id="client-history">Historia clínica</CardTitle>
-                <CardDescription>Todavía no se captura</CardDescription>
-                <CardAction>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }}>
-                      <ClipboardPlus />
-                      Llenar historia clínica
-                    </Link>
-                  </Button>
-                </CardAction>
-              </CardHeader>
-            </Card>
-            {can(me, 'records.view') && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
+            {seesRecords ? (
+              history !== undefined && (
+                <ClientHistoryCard
+                  client={client}
+                  history={history}
+                  canCapture={can(me, 'records.create')}
+                  canUpdate={can(me, 'records.update')}
+                />
+              )
+            ) : (
+              <Card>
+                <CardContent className="text-sm text-muted-foreground">
+                  Tu rol no incluye el expediente clínico. Pide acceso a administración si lo necesitas.
+                </CardContent>
+              </Card>
+            )}
+            {seesRecords && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
           </div>
           <Card role="region" aria-labelledby="client-today" className="gap-4">
             <CardHeader>

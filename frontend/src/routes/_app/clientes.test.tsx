@@ -36,6 +36,7 @@ function mockClientsApi(extra: Handler = () => undefined) {
     const handled = extra(url, init)
     if (handled !== undefined) return handled
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+    if (/^\/api\/clients\/\d+\/clinical-history$/.test(pathOf(url))) return { status: 200, body: { data: null } }
     if (pathOf(url) === '/api/clients' && (init?.method ?? 'GET') === 'GET')
       return { status: 200, body: clientsDocument(clients) }
     return undefined
@@ -423,7 +424,7 @@ describe('personal data dialog', () => {
       ['Domicilio', 'Av. Juárez 120, Col. Centro'],
     ])
     expect(within(dialog).getByRole('button', { name: 'Editar datos' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Capturar historia clínica' })).toHaveAttribute(
+    expect(await within(dialog).findByRole('link', { name: 'Capturar historia clínica' })).toHaveAttribute(
       'href',
       '/clientes/2/historia',
     )
@@ -488,6 +489,7 @@ describe('personal data dialog', () => {
       if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument(clients) }
       if (pathOf(url) === '/api/clients/2') return { status: 200, body: clientDocument(clients[1] as ClientFixture) }
       if (pathOf(url) === '/api/clients/2/notes') return { status: 200, body: { data: [] } }
+      if (pathOf(url) === '/api/clients/2/clinical-history') return { status: 200, body: { data: null } }
       return undefined
     })
     const user = userEvent.setup()
@@ -496,7 +498,7 @@ describe('personal data dialog', () => {
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
     expect(within(dialog).queryByRole('link', { name: 'Capturar historia clínica' })).not.toBeInTheDocument()
-    await user.click(within(dialog).getByRole('link', { name: 'Abrir expediente' }))
+    await user.click(await within(dialog).findByRole('link', { name: 'Abrir expediente' }))
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/clientes/2')

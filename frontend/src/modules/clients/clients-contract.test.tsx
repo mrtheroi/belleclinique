@@ -96,16 +96,14 @@ describe('screens with real documents', () => {
       const path = url.split('?')[0]
       if (path === '/api/me') return { status: 200, body: meDocument(me) }
       if (path === '/api/clients/4') return { status: 200, body: real('show') }
+      if (path === '/api/clients/4/clinical-history') return { status: 200, body: { data: null } }
       return undefined
     })
     renderApp('/clientes/4')
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández' })).toBeInTheDocument()
     expect(screen.getByText('55 1234 5678, l@example.com')).toBeInTheDocument()
     expect(screen.queryByText(/Alergia:/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Llenar historia clínica' })).toHaveAttribute(
-      'href',
-      '/clientes/4/historia',
-    )
+    expect(await screen.findByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/clientes/4/historia')
   })
 
   it('new client dialog shows the real 422 messages next to their fields', async () => {
