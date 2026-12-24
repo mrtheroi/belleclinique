@@ -4,14 +4,26 @@ declare(strict_types=1);
 
 namespace App\Modules\Users\Http\Requests;
 
+use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-final class UpdateUserRequest extends FormRequest
+final class UpdateUserRequest extends DocumentRequest
 {
+    protected function resourceType(): string
+    {
+        return 'users';
+    }
+
+    protected function resourceId(): string
+    {
+        $user = $this->route('user');
+
+        return $user instanceof User ? (string) $user->id : '';
+    }
+
     /**
      * @return array<string, list<string|ValidationRule|\Stringable>>
      */

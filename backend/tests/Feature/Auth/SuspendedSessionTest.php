@@ -10,7 +10,7 @@ beforeEach(function (): void {
 
 it('ends the session of a user whose access was suspended', function (): void {
     $user = User::factory()->create(['email' => 'claudia@belleclinique.test']);
-    $this->postJson('/api/login', ['email' => 'claudia@belleclinique.test', 'password' => 'password'])->assertOk();
+    $this->postJson('/api/login', document('sessions', ['email' => 'claudia@belleclinique.test', 'password' => 'password']))->assertOk();
     $this->getJson('/api/me')->assertOk();
 
     $user->forceFill(['is_active' => false])->save();

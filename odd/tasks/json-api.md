@@ -24,7 +24,7 @@ Objective: every API response, request body and error follows the JSON:API spec.
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S5 | inline | done (pest 133/133, larastan 0) | see L4 |
-| T2 | S6 | inline | pending | — |
+| T2 | S6 | inline | done (pest 139/139) | see L5 |
 | T3 | S1, S2, S4 | inline | pending | — |
 | T4 | S3 | inline | pending | — |
 | T5 | S7 | inline | pending | — |
@@ -36,3 +36,4 @@ Objective: every API response, request body and error follows the JSON:API spec.
 - **L2 (2026-12-23, user):** "migra todo a JSON:API incluidos los errores porfavor pero recuerda que \n\nel relationship esta bien, tambien agrega el meta para la paginacion porfvaor, al igual que el link self si eres tan amable" (the sentence after "recuerda que" looks cut; asked the user).
 - **L3:** Laravel 13.49 ships `Illuminate\Http\Resources\JsonApi\JsonApiResource` (relationships only with `?include=`, sets the media type); it does not format errors. The foundation T6 verifier was paused until this migration lands.
 - **L4:** T1 TDD: `App\Http\JsonApi\ErrorDocument` rendered for `api/*` in `bootstrap/app.php`: 401, 403 (AuthorizationException and Spatie/HTTP 403), 404 (missing model or route), 405, 429 with `Retry-After` (login lockout now throws `ThrottleRequestsException`), 500 always «Server Error» (no internal message), 422 one object per message with `source.pointer` or `source.parameter` (route parameter names). Tests use a new `assertJsonApiValidationErrors` macro (tests/Pest.php). Frontend still parses the old error format until T5.
+- **L5:** T2 TDD: `App\Http\JsonApi\DocumentRequest` (abstract form request) checks `data.type` («El documento debe ser de tipo «users».», pointer `/data/type`) and on PATCH `data.id` («El id del documento debe ser «{id}».», pointer `/data/id`), then validates `data.attributes` with the existing rules and messages. Used by Login (`sessions`), Invite and Update (`users`), Accept invitation (`invitations`). Existing tests converted with the `document()` helper (tests/Pest.php).

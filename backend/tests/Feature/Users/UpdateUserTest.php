@@ -14,7 +14,7 @@ beforeEach(function (): void {
 
 it('changes the role of another user', function (): void {
     $this->actingAs($this->admin)
-        ->patchJson("/api/users/{$this->assistant->id}", ['role' => 'Administración'])
+        ->patchJson("/api/users/{$this->assistant->id}", document('users', ['role' => 'Administración'], $this->assistant->id))
         ->assertOk()
         ->assertJsonPath('data.id', $this->assistant->id)
         ->assertJsonPath('data.role', 'Administración');
@@ -24,14 +24,14 @@ it('changes the role of another user', function (): void {
 
 it('suspends and restores the access of another user, keeping the account', function (): void {
     $this->actingAs($this->admin)
-        ->patchJson("/api/users/{$this->assistant->id}", ['is_active' => false])
+        ->patchJson("/api/users/{$this->assistant->id}", document('users', ['is_active' => false], $this->assistant->id))
         ->assertOk()
         ->assertJsonPath('data.status', 'inactive');
     expect($this->assistant->fresh()?->is_active)->toBeFalse()
         ->and($this->assistant->fresh()?->getRoleNames()->all())->toBe(['Asistente']);
 
     $this->actingAs($this->admin)
-        ->patchJson("/api/users/{$this->assistant->id}", ['is_active' => true])
+        ->patchJson("/api/users/{$this->assistant->id}", document('users', ['is_active' => true], $this->assistant->id))
         ->assertOk()
         ->assertJsonPath('data.status', 'active');
     expect($this->assistant->fresh()?->is_active)->toBeTrue();
@@ -39,7 +39,7 @@ it('suspends and restores the access of another user, keeping the account', func
 
 it('does not let anyone remove their own access or change their own role', function (array $input, string $field): void {
     $this->actingAs($this->admin)
-        ->patchJson("/api/users/{$this->admin->id}", $input)
+        ->patchJson("/api/users/{$this->admin->id}", document('users', $input, $this->admin->id))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors([$field => 'Nadie puede quitarse el acceso a sí mismo.']);
 
@@ -53,7 +53,7 @@ it('does not let anyone remove their own access or change their own role', funct
 
 it('explains an invalid change', function (array $input, string $field, string $message): void {
     $this->actingAs($this->admin)
-        ->patchJson("/api/users/{$this->assistant->id}", $input)
+        ->patchJson("/api/users/{$this->assistant->id}", document('users', $input, $this->assistant->id))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors([$field => $message]);
 
@@ -65,7 +65,7 @@ it('explains an invalid change', function (array $input, string $field, string $
 
 it('forbids changes to a user without the Administración role', function (): void {
     $this->actingAs($this->assistant)
-        ->patchJson("/api/users/{$this->admin->id}", ['is_active' => false])
+        ->patchJson("/api/users/{$this->admin->id}", document('users', ['is_active' => false], $this->admin->id))
         ->assertForbidden();
 
     expect($this->admin->fresh()?->is_active)->toBeTrue();

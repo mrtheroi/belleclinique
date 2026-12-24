@@ -22,7 +22,7 @@ it('rejects logout from an unauthenticated request', function (): void {
 it('rotates the session id and csrf token and ends access after logout', function (): void {
     User::factory()->create(['email' => 'admin@bellaclinique.test']);
     $this->withHeader('Origin', 'http://localhost')
-        ->postJson('/api/login', ['email' => 'admin@bellaclinique.test', 'password' => 'password'])
+        ->postJson('/api/login', document('sessions', ['email' => 'admin@bellaclinique.test', 'password' => 'password']))
         ->assertOk();
     $sessionId = app('session.store')->getId();
     $token = app('session.store')->token();

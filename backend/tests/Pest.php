@@ -82,3 +82,18 @@ TestResponse::macro('assertJsonApiValidationErrors', function (array $expected):
 
     return $this;
 });
+
+/**
+ * A JSON:API request document.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @return array{data: array<string, mixed>}
+ */
+function document(string $type, array $attributes, int|string|null $id = null): array
+{
+    return ['data' => [
+        'type' => $type,
+        ...($id === null ? [] : ['id' => (string) $id]),
+        'attributes' => $attributes,
+    ]];
+}

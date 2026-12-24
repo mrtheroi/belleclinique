@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\Users\Http\Requests;
 
+use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-final class InviteUserRequest extends FormRequest
+final class InviteUserRequest extends DocumentRequest
 {
+    protected function resourceType(): string
+    {
+        return 'users';
+    }
+
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
+
         if (is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->string('email')->trim()->toString())]);
         }

@@ -49,6 +49,13 @@ final class ErrorDocument
         return new JsonResponse(['errors' => $errors], $status, [...$headers, 'Content-Type' => self::MEDIA_TYPE]);
     }
 
+    private static function pointer(string $field): string
+    {
+        $path = str_replace('.', '/', $field);
+
+        return str_starts_with($field, 'data.') ? '/'.$path : '/data/attributes/'.$path;
+    }
+
     /**
      * One error per message; route parameters are named as such, everything else is a body attribute.
      *
@@ -62,7 +69,7 @@ final class ErrorDocument
         foreach ($exception->validator->errors()->messages() as $field => $messages) {
             $source = in_array($field, $parameters, true)
                 ? ['parameter' => $field]
-                : ['pointer' => '/data/attributes/'.str_replace('.', '/', $field)];
+                : ['pointer' => self::pointer($field)];
 
             foreach ($messages as $message) {
                 $errors[] = [...self::error($exception->status, $message), 'source' => $source];

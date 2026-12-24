@@ -16,11 +16,11 @@ beforeEach(function (): void {
 });
 
 it('invites a user who will create their own password', function (): void {
-    $response = $this->actingAs($this->admin)->postJson('/api/users', [
+    $response = $this->actingAs($this->admin)->postJson('/api/users', document('users', [
         'name' => '  Paola Ríos ',
         'email' => 'paola@belleclinique.test',
         'role' => 'Asistente',
-    ]);
+    ]));
 
     $invited = User::query()->where('email', 'paola@belleclinique.test')->sole();
     $response->assertCreated()
@@ -54,11 +54,11 @@ it('explains what to fix in the invitation form', function (array $input, string
     User::factory()->create(['email' => 'claudia@belleclinique.test']);
 
     $this->actingAs($this->admin)
-        ->postJson('/api/users', array_merge([
+        ->postJson('/api/users', document('users', array_merge([
             'name' => 'Paola Ríos',
             'email' => 'paola@belleclinique.test',
             'role' => 'Asistente',
-        ], $input))
+        ], $input)))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors([$field => $message]);
 
@@ -78,7 +78,7 @@ it('forbids inviting to a user without the Administración role', function (): v
     $assistant->assignRole(Role::Assistant->value);
 
     $this->actingAs($assistant)
-        ->postJson('/api/users', ['name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'role' => 'Asistente'])
+        ->postJson('/api/users', document('users', ['name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'role' => 'Asistente']))
         ->assertForbidden();
 
     expect(User::query()->where('email', 'paola@belleclinique.test')->exists())->toBeFalse();

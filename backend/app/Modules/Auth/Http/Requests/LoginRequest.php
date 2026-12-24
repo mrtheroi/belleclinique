@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\JsonApi\DocumentRequest;
 
-final class LoginRequest extends FormRequest
+final class LoginRequest extends DocumentRequest
 {
+    protected function resourceType(): string
+    {
+        return 'sessions';
+    }
+
     /**
      * @return array<string, list<string>>
      */

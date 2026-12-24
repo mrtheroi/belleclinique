@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Users\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\JsonApi\DocumentRequest;
 
-final class AcceptInvitationRequest extends FormRequest
+final class AcceptInvitationRequest extends DocumentRequest
 {
+    protected function resourceType(): string
+    {
+        return 'invitations';
+    }
+
     /**
      * @return array<string, list<string>>
      */

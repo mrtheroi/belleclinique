@@ -16,7 +16,7 @@ it('answers a request without a session with a JSON:API error document', functio
 
 it('points each validation message to the attribute it belongs to', function (): void {
     $this->actingAs(userWithRole(App\Modules\Users\Enums\Role::Administrator))
-        ->postJson('/api/users', [])
+        ->postJson('/api/users', document('users', []))
         ->assertUnprocessable()
         ->assertHeader('Content-Type', 'application/vnd.api+json')
         ->assertExactJson(['errors' => [
@@ -60,11 +60,11 @@ it('keeps the status of every HTTP error in the document', function (string $met
 it('tells when to try again after too many attempts', function (): void {
     $user = User::factory()->create(['email' => 'ana@belleclinique.test']);
     foreach (range(1, 3) as $attempt) {
-        $this->withHeader('Origin', 'http://localhost')->postJson('/api/login', ['email' => $user->email, 'password' => 'wrong']);
+        $this->withHeader('Origin', 'http://localhost')->postJson('/api/login', document('sessions', ['email' => $user->email, 'password' => 'wrong']));
     }
 
     $this->withHeader('Origin', 'http://localhost')
-        ->postJson('/api/login', ['email' => $user->email, 'password' => 'wrong'])
+        ->postJson('/api/login', document('sessions', ['email' => $user->email, 'password' => 'wrong']))
         ->assertStatus(429)
         ->assertHeader('Content-Type', 'application/vnd.api+json')
         ->assertHeader('Retry-After')

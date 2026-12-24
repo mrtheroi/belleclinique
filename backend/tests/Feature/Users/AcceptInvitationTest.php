@@ -23,21 +23,21 @@ function acceptInvitation(array $overrides = []): array
 }
 
 it('lets the invited person create their password and then log in', function (): void {
-    $this->postJson('/api/invitations/accept', acceptInvitation())->assertNoContent();
+    $this->postJson('/api/invitations/accept', document('invitations', acceptInvitation()))->assertNoContent();
 
     $user = $this->invited->fresh();
     expect(Hash::check('mi-contraseña-segura', (string) $user?->password))->toBeTrue()
         ->and(Password::broker('invitations')->tokenExists($this->invited, $this->token))->toBeFalse();
     $this->assertGuest();
 
-    $this->postJson('/api/login', ['email' => 'paola@belleclinique.test', 'password' => 'mi-contraseña-segura'])
+    $this->postJson('/api/login', document('sessions', ['email' => 'paola@belleclinique.test', 'password' => 'mi-contraseña-segura']))
         ->assertOk();
 });
 
 it('refuses a link that no longer works', function (Closure $arrange): void {
     $input = $arrange->call(test());
 
-    $this->postJson('/api/invitations/accept', $input)
+    $this->postJson('/api/invitations/accept', document('invitations', $input))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 })->with([
@@ -49,7 +49,7 @@ it('refuses a link that no longer works', function (Closure $arrange): void {
         return acceptInvitation();
     }],
     'already used' => [function (): array {
-        $this->postJson('/api/invitations/accept', acceptInvitation())->assertNoContent();
+        $this->postJson('/api/invitations/accept', document('invitations', acceptInvitation()))->assertNoContent();
 
         return acceptInvitation(['password' => 'otra-contraseña', 'password_confirmation' => 'otra-contraseña']);
     }],
@@ -60,7 +60,7 @@ it('does not turn an invitation link into a password reset for an account that h
     $member = User::factory()->create(['email' => 'claudia@belleclinique.test']);
     $token = Password::broker('invitations')->createToken($member);
 
-    $this->postJson('/api/invitations/accept', acceptInvitation(['email' => 'claudia@belleclinique.test', 'token' => $token]))
+    $this->postJson('/api/invitations/accept', document('invitations', acceptInvitation(['email' => 'claudia@belleclinique.test', 'token' => $token])))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 
@@ -68,7 +68,7 @@ it('does not turn an invitation link into a password reset for an account that h
 });
 
 it('explains what the new password needs', function (array $input, string $message): void {
-    $this->postJson('/api/invitations/accept', acceptInvitation($input))
+    $this->postJson('/api/invitations/accept', document('invitations', acceptInvitation($input)))
         ->assertUnprocessable()
         ->assertJsonApiValidationErrors(['password' => $message]);
 
