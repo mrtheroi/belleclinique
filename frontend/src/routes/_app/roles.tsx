@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ModulePlaceholder } from '@/modules/shell/module-placeholder'
+import { RolesPage } from '@/modules/roles/roles-page'
 
 export const Route = createFileRoute('/_app/roles')({
-  component: () => <ModulePlaceholder title="Roles y permisos" />,
+  component: RolesPage,
 })

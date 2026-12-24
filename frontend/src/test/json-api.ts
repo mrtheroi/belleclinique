@@ -45,7 +45,11 @@ function userObject(user: UserListFixture) {
 }
 
 export function userDocument(user: UserListFixture) {
-  return { data: userObject(user), included: [roleObject(user.role)], links: { self: 'http://localhost:8000/api/users' } }
+  return {
+    data: userObject(user),
+    included: [roleObject(user.role)],
+    links: { self: 'http://localhost:8000/api/users' },
+  }
 }
 
 export function usersDocument(
@@ -89,4 +93,52 @@ export function validationErrorDocument(messages: Record<string, string>) {
 /** The body of a JSON:API request the app sent. */
 export function sentDocument(init: RequestInit | undefined): unknown {
   return init?.body === undefined ? undefined : JSON.parse(String(init.body))
+}
+
+export type RoleFixture = {
+  id: number
+  name: 'Administración' | 'Asistente'
+  permissions: string[]
+  users_count: number
+}
+
+function roleFixtureObject(role: RoleFixture) {
+  return {
+    id: String(role.id),
+    type: 'roles',
+    attributes: {
+      name: role.name,
+      editable: role.name !== 'Administración',
+      permissions: role.permissions,
+      users_count: role.users_count,
+    },
+    links: { self: `http://localhost:8000/api/roles/${role.id}` },
+  }
+}
+
+export function roleDocument(role: RoleFixture) {
+  return { data: roleFixtureObject(role), links: { self: `http://localhost:8000/api/roles/${role.id}` } }
+}
+
+export function rolesDocument(roles: RoleFixture[]) {
+  return { data: roles.map(roleFixtureObject), links: { self: 'http://localhost:8000/api/roles' } }
+}
+
+const ALL_ACTIONS = ['view', 'create', 'update', 'delete']
+
+/** The permission catalog exactly as the backend serves it. */
+export const catalogDocument = {
+  data: [
+    ['appointments', 'Agenda', 'Citas y su estado', ALL_ACTIONS],
+    ['clients', 'Clientes', 'Datos de contacto', ALL_ACTIONS],
+    ['records', 'Expedientes', 'Historia clínica, sesiones, fotos, consentimientos', ALL_ACTIONS],
+    ['inventory', 'Inventario', 'Existencias y movimientos', ALL_ACTIONS],
+    ['sales', 'Ventas y caja', 'Cobros y corte', ALL_ACTIONS],
+    ['reports', 'Reportes', 'Ingresos y desempeño', ['view']],
+  ].map(([module, label, description, actions]) => ({
+    id: module,
+    type: 'permission-modules',
+    attributes: { label, description, actions },
+  })),
+  links: { self: 'http://localhost:8000/api/permissions' },
 }

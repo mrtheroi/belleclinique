@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { TriangleAlert, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '@/components/page-header'
-import { SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { SAVE_FAILED_MESSAGE } from '@/components/system/messages'
+import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Button } from '@/components/ui/button'
-import { ApiError } from '@/lib/api-client'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
@@ -21,8 +20,6 @@ function activeDelta(users: UserListItem[], updated: UserListItem): number {
   const hasAccess = updated.status !== 'inactive'
   return Number(hasAccess) - Number(hadAccess)
 }
-
-const SAVE_FAILED_MESSAGE = 'No pudimos guardar el cambio. Inténtalo de nuevo.'
 
 export function UsersPage() {
   const { data: me } = useSuspenseQuery(currentUserQuery)
@@ -77,18 +74,7 @@ export function UsersPage() {
   })
 
   if (usersError !== null) {
-    const forbidden = usersError instanceof ApiError && usersError.status === 403
-    return (
-      <>
-        <PageHeader title="Usuarios" />
-        <Alert variant="destructive">
-          <TriangleAlert />
-          <AlertDescription>
-            {forbidden ? 'No tienes acceso a esta pantalla.' : SYSTEM_UNAVAILABLE_MESSAGE}
-          </AlertDescription>
-        </Alert>
-      </>
-    )
+    return <ScreenLoadError title="Usuarios" error={usersError} />
   }
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
