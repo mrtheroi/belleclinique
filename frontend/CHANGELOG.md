@@ -11,7 +11,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 - **Captura de la historia clínica** (`/clientes/$clientId/historia`): El formulario en papel, sección por sección, como en el diseño
   - Heredofamiliares, no patológicos, patológicos, luz y medicamentos, piel, ginecoobstétricos, médico estéticos, motivo, valoración médica, y revisión y firma
-  - «Guardar y salir» guarda el avance; las mujeres responden ginecoobstétricos y los hombres no lo ven
+  - «Guardar y salir» guarda el avance; a los hombres no se les pregunta ginecoobstétricos
   - Revisión con el resumen, la firma del cliente en pantalla y su confirmación
 - **Historia en el expediente**: Tarjeta con el estado de la historia y avisos para la especialista antes de atender
 
