@@ -53,3 +53,8 @@ T1 backend: table and API for the history (draft/complete, answers validated per
   - PR #2: `has_allergies: 1` erased the allergy text (normalized); a notes read error looked like no notes («No pudimos cargar las notas.» + «Reintentar», assumed message).
   - PR #3: an empty draft got 422 (`answers` present, may be empty; returned as an object); draft and completion saves could overlap (one save at a time).
   Fixes merged upward (foundation → clients → clinical-history) with merge commits, no history rewrite. Pest 359/359, Larastan 0, Vitest 121/121, tsc 0, oxlint clean.
+- **L13 (2026-12-24, user):** "hay un comentario de nueva cuenta, puedes checarlo porfvaor" — four new Codex findings, each reproduced with a RED test and fixed:
+  - PR #1: a suspended pending invitation was still counted active (`meta.active` now counts `is_active` only; the older verifier test that pinned the old rule now expects 3).
+  - PR #2: a note typed while saving was cleared (only the saved text is cleared); a slow client save could land on another client's dialog (the edit dialog cannot be cancelled or closed while saving; «Cancelar» is disabled while submitting in the shared form, also in «Nuevo cliente»).
+  - PR #3: a failed history request hid the card and its warnings («No pudimos cargar la historia clínica ni sus avisos. Inténtalo de nuevo.» + «Reintentar», assumed message).
+  Merged upward again. Pest 360/360, Vitest 124/124, tsc 0, oxlint clean.
