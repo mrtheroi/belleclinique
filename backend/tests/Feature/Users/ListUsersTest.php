@@ -58,3 +58,11 @@ it('forbids the list to a user without the Administración role', function (): v
 it('rejects the list without a session', function (): void {
     $this->getJson('/api/users')->assertUnauthorized();
 });
+
+it('does not count a suspended pending invitation as active', function (): void {
+    $admin = userWithRole(Role::Administrator);
+    userWithRole(Role::Assistant, ['password' => null]);
+    userWithRole(Role::Assistant, ['password' => null, 'is_active' => false]);
+
+    $this->actingAs($admin)->getJson('/api/users')->assertOk()->assertJsonPath('meta.active', 2);
+});
