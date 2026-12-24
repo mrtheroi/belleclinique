@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { meDocument } from '@/test/json-api'
+import { meDocument, usersDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 const adminUser = { id: 1, name: 'Adriana Belmonte', email: 'admin@belleclinique.test' }
@@ -229,4 +229,67 @@ describe('app shell', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
   })
+
+  it.each(['signs out', 'loses its session'] as const)(
+    'forgets what an account saw when it %s, so the next one never sees it',
+    async (ending) => {
+      if (ending === 'loses its session') vi.useFakeTimers({ toFake: ['Date'] })
+      let signedIn: 'admin' | 'assistant' | null = 'admin'
+      const assistant = { id: 2, name: 'Claudia Mena', email: 'claudia@belleclinique.test' }
+      const listed = [
+        {
+          id: 9,
+          name: 'Marisol Ortega',
+          email: 'marisol@belleclinique.test',
+          role: 'Asistente',
+          status: 'active',
+          last_login_at: null,
+        },
+      ] as const
+      const respond = mockApi((url, init) => {
+        if (url.endsWith('/sanctum/csrf-cookie')) return { status: 204 }
+        if (url.endsWith('/api/logout') && init?.method === 'POST') {
+          signedIn = null
+          return { status: 204 }
+        }
+        if (url.startsWith('/api/login') && init?.method === 'POST') {
+          signedIn = 'assistant'
+          return { status: 200, body: meDocument({ ...assistant, role: 'Asistente', permissions: [] }) }
+        }
+        if (url.startsWith('/api/me')) {
+          if (signedIn === 'admin') return { status: 200, body: meDocument(adminUser) }
+          if (signedIn === 'assistant')
+            return { status: 200, body: meDocument({ ...assistant, role: 'Asistente', permissions: [] }) }
+          return { status: 401 }
+        }
+        if (url.startsWith('/api/users')) return { status: 200, body: usersDocument([...listed]) }
+        return undefined
+      }).getMockImplementation()!
+      // The assistant's own request for the list never answers: only a cached copy could fill the screen.
+      vi.mocked(fetch).mockImplementation((input, init) =>
+        String(input).startsWith('/api/users') && signedIn === 'assistant'
+          ? new Promise(() => {})
+          : respond(input, init),
+      )
+      const user = userEvent.setup()
+      const { router } = renderApp('/usuarios')
+      expect(await screen.findByText('marisol@belleclinique.test')).toBeInTheDocument()
+
+      if (ending === 'signs out') {
+        await user.click(screen.getByRole('button', { name: /Adriana Belmonte/ }))
+        await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+      } else {
+        signedIn = null
+        vi.setSystemTime(new Date(Date.now() + 60_000))
+        window.dispatchEvent(new Event('visibilitychange'))
+      }
+      await user.type(await screen.findByLabelText('Correo'), assistant.email)
+      await user.type(screen.getByLabelText('Contraseña'), 'secret-password')
+      await user.click(screen.getByRole('button', { name: 'Entrar' }))
+      await screen.findByRole('button', { name: /Claudia Mena/ })
+      await router.navigate({ to: '/usuarios' })
+
+      expect(screen.queryByText('marisol@belleclinique.test')).not.toBeInTheDocument()
+    },
+  )
 })
