@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 it('corrects the personal data of a client', function (): void {
     Carbon::setTestNow('2026-12-01 18:00:00');
@@ -98,4 +99,112 @@ it('says so when the client does not exist', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))
         ->patchJson('/api/clients/999', document('clients', clientAttributes(), 999))
         ->assertNotFound();
+});
+
+function grantAssistant(string $permission): void
+{
+    app(RolePermissionService::class)
+        ->grant(Spatie\Permission\Models\Role::findByName(Role::Assistant->value, 'web'), $permission);
+}
+
+it('ignores non-fillable columns sent as attributes and keeps search_name in sync', function (): void {
+    Carbon::setTestNow('2026-12-01 18:00:00');
+    $client = Client::factory()->create(['name' => 'Lucía Fernández Ortiz']);
+    $other = Client::factory()->create();
+    Carbon::setTestNow('2026-12-23 10:00:00');
+    $rowBefore = (array) DB::table('clients')->where('id', $client->id)->first();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes([
+            'name' => 'Ana Peña Ruiz',
+            'search_name' => 'hacked',
+            'id' => $other->id,
+            'created_at' => '2000-01-01 00:00:00',
+            'registered_on' => '2000-01-01',
+            'age' => 99,
+        ]), $client->id))
+        ->assertOk()
+        ->assertJsonPath('data.id', (string) $client->id)
+        ->assertJsonPath('data.attributes.registered_on', '2026-12-01');
+
+    $row = (array) DB::table('clients')->where('id', $client->id)->first();
+    expect($row['search_name'])->toBe('ana pena ruiz')
+        ->and($row['created_at'])->toBe($rowBefore['created_at'])
+        ->and(DB::table('clients')->count())->toBe(2)
+        ->and(DB::table('clients')->where('id', $other->id)->value('name'))->toBe($other->name);
+});
+
+it('the response is exactly the show document', function (): void {
+    $client = Client::factory()->create();
+    $this->actingAs(userWithRole(Role::Administrator));
+
+    $patched = $this->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes(), $client->id))->assertOk()->json();
+
+    expect($patched)->toBe($this->getJson('/api/clients/'.$client->id)->json());
+});
+
+it('an assistant with only clients.view cannot correct, and nothing changes', function (): void {
+    $client = Client::factory()->create();
+    $before = (array) DB::table('clients')->where('id', $client->id)->first();
+    grantAssistant('clients.view');
+    grantAssistant('records.view');
+    grantAssistant('records.create');
+
+    $this->actingAs(userWithRole(Role::Assistant))
+        ->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes(), $client->id))
+        ->assertForbidden();
+
+    expect((array) DB::table('clients')->where('id', $client->id)->first())->toBe($before);
+});
+
+it('an inactive user who holds clients.update is still kept out', function (): void {
+    $client = Client::factory()->create();
+    grantAssistant('clients.update');
+
+    $this->actingAs(userWithRole(Role::Assistant, ['is_active' => false]))
+        ->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes(), $client->id))
+        ->assertUnauthorized();
+});
+
+it('rejects documents without id, numeric id, or no data, and changes nothing', function (array $body): void {
+    $client = Client::factory()->create();
+    $before = (array) DB::table('clients')->where('id', $client->id)->first();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/clients/'.$client->id, $body)
+        ->assertUnprocessable();
+
+    expect((array) DB::table('clients')->where('id', $client->id)->first())->toBe($before);
+})->with([
+    'no id' => fn () => document('clients', clientAttributes()),
+    'numeric id' => fn () => ['data' => ['type' => 'clients', 'id' => 1, 'attributes' => clientAttributes()]],
+    'flat body' => fn () => clientAttributes(),
+]);
+
+it('a partial document is rejected (all PDF fields are required)', function (): void {
+    $client = Client::factory()->create();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/clients/'.$client->id, document('clients', ['name' => 'Ana Peña Ruiz'], $client->id))
+        ->assertJsonApiValidationErrors(['phone' => 'El teléfono debe tener 10 dígitos.']);
+});
+
+it('tidies the input like registering (phone, email, spaces)', function (): void {
+    $client = Client::factory()->create();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes([
+            'name' => '  Ana   Peña  ', 'phone' => '(55) 1234-5678', 'email' => ' ANA@Example.com ',
+        ]), $client->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.name', 'Ana Peña')
+        ->assertJsonPath('data.attributes.phone', '5512345678')
+        ->assertJsonPath('data.attributes.email', 'ana@example.com');
+});
+
+it('has no PUT route for a client', function (): void {
+    $client = Client::factory()->create();
+    $this->actingAs(userWithRole(Role::Administrator));
+
+    $this->putJson('/api/clients/'.$client->id, document('clients', clientAttributes(), $client->id))->assertStatus(405);
 });
