@@ -1,0 +1,70 @@
+import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { z } from 'zod'
+import { apiRequest } from '@/lib/api-client'
+import { requestDocument, resourceSchema } from '@/lib/json-api'
+
+export const CLIENTS_PAGE_SIZE = 25
+
+export const MARITAL_STATUSES = ['single', 'married'] as const
+
+const clientAttributes = {
+  name: z.string(),
+  birth_date: z.string(),
+  marital_status: z.enum(MARITAL_STATUSES),
+  occupation: z.string(),
+  language: z.string(),
+  religion: z.string(),
+  address: z.string(),
+  allergies: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  age: z.number(),
+  registered_on: z.string(),
+}
+
+const clientResourceSchema = resourceSchema('clients', clientAttributes)
+
+export type Client = { id: string } & z.infer<typeof clientResourceSchema>['attributes']
+
+const clientsDocumentSchema = z.object({
+  data: z.array(clientResourceSchema),
+  meta: z.object({ page: z.object({ current_page: z.number(), last_page: z.number(), total: z.number() }) }),
+})
+
+export type ClientsPage = { clients: Client[]; currentPage: number; lastPage: number; total: number }
+
+function toClient(resource: z.infer<typeof clientResourceSchema>): Client {
+  return { id: resource.id, ...resource.attributes }
+}
+
+export function clientsQuery(pageNumber: number, search = '') {
+  return queryOptions({
+    queryKey: ['clients', { pageNumber, search }],
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<ClientsPage> => {
+      const query = new URLSearchParams({ 'page[number]': String(pageNumber), 'page[size]': String(CLIENTS_PAGE_SIZE) })
+      if (search !== '') query.set('filter[search]', search)
+      const { data, meta } = clientsDocumentSchema.parse(await apiRequest(`/api/clients?${query.toString()}`))
+      return {
+        clients: data.map(toClient),
+        currentPage: meta.page.current_page,
+        lastPage: meta.page.last_page,
+        total: meta.page.total,
+      }
+    },
+  })
+}
+
+/** A ten-digit phone the way people read it: 55 1234 5678. */
+export function formatPhone(phone: string): string {
+  return /^\d{10}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 6)} ${phone.slice(6)}` : phone
+}
+
+export type NewClient = Omit<Client, 'id' | 'age' | 'registered_on' | 'marital_status'> & {
+  marital_status: (typeof MARITAL_STATUSES)[number] | ''
+}
+
+export async function registerClient(client: NewClient): Promise<Client> {
+  const body = await apiRequest('/api/clients', { method: 'POST', body: requestDocument('clients', client) })
+  return toClient(z.object({ data: clientResourceSchema }).parse(body).data)
+}

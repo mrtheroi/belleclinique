@@ -1,0 +1,241 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  clientDocument,
+  clientFixture,
+  clientsDocument,
+  meDocument,
+  type ClientFixture,
+  validationErrorDocument,
+} from '@/test/json-api'
+import { mockApi, renderApp } from '@/test/render-app'
+
+const me = { id: 1, name: 'Adriana Belmonte', email: 'adriana@belleclinique.test' }
+const clients: ClientFixture[] = [
+  clientFixture({ id: 1, name: 'Ana López', phone: '3398765432', email: 'ana@example.com', age: 29 }),
+  clientFixture({ id: 2, name: 'Lucía Fernández Ortiz', phone: '5512345678', email: 'lucia@example.com', age: 36 }),
+]
+
+type Handler = Parameters<typeof mockApi>[0]
+
+function pathOf(url: string): string {
+  return url.split('?')[0] ?? url
+}
+
+function mockClientsApi(extra: Handler = () => undefined) {
+  return mockApi((url, init) => {
+    const handled = extra(url, init)
+    if (handled !== undefined) return handled
+    if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+    if (pathOf(url) === '/api/clients' && (init?.method ?? 'GET') === 'GET')
+      return { status: 200, body: clientsDocument(clients) }
+    return undefined
+  })
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('clients screen', () => {
+  it('lists the registered clients with their phone and age', async () => {
+    const fetchMock = mockClientsApi()
+    renderApp('/clientes')
+
+    expect(await screen.findByRole('heading', { name: 'Clientes' })).toBeInTheDocument()
+    expect(await screen.findByText('2 clientas registradas')).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Clienta', 'Teléfono', 'Edad'])
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['ALAna Lópezana@example.com', '33 9876 5432', '29 años'],
+      ['LFLucía Fernández Ortizlucia@example.com', '55 1234 5678', '36 años'],
+    ])
+    const listCall = fetchMock.mock.calls.map(([input]) => String(input)).find((url) => pathOf(url) === '/api/clients')
+    expect(Object.fromEntries(new URL(listCall ?? '', 'http://localhost').searchParams)).toEqual({
+      'page[number]': '1',
+      'page[size]': '25',
+    })
+  })
+
+  it('searches by name or phone and says so when nobody matches', async () => {
+    const fetchMock = mockClientsApi((url) => {
+      const search = new URL(url, 'http://localhost').searchParams.get('filter[search]')
+      if (search === 'lucia') return { status: 200, body: clientsDocument([clients[1] as ClientFixture]) }
+      if (search === 'zoe') return { status: 200, body: clientsDocument([]) }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    const search = await screen.findByRole('searchbox', { name: 'Buscar por nombre o teléfono' })
+    await user.type(search, 'lucia')
+    await waitFor(() => expect(screen.queryByText('Ana López')).not.toBeInTheDocument())
+    expect(screen.getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
+    expect(screen.getByText('2 clientas registradas')).toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'zoe')
+    expect(
+      await screen.findByText('Nadie coincide con “zoe”. Revisa el nombre o prueba con el teléfono.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    const searches = fetchMock.mock.calls
+      .map(([input]) => new URL(String(input), 'http://localhost').searchParams.get('filter[search]'))
+      .filter((value) => value !== null)
+    expect(searches).toEqual(['lucia', 'zoe'])
+  })
+
+  it('speaks of one client in the singular', async () => {
+    mockClientsApi((url) =>
+      pathOf(url) === '/api/clients'
+        ? { status: 200, body: clientsDocument([clients[0] as ClientFixture]) }
+        : undefined,
+    )
+    renderApp('/clientes')
+
+    expect(await screen.findByText('1 clienta registrada')).toBeInTheDocument()
+  })
+
+  it('registers a new client with every personal field of the clinical history', async () => {
+    const created = clientFixture({
+      id: 3,
+      name: 'Mariana Ruiz Soto',
+      phone: '5598765432',
+      email: 'mariana@example.com',
+    })
+    const fetchMock = mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients' && init?.method === 'POST'
+        ? { status: 201, body: clientDocument(created) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
+    const form = within(dialog)
+    await user.type(form.getByLabelText('Nombre completo'), 'Mariana Ruiz Soto')
+    await user.type(form.getByLabelText('Fecha de nacimiento'), '1988-03-02')
+    await user.click(form.getByRole('radio', { name: 'Soltera' }))
+    await user.type(form.getByLabelText('Profesión'), 'Arquitecta')
+    await user.type(form.getByLabelText('Lengua'), 'Español')
+    await user.type(form.getByLabelText('Religión'), 'Ninguna')
+    await user.type(form.getByLabelText('Domicilio'), 'Calle Roble 8, Col. Jardines')
+    await user.type(form.getByLabelText('Alergias'), 'Ninguna')
+    await user.type(form.getByLabelText('Teléfono'), '55 9876 5432')
+    await user.type(form.getByLabelText('Correo'), 'mariana@example.com')
+    await user.click(form.getByRole('button', { name: 'Guardar clienta' }))
+
+    expect(await screen.findByText('Mariana Ruiz Soto se agregó a clientes')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const posts = fetchMock.mock.calls.filter(
+      ([input, init]) => pathOf(String(input)) === '/api/clients' && init?.method === 'POST',
+    )
+    expect(posts.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      {
+        data: {
+          type: 'clients',
+          attributes: {
+            name: 'Mariana Ruiz Soto',
+            birth_date: '1988-03-02',
+            marital_status: 'single',
+            occupation: 'Arquitecta',
+            language: 'Español',
+            religion: 'Ninguna',
+            address: 'Calle Roble 8, Col. Jardines',
+            allergies: 'Ninguna',
+            phone: '55 9876 5432',
+            email: 'mariana@example.com',
+          },
+        },
+      },
+    ])
+  })
+
+  it('shows the message of each field the server rejects', async () => {
+    mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients' && init?.method === 'POST'
+        ? {
+            status: 422,
+            body: validationErrorDocument({
+              name: 'Escribe nombre y apellido.',
+              phone: 'El teléfono debe tener 10 dígitos.',
+            }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar clienta' }))
+
+    expect(await within(dialog).findByText('Escribe nombre y apellido.')).toBeInTheDocument()
+    expect(within(dialog).getByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre completo')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('offers the new client form only to people whose role can create clients', async () => {
+    mockClientsApi((url) =>
+      pathOf(url) === '/api/me'
+        ? { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view'] }) }
+        : undefined,
+    )
+    renderApp('/clientes')
+
+    expect(await screen.findByText('2 clientas registradas')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva clienta' })).not.toBeInTheDocument()
+  })
+
+  it('says so inside the form when the client cannot be saved', async () => {
+    mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients' && init?.method === 'POST' ? { status: 500 } : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar clienta' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar a la clienta. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
+  it('moves between pages when there are more clients than fit in one', async () => {
+    mockClientsApi((url) => {
+      if (pathOf(url) !== '/api/clients') return undefined
+      const page = new URL(url, 'http://localhost').searchParams.get('page[number]')
+      return page === '2'
+        ? {
+            status: 200,
+            body: clientsDocument([clientFixture({ id: 26, name: 'Zoe Vargas' })], {
+              current_page: 2,
+              total: 26,
+              last_page: 2,
+            }),
+          }
+        : { status: 200, body: clientsDocument(clients, { total: 26, last_page: 2 }) }
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Zoe Vargas')).toBeInTheDocument()
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.getByText('26 clientas registradas')).toBeInTheDocument()
+  })
+})

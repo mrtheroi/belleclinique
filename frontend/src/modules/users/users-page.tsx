@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { SAVE_FAILED_MESSAGE } from '@/components/system/messages'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
+import { ListPager } from '@/components/list-pager'
 import { Button } from '@/components/ui/button'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
-import { UsersPager } from './users-pager'
 import { UsersTable } from './users-table'
 import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
 
@@ -118,7 +118,12 @@ export function UsersPage() {
         />
       )}
       {page !== undefined && (
-        <UsersPager currentPage={page.currentPage} lastPage={page.lastPage} onPageChange={setPageNumber} />
+        <ListPager
+          label="Páginas de usuarios"
+          currentPage={page.currentPage}
+          lastPage={page.lastPage}
+          onPageChange={setPageNumber}
+        />
       )}
       <InviteUserDialog
         open={inviteOpen}
