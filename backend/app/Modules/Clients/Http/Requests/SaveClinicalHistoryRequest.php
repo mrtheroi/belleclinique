@@ -43,7 +43,8 @@ final class SaveClinicalHistoryRequest extends DocumentRequest
             'complete' => ['required', 'boolean'],
             'signature' => ['exclude_unless:complete,true', 'required', 'string', 'starts_with:data:image/png;base64,', 'max:500000'],
             'confirmed' => ['exclude_unless:complete,true', 'accepted'],
-            'answers' => ['required', 'array:hereditary,questions,light_detail,gyneco,reason,assessment'],
+            // A draft may be empty («Guardar y salir» right after opening it); completing checks every section.
+            'answers' => ['present', 'array:hereditary,questions,light_detail,gyneco,reason,assessment'],
             'answers.hereditary' => ['nullable', 'array:'.implode(',', [...HistoryForm::HEREDITARY_DISEASES, 'cancer_type'])],
             'answers.hereditary.cancer_type' => ['nullable', 'string', 'max:255'],
             'answers.questions' => ['nullable', 'array:'.implode(',', array_keys(HistoryForm::QUESTIONS))],

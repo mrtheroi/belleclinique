@@ -315,3 +315,13 @@ it('verifier P12 complete as the string "true" is not taken as completion', func
     $this->actingAs(userWithRole(Role::Administrator))->putJson('/api/clients/'.$client->id.'/clinical-history', document('clinical-histories', ['answers' => completeHistoryAnswers(), 'complete' => 'true']))
         ->assertUnprocessable()->assertJsonFragment(['pointer' => '/data/attributes/complete']);
 });
+
+it('saves the progress of a history opened and left without answers', function (): void {
+    $client = Client::factory()->create();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->putJson('/api/clients/'.$client->id.'/clinical-history', document('clinical-histories', ['answers' => [], 'complete' => false]))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.status', 'draft')
+        ->assertJsonPath('data.attributes.answers', []);
+});

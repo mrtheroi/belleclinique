@@ -31,7 +31,8 @@ final class ClinicalHistoryResource extends Resource
     {
         return [
             'status' => $this->history->status->value,
-            'answers' => $this->history->answers,
+            // Always a JSON object, also while nothing is answered yet.
+            'answers' => $this->history->answers === [] ? new \stdClass : $this->history->answers,
             'signed' => $this->history->signature !== null,
             'captured_by' => $this->history->capturedBy?->name,
             'completed_on' => $this->history->completedOn(),
