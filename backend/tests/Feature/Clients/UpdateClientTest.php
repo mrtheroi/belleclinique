@@ -181,7 +181,7 @@ it('rejects documents without id, numeric id, or no data, and changes nothing', 
     'flat body' => fn () => clientAttributes(),
 ]);
 
-it('a partial document is rejected (all PDF fields are required)', function (): void {
+it('rejects a document without the required phone', function (): void {
     $client = Client::factory()->create();
 
     $this->actingAs(userWithRole(Role::Administrator))
