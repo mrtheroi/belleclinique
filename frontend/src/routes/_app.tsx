@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { type Query, type QueryClient, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -25,15 +25,18 @@ function AppLayout() {
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: async () => {
+      forgetAccountData(queryClient)
       queryClient.setQueryData(currentUserQuery.queryKey, null)
       await navigate({ to: '/login' })
     },
   })
 
-  // The session ended while the app was open: back to the login screen.
+  // The session ended while the app was open: forget what it saw and go back to the login screen.
   useEffect(() => {
-    if (user === null) void navigate({ to: '/login' })
-  }, [user, navigate])
+    if (user !== null) return
+    forgetAccountData(queryClient)
+    void navigate({ to: '/login' })
+  }, [user, navigate, queryClient])
 
   if (user === null) {
     return null
@@ -54,4 +57,11 @@ function AppLayout() {
       </NoticeProvider>
     </TooltipProvider>
   )
+}
+
+/** Drops every cached answer but the session itself, so the next account to sign in never sees them. */
+function forgetAccountData(queryClient: QueryClient) {
+  const notTheSession = { predicate: (query: Query) => query.queryKey[0] !== currentUserQuery.queryKey[0] }
+  void queryClient.cancelQueries(notTheSession)
+  queryClient.removeQueries(notTheSession)
 }

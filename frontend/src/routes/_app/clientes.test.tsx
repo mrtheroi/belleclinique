@@ -667,6 +667,9 @@ describe('personal data dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    // Nothing typed now would be saved: the fields wait for the answer too.
+    expect(within(dialog).getByLabelText('Domicilio')).toBeDisabled()
+    expect(within(dialog).getByRole('radio', { name: 'Mujer' })).toBeDisabled()
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog', { name: 'Editar datos personales' })).toBeInTheDocument()
 
