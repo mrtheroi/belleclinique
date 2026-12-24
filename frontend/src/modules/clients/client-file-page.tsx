@@ -26,7 +26,12 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
   const seesRecords = can(me, 'records.view')
-  const { data: history } = useQuery({ ...clinicalHistoryQuery(clientId), enabled: seesRecords })
+  const {
+    data: history,
+    isError: historyFailed,
+    refetch: retryHistory,
+    isFetching: historyLoading,
+  } = useQuery({ ...clinicalHistoryQuery(clientId), enabled: seesRecords })
   const [dataOpen, setDataOpen] = useState(false)
   const queryClient = useQueryClient()
 
@@ -92,7 +97,19 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
         </TabsList>
         <TabsContent value="ficha" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="grid gap-6">
-            {seesRecords ? (
+            {seesRecords && historyFailed && history === undefined ? (
+              <Card role="region" aria-labelledby="client-history">
+                <CardHeader>
+                  <CardTitle id="client-history">Historia clínica</CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-between gap-3 text-sm text-destructive">
+                  <span role="alert">No pudimos cargar la historia clínica ni sus avisos. Inténtalo de nuevo.</span>
+                  <Button size="sm" variant="outline" disabled={historyLoading} onClick={() => void retryHistory()}>
+                    Reintentar
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : seesRecords ? (
               history !== undefined && (
                 <ClientHistoryCard
                   client={client}

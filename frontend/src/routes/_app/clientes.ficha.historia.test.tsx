@@ -143,4 +143,28 @@ describe('clinical history on the client file', () => {
     expect(await card.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
     expect(card.queryByRole('link', { name: 'Actualizar' })).not.toBeInTheDocument()
   })
+
+  it('S9 (assumed message): says the history could not be loaded, so missing warnings are not mistaken for none', async () => {
+    let fails = true
+    mockApi((url) => {
+      const path = url.split('?')[0]
+      if (path === '/api/me') return { status: 200, body: meDocument(admin) }
+      if (path === '/api/clients/7') return { status: 200, body: clientDocument(lucia) }
+      if (path === '/api/clients/7/notes') return { status: 200, body: { data: [], links: { self: '' } } }
+      if (path === historyUrl) return fails ? { status: 500 } : { status: 200, body: captured }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes/7')
+    const card = await historyCard()
+
+    expect(
+      await card.findByText('No pudimos cargar la historia clínica ni sus avisos. Inténtalo de nuevo.'),
+    ).toBeInTheDocument()
+    fails = false
+    await user.click(card.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
+    expect(screen.getByText('Avisa a la especialista antes de atender')).toBeInTheDocument()
+    expect(screen.queryByText(/No pudimos cargar la historia clínica/)).not.toBeInTheDocument()
+  })
 })
