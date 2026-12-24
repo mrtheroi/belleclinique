@@ -29,11 +29,11 @@ final class UserService
     }
 
     /**
-     * Users who can enter or are about to: everyone but the suspended accounts.
+     * Users with access, pending invitations included: everyone but the suspended accounts.
      */
     public function activeCount(): int
     {
-        return User::query()->where(fn ($query) => $query->where('is_active', true)->orWhereNull('password'))->count();
+        return User::query()->where('is_active', true)->count();
     }
 
     public function invite(string $name, string $email, Role $role): User
