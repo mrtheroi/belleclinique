@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-24
+
+### Agregado
+
+- **Historia clínica**: Una historia por cliente, que se guarda como avance o se completa con la firma del cliente
+  - `GET /api/clients/{client}/clinical-history` (`records.view`); responde `data: null` si aún no hay historia
+  - `PUT /api/clients/{client}/clinical-history` (`records.create`); corregir una historia completa también pide `records.update`
+  - El avance acepta respuestas parciales o vacías
+  - Completar pide motivo de consulta, cada enfermedad heredofamiliar y cada pregunta contestada; ginecoobstétricos no aplica a hombres
+  - La firma se guarda como imagen PNG y nunca se devuelve; la respuesta solo dice si está firmada, quién capturó y cuándo
+  - Límites de texto por respuesta: 255, 500, 2000 y 5000 caracteres
+- **Migración**: Tabla `clinical_histories` (requiere `php artisan migrate`)
+
+---
+
 ## [0.2.0] - 2026-12-24
 
 ### Agregado
