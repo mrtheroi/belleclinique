@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
 import { relatedIdentifiers, requestDocument, resourceSchema } from '@/lib/json-api'
 
-export const ROLES = ['Administración', 'Asistente'] as const
+export const ROLES = ['Administración', 'Asistente', 'Especialista'] as const
 
 export const roleSchema = z.enum(ROLES)
 export type Role = z.infer<typeof roleSchema>
