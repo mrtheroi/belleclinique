@@ -661,4 +661,27 @@ describe('clinical history capture', () => {
     expect(screen.getByText('Valoración médica', { selector: '[data-slot=card-title]' })).toBeInTheDocument()
     expect(screen.getByLabelText('Plan de tratamiento')).toHaveAttribute('aria-invalid', 'true')
   })
+
+  it('locks the answers and the sections while the progress is being saved', async () => {
+    let release: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = api(pausedWith(answered)).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'PUT') await pending
+      return respond(input, init)
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
+    await user.click(within(nav).getByRole('button', { name: /Motivo de consulta/ }))
+    await user.click(screen.getByRole('button', { name: 'Guardar y salir' }))
+
+    // Nothing changed now would be in what is being saved.
+    expect(screen.getByLabelText(/¿Qué le gustaría atender o mejorar?/)).toBeDisabled()
+    expect(within(nav).getByRole('button', { name: /Heredofamiliares/ })).toBeDisabled()
+    release()
+    expect(await screen.findByText('Avance guardado')).toBeInTheDocument()
+  })
 })

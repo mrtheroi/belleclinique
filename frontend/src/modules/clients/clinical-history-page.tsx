@@ -229,7 +229,11 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
           Alergia: {client.allergies?.toLowerCase()}
         </p>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+      {/* While saving, nothing can change: an edit made now would not be in what is being saved. */}
+      <fieldset
+        disabled={saving}
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]"
+      >
         <nav aria-label="Secciones de la historia clínica">
           <ol className="flex gap-1 overflow-x-auto lg:flex-col">
             {steps.map((index, place) => {
@@ -536,7 +540,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
             )}
           </CardFooter>
         </Card>
-      </div>
+      </fieldset>
       <ClientDataDialog
         client={dataOpen ? client : null}
         onClose={() => setDataOpen(false)}
