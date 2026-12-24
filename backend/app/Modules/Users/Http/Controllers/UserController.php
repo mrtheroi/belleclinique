@@ -22,6 +22,11 @@ final class UserController
         return UserListItemResource::collection($this->users->list());
     }
 
+    public function show(User $user): UserListItemResource
+    {
+        return UserListItemResource::make($user);
+    }
+
     public function store(InviteUserRequest $request): JsonResponse
     {
         $user = $this->users->invite($request->name(), $request->email(), $request->role());

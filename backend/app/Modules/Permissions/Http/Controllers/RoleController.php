@@ -18,6 +18,11 @@ final class RoleController
         return RoleResource::collection($this->roles->list());
     }
 
+    public function show(Role $role): RoleResource
+    {
+        return RoleResource::make($role->load('permissions'));
+    }
+
     public function grant(Role $role, string $permission): RoleResource
     {
         return RoleResource::make($this->roles->grant($role, $permission));

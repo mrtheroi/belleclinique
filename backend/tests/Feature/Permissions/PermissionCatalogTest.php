@@ -10,13 +10,14 @@ it('lists every grantable module with its permissions for the administrator', fu
     $this->actingAs(userWithRole(Role::Administrator))
         ->getJson('/api/permissions')
         ->assertOk()
-        ->assertExactJson(['data' => [
-            ['module' => 'appointments', 'label' => 'Agenda', 'description' => 'Citas y su estado', 'actions' => $all],
-            ['module' => 'clients', 'label' => 'Clientes', 'description' => 'Datos de contacto', 'actions' => $all],
-            ['module' => 'records', 'label' => 'Expedientes', 'description' => 'Historia clínica, sesiones, fotos, consentimientos', 'actions' => $all],
-            ['module' => 'inventory', 'label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => $all],
-            ['module' => 'sales', 'label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => $all],
-            ['module' => 'reports', 'label' => 'Reportes', 'description' => 'Ingresos y desempeño', 'actions' => ['view']],
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertExactJson(['links' => ['self' => url('/api/permissions')], 'data' => [
+            ['type' => 'permission-modules', 'id' => 'appointments', 'attributes' => ['label' => 'Agenda', 'description' => 'Citas y su estado', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'clients', 'attributes' => ['label' => 'Clientes', 'description' => 'Datos de contacto', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'records', 'attributes' => ['label' => 'Expedientes', 'description' => 'Historia clínica, sesiones, fotos, consentimientos', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'inventory', 'attributes' => ['label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'sales', 'attributes' => ['label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'reports', 'attributes' => ['label' => 'Reportes', 'description' => 'Ingresos y desempeño', 'actions' => ['view']]],
         ]]);
 });
 

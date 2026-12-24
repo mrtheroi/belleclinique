@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Role as RoleModel;
 
 it('lists every user with role, status and last access for the administrator', function (): void {
     $admin = userWithRole(Role::Administrator, [
@@ -23,15 +25,28 @@ it('lists every user with role, status and last access for the administrator', f
         'is_active' => false,
     ]);
 
-    $this->actingAs($admin)
-        ->getJson('/api/users')
+    $adminRole = RoleModel::findByName('Administración', 'web')->id;
+    $assistantRole = RoleModel::findByName('Asistente', 'web')->id;
+    $item = fn (User $user, string $status, ?string $lastLogin, int $role): array => [
+        'id' => (string) $user->id,
+        'type' => 'users',
+        'attributes' => ['name' => $user->name, 'email' => $user->email, 'status' => $status, 'last_login_at' => $lastLogin],
+        'relationships' => ['roles' => ['data' => [['id' => (string) $role, 'type' => 'roles']]]],
+        'links' => ['self' => url('/api/users/'.$user->id)],
+    ];
+
+    $response = $this->actingAs($admin)
+        ->getJson('/api/users?include=roles')
         ->assertOk()
-        ->assertExactJson(['data' => [
-            ['id' => $admin->id, 'name' => 'Adriana Belmonte', 'email' => 'adriana@belleclinique.test', 'role' => 'Administración', 'status' => 'active', 'last_login_at' => '2026-12-22T09:15:00+00:00'],
-            ['id' => $assistant->id, 'name' => 'Claudia Mena', 'email' => 'claudia@belleclinique.test', 'role' => 'Asistente', 'status' => 'active', 'last_login_at' => null],
-            ['id' => $invited->id, 'name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'role' => 'Asistente', 'status' => 'invited', 'last_login_at' => null],
-            ['id' => $inactive->id, 'name' => 'Mónica Arreola', 'email' => 'monica@belleclinique.test', 'role' => 'Asistente', 'status' => 'inactive', 'last_login_at' => null],
-        ]]);
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertJsonPath('data', [
+            $item($admin, 'active', '2026-12-22T09:15:00+00:00', $adminRole),
+            $item($assistant, 'active', null, $assistantRole),
+            $item($invited, 'invited', null, $assistantRole),
+            $item($inactive, 'inactive', null, $assistantRole),
+        ]);
+
+    expect(collect($response->json('included'))->pluck('attributes.name')->all())->toBe(['Administración', 'Asistente']);
 });
 
 it('forbids the list to a user without the Administración role', function (): void {

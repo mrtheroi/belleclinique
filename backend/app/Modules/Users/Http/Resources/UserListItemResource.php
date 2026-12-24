@@ -4,36 +4,62 @@ declare(strict_types=1);
 
 namespace App\Modules\Users\Http\Resources;
 
+use App\Http\JsonApi\Resource;
 use App\Models\User;
+use App\Modules\Permissions\Http\Resources\RoleResource;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * @mixin User
- */
-final class UserListItemResource extends JsonResource
+final class UserListItemResource extends Resource
 {
+    public function __construct(private readonly User $user)
+    {
+        parent::__construct($user);
+    }
+
+    #[\Override]
+    public function toType(Request $request): string
+    {
+        return 'users';
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public function toArray(Request $request): array
+    #[\Override]
+    public function toAttributes(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'name' => $this->name,
-            'email' => $this->email,
-            'role' => $this->getRoleNames()->first(),
+            'name' => $this->user->name,
+            'email' => $this->user->email,
             'status' => $this->status(),
-            'last_login_at' => $this->last_login_at?->toIso8601String(),
+            'last_login_at' => $this->user->last_login_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @return array<string, class-string>
+     */
+    #[\Override]
+    public function toRelationships(Request $request): array
+    {
+        return ['roles' => RoleResource::class];
+    }
+
+    /**
+     * @return array{self: string}
+     */
+    #[\Override]
+    public function toLinks(Request $request): array
+    {
+        return ['self' => route('users.show', $this->user)];
     }
 
     private function status(): string
     {
-        if ($this->password === null) {
+        if ($this->user->password === null) {
             return 'invited';
         }
 
-        return $this->is_active ? 'active' : 'inactive';
+        return $this->user->is_active ? 'active' : 'inactive';
     }
 }

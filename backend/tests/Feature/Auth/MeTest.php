@@ -13,13 +13,16 @@ it('returns the authenticated user', function (): void {
     $this->actingAs($user)
         ->getJson('/api/me')
         ->assertOk()
-        ->assertExactJson(['data' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => 'admin@bellaclinique.test',
-            'role' => null,
-            'permissions' => [],
-        ]]);
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertExactJson([
+            'data' => [
+                'type' => 'users',
+                'id' => (string) $user->id,
+                'attributes' => ['name' => $user->name, 'email' => 'admin@bellaclinique.test', 'permissions' => []],
+                'links' => ['self' => url('/api/users/'.$user->id)],
+            ],
+            'links' => ['self' => url('/api/me')],
+        ]);
 });
 
 it('rejects an unauthenticated request', function (): void {
@@ -32,17 +35,17 @@ it('includes the role and the permissions the user can use', function (): void {
     $assistant = userWithRole(App\Modules\Users\Enums\Role::Assistant);
 
     $this->actingAs($assistant)
-        ->getJson('/api/me')
+        ->getJson('/api/me?include=roles')
         ->assertOk()
-        ->assertJsonPath('data.role', 'Asistente')
-        ->assertJsonPath('data.permissions', ['clients.view']);
+        ->assertJsonPath('included.0.attributes.name', 'Asistente')
+        ->assertJsonPath('data.attributes.permissions', ['clients.view']);
 });
 
 it('gives the administrator every permission of the catalog', function (): void {
     $this->actingAs(userWithRole(App\Modules\Users\Enums\Role::Administrator))
-        ->getJson('/api/me')
+        ->getJson('/api/me?include=roles')
         ->assertOk()
-        ->assertJsonPath('data.role', 'Administración')
-        ->assertJsonPath('data.permissions', app(PermissionCatalog::class)->names())
-        ->assertJsonCount(21, 'data.permissions');
+        ->assertJsonPath('included.0.attributes.name', 'Administración')
+        ->assertJsonPath('data.attributes.permissions', app(PermissionCatalog::class)->names())
+        ->assertJsonCount(21, 'data.attributes.permissions');
 });

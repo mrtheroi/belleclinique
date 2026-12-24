@@ -18,10 +18,14 @@ it('lists each role with its permissions, the administrator with all of them and
     $this->actingAs(userWithRole(Role::Administrator))
         ->getJson('/api/roles')
         ->assertOk()
-        ->assertExactJson(['data' => [
-            ['id' => RoleModel::findByName('Administración', 'web')->id, 'name' => 'Administración', 'editable' => false, 'permissions' => $everything],
-            ['id' => RoleModel::findByName('Asistente', 'web')->id, 'name' => 'Asistente', 'editable' => true, 'permissions' => []],
-        ]]);
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertExactJson([
+            'data' => [
+                ['type' => 'roles', 'id' => (string) $admin = RoleModel::findByName('Administración', 'web')->id, 'attributes' => ['name' => 'Administración', 'editable' => false, 'permissions' => $everything], 'links' => ['self' => url('/api/roles/'.$admin)]],
+                ['type' => 'roles', 'id' => (string) $assistant = RoleModel::findByName('Asistente', 'web')->id, 'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => []], 'links' => ['self' => url('/api/roles/'.$assistant)]],
+            ],
+            'links' => ['self' => url('/api/roles')],
+        ]);
 });
 
 it('keeps the roles away from a user without the Administración role', function (): void {

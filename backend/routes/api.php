@@ -19,12 +19,14 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
+        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::post('/users', [UserController::class, 'store']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
         Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation']);
 
         Route::get('/permissions', [PermissionController::class, 'index']);
         Route::get('/roles', [RoleController::class, 'index']);
+        Route::get('/roles/{role}', [RoleController::class, 'show'])->name('roles.show');
         Route::put('/roles/{role}/permissions/{permission}', [RoleController::class, 'grant']);
         Route::delete('/roles/{role}/permissions/{permission}', [RoleController::class, 'revoke']);
     });

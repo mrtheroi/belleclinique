@@ -63,7 +63,7 @@ it('P4 ignores mass-assignment fields on update and invite', function (): void {
     expect($a->email)->toBe('clau@b.test')->and($a->name)->toBe('Clau');
 
     Notification::fake();
-    $this->actingAs($this->admin)->postJson('/api/users', document('users', ['name' => 'N', 'email' => 'n@b.test', 'role' => 'Asistente', 'password' => 'secret123', 'is_active' => false]))->assertCreated()->assertJsonPath('data.status', 'invited');
+    $this->actingAs($this->admin)->postJson('/api/users', document('users', ['name' => 'N', 'email' => 'n@b.test', 'role' => 'Asistente', 'password' => 'secret123', 'is_active' => false]))->assertCreated()->assertJsonPath('data.attributes.status', 'invited');
     $n = User::query()->where('email', 'n@b.test')->firstOrFail();
     expect($n->password)->toBeNull()->and($n->is_active)->toBeTrue();
 });
@@ -123,7 +123,7 @@ it('P9 invite validation messages and invalid role shapes', function (array $pay
 it('P10 invite response leaks no password or token', function (): void {
     Notification::fake();
     $r = $this->actingAs($this->admin)->postJson('/api/users', document('users', ['name' => 'N', 'email' => 'n@b.test', 'role' => 'Asistente']))->assertCreated();
-    expect(array_keys($r->json('data')))->toBe(['id', 'name', 'email', 'role', 'status', 'last_login_at']);
+    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'email', 'status', 'last_login_at']);
     $list = $this->actingAs($this->admin)->getJson('/api/users')->assertOk()->getContent();
     expect($list)->not->toContain('password')->not->toContain('token');
 });
@@ -212,5 +212,5 @@ it('P21 login rejects inactive user with correct password and does not touch las
 it('P22 an admin can suspend another admin; then the list status is inactive', function (): void {
     $other = User::factory()->create();
     $other->assignRole(Role::Administrator->value);
-    $this->actingAs($this->admin)->patchJson("/api/users/{$other->id}", document('users', ['is_active' => false], $other->id))->assertOk()->assertJsonPath('data.status', 'inactive');
+    $this->actingAs($this->admin)->patchJson("/api/users/{$other->id}", document('users', ['is_active' => false], $other->id))->assertOk()->assertJsonPath('data.attributes.status', 'inactive');
 });

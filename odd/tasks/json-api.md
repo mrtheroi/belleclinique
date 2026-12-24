@@ -7,8 +7,8 @@ Objective: every API response, request body and error follows the JSON:API spec.
   - Responses use `{ data: { type, id (string), attributes, relationships, links } }` with `Content-Type: application/vnd.api+json` (Laravel 13 `JsonApiResource`).
   - Types: `users`, `roles`, `permission-modules`.
   - Assumption: `/me` and login return the current `users` resource (attributes `name`, `email`, `permissions`).
-- **S2 — Relationships.** "el relationship esta bien": a user's role is the `role` relationship (`{ data: { type: 'roles', id } }`); clients ask for the role with `?include=role` and get it in `included`.
-- **S3 — Pagination meta.** "tambien agrega el meta para la paginacion porfvaor": the users list is paginated with `page[number]` and `page[size]`; `meta.page` has `currentPage`, `perPage`, `from`, `to`, `total`, `lastPage`; top-level `links` has `first`, `last`, `prev`, `next`.
+- **S2 — Relationships.** "el relationship esta bien": a user's role is the `roles` relationship (`{ data: [{ type: 'roles', id }] }`, one item: Spatie's relation is to-many and `?include=` loads real relations); clients ask for it with `?include=roles` and get it in `included`.
+- **S3 — Pagination meta.** "tambien agrega el meta para la paginacion porfvaor": the users list is paginated with `page[number]` and `page[size]`; `meta.page` has `current_page`, `per_page`, `from`, `to`, `total`, `last_page` (snake_case like the attributes); top-level `links` has `first`, `last`, `prev`, `next`.
   - Assumption: default page size 25, max 100; `meta.active` counts users with access (the header «N activos de M»).
 - **S4 — Self links.** "al igual que el link self si eres tan amable": every document has top-level `links.self` (the requested URL); `users` and `roles` objects have `links.self` to their own endpoint.
   - Assumption: `GET /api/users/{user}` and `GET /api/roles/{role}` are added (admin only) so those self links resolve. Catalog entries have no self link (no endpoint per module).
@@ -25,7 +25,7 @@ Objective: every API response, request body and error follows the JSON:API spec.
 |---|---|---|---|---|
 | T1 | S5 | inline | done (pest 133/133, larastan 0) | see L4 |
 | T2 | S6 | inline | done (pest 139/139) | see L5 |
-| T3 | S1, S2, S4 | inline | pending | — |
+| T3 | S1, S2, S4 | inline | done (pest 141/141, larastan 0) | see L6 |
 | T4 | S3 | inline | pending | — |
 | T5 | S7 | inline | pending | — |
 | T6 | all + foundation T6 | independent verifier (Risk item 2: auth/permissions contract) | pending | — |
@@ -37,3 +37,4 @@ Objective: every API response, request body and error follows the JSON:API spec.
 - **L3:** Laravel 13.49 ships `Illuminate\Http\Resources\JsonApi\JsonApiResource` (relationships only with `?include=`, sets the media type); it does not format errors. The foundation T6 verifier was paused until this migration lands.
 - **L4:** T1 TDD: `App\Http\JsonApi\ErrorDocument` rendered for `api/*` in `bootstrap/app.php`: 401, 403 (AuthorizationException and Spatie/HTTP 403), 404 (missing model or route), 405, 429 with `Retry-After` (login lockout now throws `ThrottleRequestsException`), 500 always «Server Error» (no internal message), 422 one object per message with `source.pointer` or `source.parameter` (route parameter names). Tests use a new `assertJsonApiValidationErrors` macro (tests/Pest.php). Frontend still parses the old error format until T5.
 - **L5:** T2 TDD: `App\Http\JsonApi\DocumentRequest` (abstract form request) checks `data.type` («El documento debe ser de tipo «users».», pointer `/data/type`) and on PATCH `data.id` («El id del documento debe ser «{id}».», pointer `/data/id`), then validates `data.attributes` with the existing rules and messages. Used by Login (`sessions`), Invite and Update (`users`), Accept invitation (`invitations`). Existing tests converted with the `document()` helper (tests/Pest.php).
+- **L6:** T3 TDD: base `App\Http\JsonApi\Resource` (+ `ResourceCollection`) adds top-level `links.self` (request URL); `users` (list item and current user; current user has `permissions`), `roles` (`name`, `editable`, `permissions`) and `permission-modules` (id = module key) resources; `roles` relationship via `?include=roles`; resource `links.self` to new admin-only `GET /api/users/{user}` (`users.show`) and `GET /api/roles/{role}` (`roles.show`). Note: keys come as `id` then `type` (framework order). Top-level self of a POST is the POST URL.

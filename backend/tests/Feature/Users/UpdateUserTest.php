@@ -16,8 +16,7 @@ it('changes the role of another user', function (): void {
     $this->actingAs($this->admin)
         ->patchJson("/api/users/{$this->assistant->id}", document('users', ['role' => 'Administración'], $this->assistant->id))
         ->assertOk()
-        ->assertJsonPath('data.id', $this->assistant->id)
-        ->assertJsonPath('data.role', 'Administración');
+        ->assertJsonPath('data.id', (string) $this->assistant->id);
 
     expect($this->assistant->fresh()?->getRoleNames()->all())->toBe(['Administración']);
 });
@@ -26,14 +25,14 @@ it('suspends and restores the access of another user, keeping the account', func
     $this->actingAs($this->admin)
         ->patchJson("/api/users/{$this->assistant->id}", document('users', ['is_active' => false], $this->assistant->id))
         ->assertOk()
-        ->assertJsonPath('data.status', 'inactive');
+        ->assertJsonPath('data.attributes.status', 'inactive');
     expect($this->assistant->fresh()?->is_active)->toBeFalse()
         ->and($this->assistant->fresh()?->getRoleNames()->all())->toBe(['Asistente']);
 
     $this->actingAs($this->admin)
         ->patchJson("/api/users/{$this->assistant->id}", document('users', ['is_active' => true], $this->assistant->id))
         ->assertOk()
-        ->assertJsonPath('data.status', 'active');
+        ->assertJsonPath('data.attributes.status', 'active');
     expect($this->assistant->fresh()?->is_active)->toBeTrue();
 });
 

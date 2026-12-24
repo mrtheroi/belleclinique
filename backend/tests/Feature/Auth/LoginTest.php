@@ -18,13 +18,16 @@ it('logs in a user with valid credentials and returns the user', function (): vo
     ]));
 
     $response->assertOk()
-        ->assertExactJson(['data' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => 'admin@bellaclinique.test',
-            'role' => null,
-            'permissions' => [],
-        ]]);
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertExactJson([
+            'data' => [
+                'type' => 'users',
+                'id' => (string) $user->id,
+                'attributes' => ['name' => $user->name, 'email' => 'admin@bellaclinique.test', 'permissions' => []],
+                'links' => ['self' => url('/api/users/'.$user->id)],
+            ],
+            'links' => ['self' => url('/api/login')],
+        ]);
     $this->assertAuthenticatedAs($user);
 });
 

@@ -24,14 +24,16 @@ it('invites a user who will create their own password', function (): void {
 
     $invited = User::query()->where('email', 'paola@belleclinique.test')->sole();
     $response->assertCreated()
-        ->assertExactJson(['data' => [
-            'id' => $invited->id,
-            'name' => 'Paola Ríos',
-            'email' => 'paola@belleclinique.test',
-            'role' => 'Asistente',
-            'status' => 'invited',
-            'last_login_at' => null,
-        ]]);
+        ->assertHeader('Content-Type', 'application/vnd.api+json')
+        ->assertExactJson([
+            'data' => [
+                'type' => 'users',
+                'id' => (string) $invited->id,
+                'attributes' => ['name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'status' => 'invited', 'last_login_at' => null],
+                'links' => ['self' => url('/api/users/'.$invited->id)],
+            ],
+            'links' => ['self' => url('/api/users')],
+        ]);
     expect($invited->password)->toBeNull()
         ->and($invited->is_active)->toBeTrue()
         ->and($invited->getRoleNames()->all())->toBe(['Asistente']);

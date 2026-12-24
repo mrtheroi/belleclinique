@@ -4,33 +4,45 @@ declare(strict_types=1);
 
 namespace App\Modules\Permissions\Http\Resources;
 
+use App\Http\JsonApi\Resource;
 use App\Modules\Permissions\Services\RolePermissionService;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Spatie\Permission\Models\Role;
 
-/**
- * @mixin Role
- */
-final class RoleResource extends JsonResource
+final class RoleResource extends Resource
 {
     public function __construct(private readonly Role $role)
     {
         parent::__construct($role);
     }
 
+    #[\Override]
+    public function toType(Request $request): string
+    {
+        return 'roles';
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public function toArray(Request $request): array
+    #[\Override]
+    public function toAttributes(Request $request): array
     {
         $service = app(RolePermissionService::class);
 
         return [
-            'id' => $this->id,
-            'name' => $this->name,
+            'name' => $this->role->name,
             'editable' => $service->isEditable($this->role),
             'permissions' => $service->permissionsOf($this->role),
         ];
+    }
+
+    /**
+     * @return array{self: string}
+     */
+    #[\Override]
+    public function toLinks(Request $request): array
+    {
+        return ['self' => route('roles.show', $this->role)];
     }
 }

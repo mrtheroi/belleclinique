@@ -23,8 +23,8 @@ it('grants a permission to a role and its users can use it right away', function
     $this->actingAs($admin)
         ->putJson('/api/roles/'.assistantRoleId().'/permissions/clients.view')
         ->assertOk()
-        ->assertJsonPath('data.name', 'Asistente')
-        ->assertJsonPath('data.permissions', ['clients.view']);
+        ->assertJsonPath('data.attributes.name', 'Asistente')
+        ->assertJsonPath('data.attributes.permissions', ['clients.view']);
 
     app('auth')->forgetGuards();
     $this->actingAs($assistant)->getJson('/api/test/clients')->assertOk();
@@ -34,7 +34,7 @@ it('also grants view when it grants create, update or delete', function (): void
     $this->actingAs(userWithRole(Role::Administrator))
         ->putJson('/api/roles/'.assistantRoleId().'/permissions/clients.update')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['clients.view', 'clients.update']);
+        ->assertJsonPath('data.attributes.permissions', ['clients.view', 'clients.update']);
 });
 
 it('rejects a permission that is not in the catalog', function (string $permission): void {

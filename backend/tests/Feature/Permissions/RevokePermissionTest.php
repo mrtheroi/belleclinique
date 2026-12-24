@@ -25,7 +25,7 @@ it('revokes one permission and keeps the others of the module', function (): voi
     $this->actingAs(userWithRole(Role::Administrator))
         ->deleteJson('/api/roles/'.$role->id.'/permissions/clients.create')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['clients.view', 'clients.update', 'sales.view']);
+        ->assertJsonPath('data.attributes.permissions', ['clients.view', 'clients.update', 'sales.view']);
 });
 
 it('removes the rest of the module when it revokes view', function (): void {
@@ -34,7 +34,7 @@ it('removes the rest of the module when it revokes view', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))
         ->deleteJson('/api/roles/'.$role->id.'/permissions/clients.view')
         ->assertOk()
-        ->assertJsonPath('data.permissions', ['sales.view']);
+        ->assertJsonPath('data.attributes.permissions', ['sales.view']);
 });
 
 it('does not let anyone revoke from the Administración role', function (): void {
