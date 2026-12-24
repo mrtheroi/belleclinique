@@ -82,7 +82,7 @@ class Client extends Model
         return Carbon::today(self::clinicTimezone())->shiftTimezone(config()->string('app.timezone'));
     }
 
-    private static function clinicTimezone(): string
+    public static function clinicTimezone(): string
     {
         return config()->string('clinic.timezone');
     }
