@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ClipboardList, PencilLine, TriangleAlert } from 'lucide-react'
+import { ClipboardList, ClipboardPlus, PencilLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { initials } from '@/lib/initials'
+import { cn } from '@/lib/utils'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
@@ -21,25 +22,27 @@ import {
   type Client,
   formatPhone,
   formatShortDate,
-  hasAllergies,
-  MARITAL_STATUS_LABELS,
+  maritalStatusLabel,
   type NewClient,
+  SEX_LABELS,
   updateClient,
 } from './clients-api'
 import { ClientForm, type NewClientErrors } from './new-client-dialog'
 
-function personalData(client: Client): [string, string][] {
+function personalData(client: Client): [string, string | null][] {
   return [
+    ['Sexo', client.sex === null ? null : SEX_LABELS[client.sex]],
     ['Teléfono', formatPhone(client.phone)],
     ['Correo', client.email],
-    ['Fecha de nacimiento', `${formatShortDate(client.birth_date)}, ${client.age} años`],
-    ['Estado civil', MARITAL_STATUS_LABELS[client.marital_status]],
+    [
+      'Edad y nacimiento',
+      client.birth_date === null ? null : `${client.age} años, ${formatShortDate(client.birth_date)}`,
+    ],
+    ['Estado civil', client.marital_status === null ? null : maritalStatusLabel(client.marital_status, client.sex)],
     ['Profesión', client.occupation],
     ['Lengua', client.language],
     ['Religión', client.religion],
     ['Domicilio', client.address],
-    // Visits come from the Agenda module, which does not exist yet: nobody has any.
-    ['Última visita', 'Primera visita'],
   ]
 }
 
@@ -52,8 +55,22 @@ type ClientDataDialogProps = {
   onSaved: (client: Client) => void
 }
 
-function editableData({ id: _id, age: _age, registered_on: _registeredOn, ...data }: Client): NewClient {
-  return data
+/** The client as the form holds it: what is not filled in yet is blank. */
+function editableData(client: Client): NewClient {
+  return {
+    name: client.name,
+    sex: client.sex ?? '',
+    phone: client.phone,
+    email: client.email ?? '',
+    birth_date: client.birth_date ?? '',
+    marital_status: client.marital_status ?? '',
+    occupation: client.occupation ?? '',
+    language: client.language ?? '',
+    religion: client.religion ?? '',
+    address: client.address ?? '',
+    has_allergies: client.has_allergies ?? null,
+    allergies: client.allergies ?? '',
+  }
 }
 
 export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: ClientDataDialogProps) {
@@ -103,6 +120,7 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
               }}
               onSubmit={(data) => save.mutate({ id: client.id, data })}
               errors={errors}
+              asksAllergies={seesRecords}
               formError={failed ? 'No pudimos guardar los cambios. Inténtalo de nuevo.' : undefined}
               isSubmitting={save.isPending}
             />
@@ -125,35 +143,51 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
                 <div className="truncate text-xs text-muted-foreground">0 visitas</div>
               </div>
             </div>
-            {seesRecords && hasAllergies(client.allergies) && (
-              <p className="flex items-center gap-2 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive">
-                <TriangleAlert className="size-4 shrink-0" />
-                Alergia: {client.allergies}
-              </p>
-            )}
+            {seesRecords &&
+              (client.has_allergies === true ? (
+                <p className="flex items-center gap-2 rounded-md bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive">
+                  <TriangleAlert className="size-4 shrink-0" />
+                  Alergia: {client.allergies}
+                </p>
+              ) : (
+                <p className="rounded-md bg-muted px-3 py-2 text-sm">
+                  {client.has_allergies === false ? 'Sin alergias' : 'Falta preguntar por alergias'}
+                </p>
+              ))}
             <dl className="grid gap-x-8 gap-y-4 border-t pt-4 text-sm sm:grid-cols-2">
               {personalData(client).map(([term, value]) => (
                 <div key={term} className="min-w-0">
                   <dt className="text-muted-foreground">{term}</dt>
-                  <dd className="mt-0.5 font-medium break-words">{value}</dd>
+                  <dd className={cn('mt-0.5 break-words', value === null ? 'text-muted-foreground' : 'font-medium')}>
+                    {value ?? 'Sin registrar'}
+                  </dd>
                 </div>
               ))}
             </dl>
             <DialogFooter>
-              {seesRecords && linksToFile && (
-                <Button asChild variant="outline">
-                  <Link to="/clientes/$clientId" params={{ clientId: client.id }} onClick={close}>
-                    <ClipboardList />
-                    Abrir expediente
-                  </Link>
-                </Button>
-              )}
               {can(me, 'clients.update') && (
-                <Button type="button" onClick={() => setEditing(true)}>
+                <Button type="button" variant="outline" onClick={() => setEditing(true)}>
                   <PencilLine />
                   Editar datos
                 </Button>
               )}
+              {seesRecords &&
+                linksToFile &&
+                (can(me, 'records.create') ? (
+                  <Button asChild>
+                    <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }} onClick={close}>
+                      <ClipboardPlus />
+                      Capturar historia clínica
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link to="/clientes/$clientId" params={{ clientId: client.id }} onClick={close}>
+                      <ClipboardList />
+                      Abrir expediente
+                    </Link>
+                  </Button>
+                ))}
             </DialogFooter>
           </>
         )}

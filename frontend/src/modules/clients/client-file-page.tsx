@@ -13,7 +13,7 @@ import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
 import { ClientDataDialog } from './client-data-dialog'
 import { ClientNotesCard } from './client-notes-card'
-import { clientQuery, formatPhone, hasAllergies } from './clients-api'
+import { clientQuery, formatPhone } from './clients-api'
 
 function EmptyTab({ children }: { children: string }) {
   return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">{children}</Card>
@@ -49,7 +49,9 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           </Avatar>
           <div className="min-w-0">
             <h1 className="text-page-title">{client.name}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{`${formatPhone(client.phone)}, ${client.email}`}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {[formatPhone(client.phone), client.email].filter((part) => part !== null).join(', ')}
+            </p>
           </div>
         </div>
         <Button variant="outline" onClick={() => setDataOpen(true)}>
@@ -57,7 +59,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           Datos personales
         </Button>
       </div>
-      {hasAllergies(client.allergies) && (
+      {can(me, 'records.view') && client.has_allergies === true && (
         <Alert variant="destructive" className="border-destructive/40 bg-destructive/10">
           <TriangleAlert />
           <AlertTitle>Alergia: {client.allergies}</AlertTitle>

@@ -108,6 +108,7 @@ export function ClientsPage() {
         errors={newClientErrors}
         formError={newClientFailed ? 'No pudimos guardar al cliente. Inténtalo de nuevo.' : undefined}
         isSubmitting={register.isPending}
+        asksAllergies={can(me, 'records.view')}
       />
     </>
   )

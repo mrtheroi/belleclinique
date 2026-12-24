@@ -155,28 +155,33 @@ export const catalogDocument = {
 export type ClientFixture = {
   id: number
   name: string
-  birth_date: string
-  marital_status: 'single' | 'married'
-  occupation: string
-  language: string
-  religion: string
-  address: string
-  allergies: string
+  sex: 'female' | 'male' | null
+  birth_date: string | null
+  marital_status: 'single' | 'married' | 'other' | null
+  occupation: string | null
+  language: string | null
+  religion: string | null
+  address: string | null
+  /** Left out of the document for people who cannot see the clinical records. */
+  has_allergies?: boolean | null
+  allergies?: string | null
   phone: string
-  email: string
-  age: number
+  email: string | null
+  age: number | null
   registered_on: string
 }
 
 export function clientFixture(overrides: Partial<ClientFixture> & Pick<ClientFixture, 'id' | 'name'>): ClientFixture {
   return {
+    sex: 'female',
     birth_date: '1990-05-14',
     marital_status: 'married',
     occupation: 'Contadora',
     language: 'Español',
     religion: 'Católica',
     address: 'Av. Juárez 120, Col. Centro',
-    allergies: 'Ninguna',
+    has_allergies: false,
+    allergies: null,
     phone: '5512345678',
     email: 'clienta@example.com',
     age: 36,

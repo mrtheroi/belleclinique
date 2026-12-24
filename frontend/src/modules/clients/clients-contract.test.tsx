@@ -40,23 +40,32 @@ describe('frontend parses the real backend documents', () => {
 
   it('show document', async () => {
     mockApi(() => ({ status: 200, body: real('show') }))
-    const client = (await queryFnOf(clientQuery('4'))) as { id: string; birth_date: string; age: number }
-    expect(client).toMatchObject({ id: '4', birth_date: '1990-05-14', age: 36 })
+    const client = await queryFnOf(clientQuery('4'))
+    expect(client).toMatchObject({
+      id: '4',
+      sex: 'female',
+      birth_date: '1990-05-14',
+      age: 36,
+      religion: null,
+      has_allergies: false,
+    })
   })
 
   it('create sends a clients document and parses the 201', async () => {
     const fetchMock = mockApi(() => ({ status: 201, body: real('created') }))
     const input: NewClient = {
       name: 'Lucía Fernández',
+      sex: 'female',
+      phone: '5512345678',
+      email: 'l@example.com',
       birth_date: '1990-05-14',
       marital_status: 'single',
       occupation: 'Contadora',
       language: 'Español',
-      religion: 'Ninguna',
+      religion: '',
       address: 'Av. Juárez 1',
-      allergies: 'Ninguna',
-      phone: '55 1234 5678',
-      email: 'l@example.com',
+      has_allergies: false,
+      allergies: '',
     }
     const created = await registerClient(input)
     expect(created.id).toBe('4')
@@ -69,17 +78,14 @@ describe('frontend parses the real backend documents', () => {
 
   it('422 maps every field from the real error document', () => {
     const errors = validationErrors(new ApiError(422, real('invalid')))
-    expect(errors).toMatchObject({
+    expect(errors).toEqual({
       name: 'Escribe nombre y apellido.',
-      birth_date: 'Escribe una fecha de nacimiento válida.',
-      marital_status: 'Elige soltero(a) o casado(a).',
-      occupation: 'Escribe su profesión.',
-      language: 'Escribe su lengua.',
-      religion: 'Escribe su religión.',
-      address: 'Escribe su domicilio.',
-      allergies: 'Escribe sus alergias o «Ninguna».',
+      sex: 'Elige mujer u hombre.',
       phone: 'El teléfono debe tener 10 dígitos.',
-      email: 'Escribe un correo válido.',
+      email: 'Revisa el correo, parece incompleto.',
+      birth_date: 'La fecha no puede ser futura.',
+      marital_status: 'Elige soltero, casado u otro.',
+      allergies: 'Escribe a qué tiene alergia.',
     })
   })
 })

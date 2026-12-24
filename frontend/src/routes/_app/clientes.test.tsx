@@ -20,6 +20,7 @@ const clients: ClientFixture[] = [
     phone: '5512345678',
     email: 'lucia@example.com',
     age: 36,
+    has_allergies: true,
     allergies: 'Penicilina',
   }),
 ]
@@ -74,6 +75,22 @@ describe('clients screen', () => {
       'page[number]': '1',
       'page[size]': '25',
     })
+  })
+
+  it('says when nobody asked about allergies yet, and when there is no email', async () => {
+    mockClientsApi((url) =>
+      pathOf(url) === '/api/clients'
+        ? {
+            status: 200,
+            body: clientsDocument([clientFixture({ id: 5, name: 'Jorge Peña', email: null, has_allergies: null })]),
+          }
+        : undefined,
+    )
+    renderApp('/clientes')
+
+    const row = (await screen.findAllByRole('row'))[1] as HTMLElement
+    expect(within(row).getByText('Sin preguntar')).toBeInTheDocument()
+    expect(within(row).getByText('Sin correo')).toBeInTheDocument()
   })
 
   it('shows the allergies only to people whose role can see the clinical records', async () => {
@@ -134,13 +151,8 @@ describe('clients screen', () => {
     expect(await screen.findByText('1 cliente registrado')).toBeInTheDocument()
   })
 
-  it('registers a new client with every personal field of the clinical history', async () => {
-    const created = clientFixture({
-      id: 3,
-      name: 'Mariana Ruiz Soto',
-      phone: '5598765432',
-      email: 'mariana@example.com',
-    })
+  it('registers a new client with the personal data of the clinical history', async () => {
+    const created = clientFixture({ id: 3, name: 'Mariana Ruiz Soto', phone: '5598765432' })
     const fetchMock = mockClientsApi((url, init) =>
       pathOf(url) === '/api/clients' && init?.method === 'POST'
         ? { status: 201, body: clientDocument(created) }
@@ -152,16 +164,29 @@ describe('clients screen', () => {
     await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
     const form = within(dialog)
+    expect(
+      form.getByText('Nombre, sexo y teléfono son obligatorios. Lo demás se puede completar en su visita.'),
+    ).toBeInTheDocument()
     await user.type(form.getByLabelText('Nombre completo'), 'Mariana Ruiz Soto')
+    await user.click(form.getByRole('radio', { name: 'Mujer' }))
+    await user.type(form.getByLabelText('Teléfono'), '55 9876 5432')
+    await user.type(form.getByLabelText('Correo'), 'mariana@example.com')
     await user.type(form.getByLabelText('Fecha de nacimiento'), '1988-03-02')
-    await user.click(form.getByRole('radio', { name: 'Soltero(a)' }))
+    expect(form.getByText(/^Fecha de nacimiento \(\d+ años\)$/)).toBeInTheDocument()
+    await user.click(form.getByRole('combobox', { name: 'Estado civil' }))
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      'Soltera',
+      'Casada',
+      'Otro',
+    ])
+    await user.click(screen.getByRole('option', { name: 'Soltera' }))
     await user.type(form.getByLabelText('Profesión'), 'Arquitecta')
     await user.type(form.getByLabelText('Lengua'), 'Español')
     await user.type(form.getByLabelText('Religión'), 'Ninguna')
     await user.type(form.getByLabelText('Domicilio'), 'Calle Roble 8, Col. Jardines')
-    await user.type(form.getByLabelText('Alergias'), 'Ninguna')
-    await user.type(form.getByLabelText('Teléfono'), '55 9876 5432')
-    await user.type(form.getByLabelText('Correo'), 'mariana@example.com')
+    const allergyQuestion = form.getByRole('radiogroup', { name: '¿Tiene alguna alergia?' })
+    await user.click(within(allergyQuestion).getByRole('radio', { name: 'Sí' }))
+    await user.type(form.getByLabelText('A qué'), 'Penicilina')
     await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
 
     expect(await screen.findByText('Mariana Ruiz Soto se agregó a clientes')).toBeInTheDocument()
@@ -175,19 +200,109 @@ describe('clients screen', () => {
           type: 'clients',
           attributes: {
             name: 'Mariana Ruiz Soto',
+            sex: 'female',
+            phone: '5598765432',
+            email: 'mariana@example.com',
             birth_date: '1988-03-02',
             marital_status: 'single',
             occupation: 'Arquitecta',
             language: 'Español',
             religion: 'Ninguna',
             address: 'Calle Roble 8, Col. Jardines',
-            allergies: 'Ninguna',
-            phone: '5598765432',
-            email: 'mariana@example.com',
+            has_allergies: true,
+            allergies: 'Penicilina',
           },
         },
       },
     ])
+  })
+
+  it('agrees the marital status with the sex', async () => {
+    mockClientsApi()
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    const options = async () => {
+      await user.click(form.getByRole('combobox', { name: 'Estado civil' }))
+      const labels = (await screen.findAllByRole('option')).map((option) => option.textContent)
+      await user.keyboard('{Escape}')
+      return labels
+    }
+
+    expect(await options()).toEqual(['Soltero(a)', 'Casado(a)', 'Otro'])
+    await user.click(form.getByRole('radio', { name: 'Hombre' }))
+    expect(await options()).toEqual(['Soltero', 'Casado', 'Otro'])
+  })
+
+  it('registers a client with only the name, the sex and the phone', async () => {
+    const fetchMock = mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients' && init?.method === 'POST'
+        ? { status: 201, body: clientDocument(clientFixture({ id: 3, name: 'Jorge Peña' })) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    await user.type(form.getByLabelText('Nombre completo'), 'Jorge Peña')
+    await user.click(form.getByRole('radio', { name: 'Hombre' }))
+    await user.type(form.getByLabelText('Teléfono'), '5511112222')
+    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
+
+    expect(await screen.findByText('Jorge Peña se agregó a clientes')).toBeInTheDocument()
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(sentDocument(post?.[1])).toEqual({
+      data: {
+        type: 'clients',
+        attributes: {
+          name: 'Jorge Peña',
+          sex: 'male',
+          phone: '5511112222',
+          email: '',
+          birth_date: '',
+          marital_status: '',
+          occupation: '',
+          language: '',
+          religion: '',
+          address: '',
+          has_allergies: null,
+          allergies: '',
+        },
+      },
+    })
+  })
+
+  it('leaves the allergy question out for people who cannot see the clinical records', async () => {
+    const fetchMock = mockApi((url, init) => {
+      if (pathOf(url) === '/api/me')
+        return {
+          status: 200,
+          body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view', 'clients.create'] }),
+        }
+      if (pathOf(url) === '/api/clients' && init?.method === 'POST')
+        return { status: 201, body: clientDocument(clientFixture({ id: 3, name: 'Jorge Peña' })) }
+      if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument(clients) }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    expect(form.queryByRole('radiogroup', { name: '¿Tiene alguna alergia?' })).not.toBeInTheDocument()
+    await user.type(form.getByLabelText('Nombre completo'), 'Jorge Peña')
+    await user.click(form.getByRole('radio', { name: 'Hombre' }))
+    await user.type(form.getByLabelText('Teléfono'), '5511112222')
+    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
+
+    await screen.findByText('Jorge Peña se agregó a clientes')
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
+    const sent = sentDocument(post?.[1]) as { data: { attributes: Record<string, unknown> } }
+    expect(sent.data.attributes).not.toHaveProperty('has_allergies')
+    expect(sent.data.attributes).not.toHaveProperty('allergies')
   })
 
   it('shows the message of each field the server rejects', async () => {
@@ -297,27 +412,91 @@ describe('personal data dialog', () => {
       .getAllByRole('term')
       .map((term) => [term.textContent, term.nextElementSibling?.textContent])
     expect(rows).toEqual([
+      ['Sexo', 'Mujer'],
       ['Teléfono', '55 1234 5678'],
       ['Correo', 'lucia@example.com'],
-      ['Fecha de nacimiento', '14 may 1990, 36 años'],
-      ['Estado civil', 'Casado(a)'],
+      ['Edad y nacimiento', '36 años, 14 may 1990'],
+      ['Estado civil', 'Casada'],
       ['Profesión', 'Contadora'],
       ['Lengua', 'Español'],
       ['Religión', 'Católica'],
       ['Domicilio', 'Av. Juárez 120, Col. Centro'],
-      ['Última visita', 'Primera visita'],
     ])
+    expect(within(dialog).getByRole('button', { name: 'Editar datos' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Capturar historia clínica' })).toHaveAttribute(
+      'href',
+      '/clientes/2/historia',
+    )
   })
 
-  it('opens the file from the dialog', async () => {
+  it('says «Sin registrar» for what is not filled in, and how the allergies stand', async () => {
+    const jorge = clientFixture({
+      id: 5,
+      name: 'Jorge Peña',
+      sex: null,
+      email: null,
+      birth_date: null,
+      age: null,
+      marital_status: null,
+      occupation: null,
+      language: null,
+      religion: null,
+      address: null,
+      has_allergies: null,
+    })
     mockClientsApi((url) =>
-      pathOf(url) === '/api/clients/2' ? { status: 200, body: clientDocument(clients[1] as ClientFixture) } : undefined,
+      pathOf(url) === '/api/clients'
+        ? { status: 200, body: clientsDocument([jorge, clientFixture({ id: 6, name: 'Ana López' })]) }
+        : undefined,
     )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: /Jorge Peña/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
+    expect(within(dialog).getByText('Falta preguntar por alergias')).toBeInTheDocument()
+    expect(
+      within(dialog)
+        .getAllByRole('definition')
+        .map((value) => value.textContent),
+    ).toEqual([
+      'Sin registrar',
+      '55 1234 5678',
+      'Sin registrar',
+      'Sin registrar',
+      'Sin registrar',
+      'Sin registrar',
+      'Sin registrar',
+      'Sin registrar',
+      'Sin registrar',
+    ])
+    await user.keyboard('{Escape}')
+
+    await user.click(await screen.findByRole('button', { name: /Ana López/ }))
+    expect(
+      within(await screen.findByRole('dialog', { name: 'Datos personales' })).getByText('Sin alergias'),
+    ).toBeInTheDocument()
+  })
+
+  it('opens the file from the dialog when the role cannot capture the clinical history', async () => {
+    mockApi((url) => {
+      if (pathOf(url) === '/api/me')
+        return {
+          status: 200,
+          body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view', 'records.view'] }),
+        }
+      if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument(clients) }
+      if (pathOf(url) === '/api/clients/2') return { status: 200, body: clientDocument(clients[1] as ClientFixture) }
+      if (pathOf(url) === '/api/clients/2/notes') return { status: 200, body: { data: [] } }
+      return undefined
+    })
     const user = userEvent.setup()
     const { router } = renderApp('/clientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
-    await user.click(await screen.findByRole('link', { name: 'Abrir expediente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
+    expect(within(dialog).queryByRole('link', { name: 'Capturar historia clínica' })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('link', { name: 'Abrir expediente' }))
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/clientes/2')
@@ -325,10 +504,11 @@ describe('personal data dialog', () => {
   })
 
   it('leaves out the allergy and the file for people who cannot see the clinical records', async () => {
+    const { has_allergies: _hasAllergies, allergies: _allergies, ...withoutAllergies } = clients[1] as ClientFixture
     mockApi((url) => {
       if (pathOf(url) === '/api/me')
         return { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view'] }) }
-      if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument(clients) }
+      if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([withoutAllergies]) }
       return undefined
     })
     const user = userEvent.setup()
@@ -337,9 +517,39 @@ describe('personal data dialog', () => {
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
-    expect(within(dialog).queryByText(/Alergia/)).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/alergia/i)).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Editar datos' })).not.toBeInTheDocument()
+  })
+
+  it('lets someone who cannot see the clinical records correct the data without the allergy', async () => {
+    const { has_allergies: _hasAllergies, allergies: _allergies, ...withoutAllergies } = clients[1] as ClientFixture
+    const fetchMock = mockApi((url, init) => {
+      if (pathOf(url) === '/api/me')
+        return {
+          status: 200,
+          body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view', 'clients.update'] }),
+        }
+      if (pathOf(url) === '/api/clients/2' && init?.method === 'PATCH')
+        return { status: 200, body: clientDocument(withoutAllergies) }
+      if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([withoutAllergies]) }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })
+    expect(within(dialog).queryByRole('radiogroup', { name: '¿Tiene alguna alergia?' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByDisplayValue('Penicilina')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    await screen.findByText('Datos actualizados')
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    const sent = sentDocument(patch?.[1]) as { data: { attributes: Record<string, unknown> } }
+    expect(sent.data.attributes).not.toHaveProperty('has_allergies')
+    expect(sent.data.attributes).not.toHaveProperty('allergies')
   })
 
   it('corrects the personal data and shows them corrected', async () => {
@@ -360,6 +570,9 @@ describe('personal data dialog', () => {
     expect(within(dialog).getByText('Los cambios también se ven en su expediente y en sus citas.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Nombre completo')).toHaveValue('Lucía Fernández Ortiz')
     expect(within(dialog).getByLabelText('Teléfono')).toHaveValue('55 1234 5678')
+    expect(within(dialog).getByRole('radio', { name: 'Mujer' })).toBeChecked()
+    expect(within(dialog).getByRole('combobox', { name: 'Estado civil' })).toHaveTextContent('Casada')
+    expect(within(dialog).getByLabelText('A qué')).toHaveValue('Penicilina')
     const address = within(dialog).getByLabelText('Domicilio')
     await user.clear(address)
     await user.type(address, 'Calle Hidalgo 45, Col. Roma')
@@ -374,15 +587,17 @@ describe('personal data dialog', () => {
         id: '2',
         attributes: {
           name: 'Lucía Fernández Ortiz',
+          sex: 'female',
+          phone: '5512345678',
+          email: 'lucia@example.com',
           birth_date: '1990-05-14',
           marital_status: 'married',
           occupation: 'Contadora',
           language: 'Español',
           religion: 'Católica',
           address: 'Calle Hidalgo 45, Col. Roma',
+          has_allergies: true,
           allergies: 'Penicilina',
-          phone: '5512345678',
-          email: 'lucia@example.com',
         },
       },
     })

@@ -14,6 +14,7 @@ const lucia = clientFixture({
   language: 'Español',
   religion: 'Católica',
   address: 'Av. Juárez 120, Col. Centro',
+  has_allergies: true,
   allergies: 'Penicilina',
   phone: '5512345678',
   email: 'lucia@example.com',
@@ -63,8 +64,9 @@ describe('client file', () => {
     await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
-    expect(within(dialog).getByText('14 may 1990, 36 años')).toBeInTheDocument()
+    expect(within(dialog).getByText('36 años, 14 may 1990')).toBeInTheDocument()
     expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Capturar historia clínica' })).not.toBeInTheDocument()
   })
 
   it('warns about the allergies at the top of the file', async () => {
@@ -75,7 +77,7 @@ describe('client file', () => {
   })
 
   it('shows no allergy warning when she has none', async () => {
-    mockClientApi({ ...lucia, allergies: 'Ninguna' })
+    mockClientApi({ ...lucia, has_allergies: false, allergies: null })
     renderApp('/clientes/2')
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()

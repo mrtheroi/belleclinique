@@ -5,25 +5,36 @@ import { requestDocument, resourceSchema } from '@/lib/json-api'
 
 export const CLIENTS_PAGE_SIZE = 25
 
-export const MARITAL_STATUSES = ['single', 'married'] as const
+export const SEXES = ['female', 'male'] as const
+export type Sex = (typeof SEXES)[number]
 
-export const MARITAL_STATUS_LABELS: Record<(typeof MARITAL_STATUSES)[number], string> = {
-  single: 'Soltero(a)',
-  married: 'Casado(a)',
+export const SEX_LABELS: Record<Sex, string> = { female: 'Mujer', male: 'Hombre' }
+
+export const MARITAL_STATUSES = ['single', 'married', 'other'] as const
+export type MaritalStatus = (typeof MARITAL_STATUSES)[number]
+
+/** «Soltera», «Soltero», or «Soltero(a)» while the sex is not known; «Otro» stays as it is. */
+export function maritalStatusLabel(status: MaritalStatus, sex: Sex | null | ''): string {
+  if (status === 'other') return 'Otro'
+  const stem = status === 'single' ? 'Solter' : 'Casad'
+  return stem + (sex === 'female' ? 'a' : sex === 'male' ? 'o' : 'o(a)')
 }
 
 const clientAttributes = {
   name: z.string(),
-  birth_date: z.string(),
-  marital_status: z.enum(MARITAL_STATUSES),
-  occupation: z.string(),
-  language: z.string(),
-  religion: z.string(),
-  address: z.string(),
-  allergies: z.string(),
+  sex: z.enum(SEXES).nullable(),
+  birth_date: z.string().nullable(),
+  marital_status: z.enum(MARITAL_STATUSES).nullable(),
+  occupation: z.string().nullable(),
+  language: z.string().nullable(),
+  religion: z.string().nullable(),
+  address: z.string().nullable(),
+  // Only people who can see the clinical records get the allergies; null means nobody asked yet.
+  has_allergies: z.boolean().nullable().optional(),
+  allergies: z.string().nullable().optional(),
   phone: z.string(),
-  email: z.string(),
-  age: z.number(),
+  email: z.string().nullable(),
+  age: z.number().nullable(),
   registered_on: z.string(),
 }
 
@@ -65,8 +76,21 @@ export function formatPhone(phone: string): string {
   return /^\d{10}$/.test(phone) ? maskPhone(phone) : phone
 }
 
-export type NewClient = Omit<Client, 'id' | 'age' | 'registered_on' | 'marital_status'> & {
-  marital_status: (typeof MARITAL_STATUSES)[number] | ''
+/** The personal data as the form holds them: blank text is what is not filled in yet. */
+export type NewClient = {
+  name: string
+  sex: Sex | ''
+  phone: string
+  email: string
+  birth_date: string
+  marital_status: MaritalStatus | ''
+  occupation: string
+  language: string
+  religion: string
+  address: string
+  /** Left out when the person filling the form cannot see the clinical records. */
+  has_allergies?: boolean | null
+  allergies?: string
 }
 
 export async function registerClient(client: NewClient): Promise<Client> {
@@ -86,11 +110,6 @@ export function clientQuery(id: string) {
     queryFn: async (): Promise<Client> =>
       toClient(z.object({ data: clientResourceSchema }).parse(await apiRequest(`/api/clients/${id}`)).data),
   })
-}
-
-/** Whether what was written under allergies names any. */
-export function hasAllergies(allergies: string): boolean {
-  return !/^(ninguna|ninguno|no|negadas?|niega)\.?$/i.test(allergies.trim())
 }
 
 export const PHONE_DIGITS = 10

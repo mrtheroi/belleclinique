@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { UserIdentity } from '@/components/user-identity'
-import { type Client, formatPhone, hasAllergies } from './clients-api'
+import { type Client, formatPhone } from './clients-api'
 
 type ClientsTableProps = {
   clients: Client[]
@@ -35,19 +35,21 @@ export function ClientsTable({ clients, showAllergies, onOpenClient }: ClientsTa
                   className="block rounded-md [&_.truncate.font-medium]:text-primary hover:[&_.truncate.font-medium]:underline"
                   onClick={() => onOpenClient(client)}
                 >
-                  <UserIdentity name={client.name} detail={client.email} />
+                  <UserIdentity name={client.name} detail={client.email ?? 'Sin correo'} />
                 </button>
               </TableCell>
               <TableCell className="tabular-nums">{formatPhone(client.phone)}</TableCell>
               {showAllergies && (
                 <TableCell>
-                  {hasAllergies(client.allergies) ? (
+                  {client.has_allergies === true ? (
                     <Badge variant="danger">
                       <TriangleAlert />
                       {client.allergies}
                     </Badge>
                   ) : (
-                    <span className="text-muted-foreground">Ninguna</span>
+                    <span className="text-muted-foreground">
+                      {client.has_allergies === false ? 'Ninguna' : 'Sin preguntar'}
+                    </span>
                   )}
                 </TableCell>
               )}
