@@ -7,6 +7,11 @@ export const CLIENTS_PAGE_SIZE = 25
 
 export const MARITAL_STATUSES = ['single', 'married'] as const
 
+export const MARITAL_STATUS_LABELS: Record<(typeof MARITAL_STATUSES)[number], string> = {
+  single: 'Soltero(a)',
+  married: 'Casado(a)',
+}
+
 const clientAttributes = {
   name: z.string(),
   birth_date: z.string(),

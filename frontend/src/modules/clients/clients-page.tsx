@@ -12,7 +12,8 @@ import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
-import { clientsQuery, registerClient } from './clients-api'
+import { ClientDataDialog } from './client-data-dialog'
+import { type Client, clientsQuery, registerClient } from './clients-api'
 import { ClientsTable } from './clients-table'
 import { NewClientDialog, type NewClientErrors } from './new-client-dialog'
 
@@ -29,6 +30,7 @@ export function ClientsPage() {
   // The header always counts every client, also while a search narrows the list.
   const { data: everyone } = useQuery(clientsQuery(1))
 
+  const [openClient, setOpenClient] = useState<Client | null>(null)
   const [newClientOpen, setNewClientOpen] = useState(false)
   const register = useMutation({
     mutationFn: registerClient,
@@ -88,7 +90,7 @@ export function ClientsPage() {
             Nadie coincide con “{term}”. Revisa el nombre o prueba con el teléfono.
           </Card>
         ) : (
-          <ClientsTable clients={page.clients} />
+          <ClientsTable clients={page.clients} showAllergies={can(me, 'records.view')} onOpenClient={setOpenClient} />
         ))}
       {page !== undefined && (
         <ListPager
@@ -98,6 +100,7 @@ export function ClientsPage() {
           onPageChange={setPageNumber}
         />
       )}
+      <ClientDataDialog client={openClient} onClose={() => setOpenClient(null)} linksToFile />
       <NewClientDialog
         open={newClientOpen}
         onOpenChange={setNewClientOpen}

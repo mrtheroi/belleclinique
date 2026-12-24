@@ -1,6 +1,7 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ClipboardPlus, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ClipboardPlus, IdCard, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { initials } from '@/lib/initials'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
+import { ClientDataDialog } from './client-data-dialog'
 import { ClientNotesCard } from './client-notes-card'
 import { clientQuery, formatPhone, hasAllergies } from './clients-api'
 
@@ -20,6 +22,7 @@ function EmptyTab({ children }: { children: string }) {
 export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
+  const [dataOpen, setDataOpen] = useState(false)
 
   if (error !== null) {
     return <ScreenLoadError title="Clientes" error={error} />
@@ -36,16 +39,22 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           Clientes
         </Link>
       </Button>
-      <div className="flex items-center gap-4">
-        <Avatar className="size-11">
-          <AvatarFallback className="bg-secondary text-sm font-medium text-secondary-foreground">
-            {initials(client.name)}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <h1 className="text-page-title">{client.name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{`${formatPhone(client.phone)}, ${client.email}`}</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-11">
+            <AvatarFallback className="bg-secondary text-sm font-medium text-secondary-foreground">
+              {initials(client.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h1 className="text-page-title">{client.name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{`${formatPhone(client.phone)}, ${client.email}`}</p>
+          </div>
         </div>
+        <Button variant="outline" onClick={() => setDataOpen(true)}>
+          <IdCard />
+          Datos personales
+        </Button>
       </div>
       {hasAllergies(client.allergies) && (
         <Alert variant="destructive" className="border-destructive/40 bg-destructive/10">
@@ -96,6 +105,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <EmptyTab>Todavía no hay consentimientos firmados.</EmptyTab>
         </TabsContent>
       </Tabs>
+      <ClientDataDialog client={dataOpen ? client : null} onClose={() => setDataOpen(false)} linksToFile={false} />
     </>
   )
 }

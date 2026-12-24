@@ -55,14 +55,16 @@ afterEach(() => {
 })
 
 describe('client file', () => {
-  it('opens from the clients list', async () => {
+  it('opens the personal data from the file, without a link back to the file', async () => {
     mockClientApi()
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/clientes/2')
 
-    await user.click(await screen.findByRole('link', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
 
-    expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
+    expect(within(dialog).getByText('14 may 1990, 36 años')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
   })
 
   it('warns about the allergies at the top of the file', async () => {

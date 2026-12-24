@@ -1,14 +1,18 @@
-import { Link } from '@tanstack/react-router'
+import { TriangleAlert } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { UserIdentity } from '@/components/user-identity'
-import { type Client, formatPhone } from './clients-api'
+import { type Client, formatPhone, hasAllergies } from './clients-api'
 
 type ClientsTableProps = {
   clients: Client[]
+  /** Allergies are clinical: only people who can see the clinical records see them. */
+  showAllergies: boolean
+  onOpenClient: (client: Client) => void
 }
 
-export function ClientsTable({ clients }: ClientsTableProps) {
+export function ClientsTable({ clients, showAllergies, onOpenClient }: ClientsTableProps) {
   return (
     <Card className="py-2">
       <Table>
@@ -16,6 +20,7 @@ export function ClientsTable({ clients }: ClientsTableProps) {
           <TableRow>
             <TableHead className="pl-6">Cliente</TableHead>
             <TableHead>Teléfono</TableHead>
+            {showAllergies && <TableHead>Alergias</TableHead>}
             <TableHead>Cita de hoy</TableHead>
             <TableHead>Última visita</TableHead>
             <TableHead className="pr-6 text-right">Visitas</TableHead>
@@ -25,11 +30,27 @@ export function ClientsTable({ clients }: ClientsTableProps) {
           {clients.map((client) => (
             <TableRow key={client.id}>
               <TableCell className="pl-6">
-                <Link to="/clientes/$clientId" params={{ clientId: client.id }} className="block hover:underline">
+                <button
+                  type="button"
+                  className="block rounded-md [&_.truncate.font-medium]:text-primary hover:[&_.truncate.font-medium]:underline"
+                  onClick={() => onOpenClient(client)}
+                >
                   <UserIdentity name={client.name} detail={client.email} />
-                </Link>
+                </button>
               </TableCell>
               <TableCell className="tabular-nums">{formatPhone(client.phone)}</TableCell>
+              {showAllergies && (
+                <TableCell>
+                  {hasAllergies(client.allergies) ? (
+                    <Badge variant="danger">
+                      <TriangleAlert />
+                      {client.allergies}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">Ninguna</span>
+                  )}
+                </TableCell>
+              )}
               {/* Appointments and visits come from the Agenda module, which does not exist yet: nobody has any. */}
               <TableCell className="text-muted-foreground">Sin cita</TableCell>
               <TableCell>Primera visita</TableCell>
