@@ -570,4 +570,39 @@ describe('clinical history capture', () => {
     await user.click(screen.getByRole('button', { name: /Revisión y firma/ }))
     expect(screen.getByText('Tabaquismo: 5 años')).toBeInTheDocument()
   })
+
+  it('S7/S8: does not let a draft save race the completion', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FIRMA')
+    const answeredApi = api(pausedWith(answered))
+    let release: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = answeredApi.getMockImplementation()!
+    answeredApi.mockImplementation(async (input, init) => {
+      if (init?.method === 'PUT') await pending
+      return respond(input, init)
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
+    const pad = screen.getByLabelText('Área de firma')
+    pad.setPointerCapture = vi.fn()
+    fireEvent.pointerDown(pad, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerMove(pad, { clientX: 40, clientY: 30, pointerId: 1 })
+    fireEvent.pointerUp(pad, { pointerId: 1 })
+    await user.click(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ }))
+
+    await user.click(screen.getByRole('button', { name: 'Guardar historia clínica' }))
+    expect(screen.getByRole('button', { name: 'Guardar y salir' })).toBeDisabled()
+    release()
+    expect(await screen.findByText('Historia clínica guardada')).toBeInTheDocument()
+    expect(answeredApi.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1)
+  })
 })

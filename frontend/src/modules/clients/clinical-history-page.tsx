@@ -87,6 +87,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
     },
     onError: () => notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error'),
   })
+  // One save at a time: a late draft would otherwise undo a completed, signed history.
+  const saving = pause.isPending || complete.isPending
 
   const subtitle = [client.name, client.sex === null ? null : SEX_LABELS[client.sex], formatPhone(client.phone)]
     .filter((part) => part !== null)
@@ -172,7 +174,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
           <IdCard />
           Datos personales
         </Button>
-        <Button variant="outline" disabled={pause.isPending} onClick={() => pause.mutate()}>
+        <Button variant="outline" disabled={saving} onClick={() => pause.mutate()}>
           Guardar y salir
         </Button>
       </PageHeader>
@@ -456,7 +458,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
               </Button>
             ) : (
               <Button
-                disabled={incomplete.length > 0 || signature === null || !confirmed || complete.isPending}
+                disabled={incomplete.length > 0 || signature === null || !confirmed || saving}
                 onClick={() => signature !== null && complete.mutate(signature)}
               >
                 <Check />
