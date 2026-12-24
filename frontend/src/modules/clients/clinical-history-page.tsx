@@ -236,20 +236,22 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                         <tr key={disease} className="border-b">
                           <th
                             className={cn(
-                              'py-3.5 text-left font-medium',
+                              'py-3.5 text-left align-middle font-medium',
                               highlighted.includes(disease) && 'text-destructive',
                             )}
                           >
                             {diseaseLabel}
                           </th>
                           {RELATIVES.map(([relative, label]) => (
-                            <td key={relative} className="text-center">
-                              <Checkbox
-                                aria-label={`${diseaseLabel}: ${label}`}
-                                aria-invalid={highlighted.includes(disease)}
-                                checked={(hereditary[disease] ?? []).includes(relative)}
-                                onCheckedChange={() => markRelative(disease, relative)}
-                              />
+                            <td key={relative} className="px-2 align-middle">
+                              <div className="flex h-6 items-center justify-center">
+                                <Checkbox
+                                  aria-label={`${diseaseLabel}: ${label}`}
+                                  aria-invalid={highlighted.includes(disease)}
+                                  checked={(hereditary[disease] ?? []).includes(relative)}
+                                  onCheckedChange={() => markRelative(disease, relative)}
+                                />
+                              </div>
                             </td>
                           ))}
                         </tr>
