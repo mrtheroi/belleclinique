@@ -11,24 +11,7 @@ import { initials } from '@/lib/initials'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
 import { ClientNotesCard } from './client-notes-card'
-import { type Client, clientQuery, formatDate, formatPhone, hasAllergies } from './clients-api'
-
-const MARITAL_STATUS_LABELS: Record<Client['marital_status'], string> = { single: 'Soltero(a)', married: 'Casado(a)' }
-
-function personalData(client: Client): [string, string][] {
-  return [
-    ['Edad', `${client.age} años (${formatDate(client.birth_date)})`],
-    ['Estado civil', MARITAL_STATUS_LABELS[client.marital_status]],
-    ['Profesión', client.occupation],
-    ['Lengua', client.language],
-    ['Religión', client.religion],
-    ['Domicilio', client.address],
-    ['Alergias', client.allergies],
-    ['Teléfono', formatPhone(client.phone)],
-    ['Correo', client.email],
-    ['Fecha de registro', formatDate(client.registered_on)],
-  ]
-}
+import { clientQuery, formatPhone, hasAllergies } from './clients-api'
 
 function EmptyTab({ children }: { children: string }) {
   return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">{children}</Card>
@@ -78,8 +61,8 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <TabsTrigger value="fotos">Fotos</TabsTrigger>
           <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
         </TabsList>
-        <TabsContent value="ficha" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="grid gap-4">
+        <TabsContent value="ficha" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid gap-6">
             <Card role="region" aria-labelledby="client-history">
               <CardHeader>
                 <CardTitle id="client-history">Historia clínica</CardTitle>
@@ -96,20 +79,11 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
             </Card>
             {can(me, 'records.view') && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
           </div>
-          <Card role="region" aria-labelledby="client-personal-data">
+          <Card role="region" aria-labelledby="client-today" className="gap-4">
             <CardHeader>
-              <CardTitle id="client-personal-data">Datos personales</CardTitle>
+              <CardTitle id="client-today">Cita de hoy</CardTitle>
             </CardHeader>
-            <CardContent>
-              <dl className="grid gap-4">
-                {personalData(client).map(([term, value]) => (
-                  <div key={term}>
-                    <dt className="text-xs text-muted-foreground">{term}</dt>
-                    <dd className="text-sm font-medium">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </CardContent>
+            <CardContent className="text-sm text-muted-foreground">No tiene cita hoy.</CardContent>
           </Card>
         </TabsContent>
         <TabsContent value="sesiones">

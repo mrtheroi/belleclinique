@@ -77,12 +77,6 @@ export function clientQuery(id: string) {
   })
 }
 
-/** A calendar date (YYYY-MM-DD) the way it is written in Mexico: 14/05/1990. */
-export function formatDate(date: string): string {
-  const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year}`
-}
-
 /** Whether what was written under allergies names any. */
 export function hasAllergies(allergies: string): boolean {
   return !/^(ninguna|ninguno|no|negadas?|niega)\.?$/i.test(allergies.trim())

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '@/lib/api-client'
 import { validationErrors } from '@/lib/validation-errors'
-import { clientQuery, clientsQuery, formatDate, registerClient, type NewClient } from '@/modules/clients/clients-api'
+import { clientQuery, clientsQuery, registerClient, type NewClient } from '@/modules/clients/clients-api'
 import { meDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
@@ -82,11 +82,6 @@ describe('frontend parses the real backend documents', () => {
       email: 'Escribe un correo válido.',
     })
   })
-
-  it('formatDate has no timezone shift', () => {
-    expect(formatDate('1990-01-01')).toBe('01/01/1990')
-    expect(formatDate('2026-12-31')).toBe('31/12/2026')
-  })
 })
 
 describe('screens with real documents', () => {
@@ -98,8 +93,8 @@ describe('screens with real documents', () => {
       return undefined
     })
     renderApp('/clientes/4')
-    expect(await screen.findByText('36 años (14/05/1990)')).toBeInTheDocument()
-    expect(screen.getByText('Soltero(a)')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Lucía Fernández' })).toBeInTheDocument()
+    expect(screen.getByText('55 1234 5678, l@example.com')).toBeInTheDocument()
     expect(screen.queryByText(/Alergia:/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Llenar historia clínica' })).toHaveAttribute(
       'href',

@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 describe('client file', () => {
-  it('opens from the clients list and shows the personal data with the age', async () => {
+  it('opens from the clients list', async () => {
     mockClientApi()
     const user = userEvent.setup()
     renderApp('/clientes')
@@ -63,22 +63,6 @@ describe('client file', () => {
     await user.click(await screen.findByRole('link', { name: /Lucía Fernández Ortiz/ }))
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
-    const data = screen.getByRole('region', { name: 'Datos personales' })
-    const rows = within(data)
-      .getAllByRole('term')
-      .map((term) => [term.textContent, term.nextElementSibling?.textContent])
-    expect(rows).toEqual([
-      ['Edad', '36 años (14/05/1990)'],
-      ['Estado civil', 'Casado(a)'],
-      ['Profesión', 'Contadora'],
-      ['Lengua', 'Español'],
-      ['Religión', 'Católica'],
-      ['Domicilio', 'Av. Juárez 120, Col. Centro'],
-      ['Alergias', 'Penicilina'],
-      ['Teléfono', '55 1234 5678'],
-      ['Correo', 'lucia@example.com'],
-      ['Fecha de registro', '23/12/2026'],
-    ])
   })
 
   it('warns about the allergies at the top of the file', async () => {
@@ -129,7 +113,9 @@ describe('client file', () => {
       'href',
       '/clientes/2/historia',
     )
-    expect(screen.getByRole('region', { name: 'Datos personales' })).toBeInTheDocument()
+    const today = screen.getByRole('region', { name: 'Cita de hoy' })
+    expect(within(today).getByText('No tiene cita hoy.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Datos personales' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Sesiones' }))
     expect(await screen.findByText('Todavía no hay sesiones registradas.')).toBeInTheDocument()
