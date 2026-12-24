@@ -10,6 +10,7 @@ function mockSignedIn() {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -186,5 +187,46 @@ describe('app shell', () => {
         .map((link) => link.textContent),
     ).toEqual(['Inicio', 'Clientes', 'Reportes'])
     expect(within(nav).queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
+  })
+
+  it('updates the menu of a signed-in assistant when their permissions change, on coming back to the window', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 24, 10))
+    let permissions = ['clients.view']
+    mockApi((url) =>
+      url.startsWith('/api/me')
+        ? { status: 200, body: meDocument({ ...adminUser, role: 'Asistente', permissions }) }
+        : undefined,
+    )
+    renderApp('/')
+    const menu = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(within(menu).queryByRole('link', { name: 'Agenda' })).not.toBeInTheDocument()
+
+    permissions = ['clients.view', 'appointments.view']
+    vi.setSystemTime(new Date(2026, 11, 24, 10, 1))
+    window.dispatchEvent(new Event('visibilitychange'))
+
+    expect(await within(menu).findByRole('link', { name: 'Agenda' })).toBeInTheDocument()
+  })
+
+  it('sends to the login screen a session that ended while the app was open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 24, 10))
+    let signedIn = true
+    mockApi((url) =>
+      url.startsWith('/api/me')
+        ? signedIn
+          ? { status: 200, body: meDocument(adminUser) }
+          : { status: 401 }
+        : undefined,
+    )
+    const { router } = renderApp('/')
+    await screen.findByRole('navigation', { name: 'Módulos' })
+
+    signedIn = false
+    vi.setSystemTime(new Date(2026, 11, 24, 10, 1))
+    window.dispatchEvent(new Event('visibilitychange'))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
   })
 })
