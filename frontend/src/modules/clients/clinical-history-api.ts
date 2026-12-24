@@ -5,15 +5,21 @@ import { requestDocument, resourceSchema } from '@/lib/json-api'
 
 export type Disease = 'diabetes' | 'hypertension' | 'cancer' | 'heart_disease'
 
-/** The answers as the API keeps them; every part is optional until the history is complete. */
+/**
+ * The answers as the API keeps them; every part is optional until the history is complete.
+ * A field cleared on screen comes back as null: Laravel turns empty strings into null before storing them.
+ */
 export type HistoryAnswers = {
-  hereditary?: Partial<Record<Disease, string[]>> & { cancer_type?: string }
-  questions?: Partial<Record<string, { answer?: 'yes' | 'no'; details?: Record<string, string> }>>
-  light_detail?: string
-  gyneco?: Partial<Record<string, string>>
-  reason?: string
-  assessment?: Partial<Record<string, string>>
+  hereditary?: Partial<Record<Disease, string[]>> & { cancer_type?: string | null }
+  questions?: Partial<Record<string, { answer?: 'yes' | 'no'; details?: Record<string, string | null> }>>
+  light_detail?: string | null
+  gyneco?: Partial<Record<string, string | null>>
+  reason?: string | null
+  assessment?: Partial<Record<string, string | null>>
 }
+
+/** One yes/no question as answered. */
+export type Answered = NonNullable<NonNullable<HistoryAnswers['questions']>[string]>
 
 const historyResourceSchema = resourceSchema('clinical-histories', {
   status: z.enum(['draft', 'complete']),

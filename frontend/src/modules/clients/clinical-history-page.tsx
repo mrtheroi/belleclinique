@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import {
+  type Answered,
   type ClinicalHistory,
   type Disease,
   type HistoryAnswers,
@@ -124,7 +125,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
     if (missing.length > 0) setHighlighted(missing)
     else goTo(steps[position + 1] ?? step)
   }
-  const answer = (id: string, change: { answer?: 'yes' | 'no'; details?: Record<string, string> }) => {
+  const answer = (id: string, change: Answered) => {
     setAnswers((current) => ({
       ...current,
       questions: { ...current.questions, [id]: { ...current.questions?.[id], ...change } },
@@ -477,9 +478,9 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
 
 type YesNoQuestionProps = {
   question: Question
-  answered: { answer?: 'yes' | 'no'; details?: Record<string, string> } | undefined
+  answered: Answered | undefined
   invalid: boolean
-  onChange: (change: { answer?: 'yes' | 'no'; details?: Record<string, string> }) => void
+  onChange: (change: Answered) => void
 }
 
 /** One question of the form: «No» / «Sí», and its details once the answer is «Sí». */

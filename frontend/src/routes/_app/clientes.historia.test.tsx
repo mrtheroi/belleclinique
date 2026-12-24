@@ -553,4 +553,21 @@ describe('clinical history capture', () => {
     expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ })).not.toBeChecked()
   })
+
+  it('S8: reopens a paused history whose cleared fields the API stored as null', async () => {
+    api(
+      pausedWith({
+        questions: { smoking: { answer: 'yes', details: { per_day: null, years: '5' } } },
+        gyneco: { answered: 'yes', rhythm: null },
+        reason: null,
+        assessment: { diagnosis: null },
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    await user.click(await screen.findByRole('button', { name: /No patológicos/ }))
+    expect(screen.getByLabelText('Años de consumo o exposición')).toHaveValue(5)
+    await user.click(screen.getByRole('button', { name: /Revisión y firma/ }))
+    expect(screen.getByText('Tabaquismo: 5 años')).toBeInTheDocument()
+  })
 })

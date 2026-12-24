@@ -1,4 +1,4 @@
-import type { HistoryAnswers } from './clinical-history-api'
+import type { Answered, HistoryAnswers } from './clinical-history-api'
 
 /**
  * The clinical history as the design lays it out (PantallaHistoria): its sections in order, with the
@@ -128,12 +128,10 @@ export const QUESTIONS: readonly Question[] = [
   question(6, 'laser', '¿Se ha hecho láser?', 'Láser', treatment('Zona y tipo')),
 ]
 
-type Answered = { answer?: 'yes' | 'no'; details?: Record<string, string> }
-
 /** A question still to answer: no answer yet, or «Sí» without any of its details. */
 export function isUnanswered({ details }: Question, answered: Answered | undefined): boolean {
   if (answered?.answer === undefined) return true
-  const filled = Object.values(answered.details ?? {}).some((value) => value.trim() !== '')
+  const filled = Object.values(answered.details ?? {}).some((value) => (value ?? '').trim() !== '')
   return answered.answer === 'yes' && details.length > 0 && !filled
 }
 
