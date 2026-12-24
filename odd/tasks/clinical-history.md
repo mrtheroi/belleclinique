@@ -58,3 +58,8 @@ T1 backend: table and API for the history (draft/complete, answers validated per
   - PR #2: a note typed while saving was cleared (only the saved text is cleared); a slow client save could land on another client's dialog (the edit dialog cannot be cancelled or closed while saving; «Cancelar» is disabled while submitting in the shared form, also in «Nuevo cliente»).
   - PR #3: a failed history request hid the card and its warnings («No pudimos cargar la historia clínica ni sus avisos. Inténtalo de nuevo.» + «Reintentar», assumed message).
   Merged upward again. Pest 360/360, Vitest 124/124, tsc 0, oxlint clean.
+- **L14 (2026-12-24, user):** "si hay que corregir todo lo que traiga" — third Codex round, four findings, each RED then GREEN:
+  - PR #1: data cached for one account stayed for the next one on the same browser (every query but the session is cancelled and removed on sign-out and when the session ends).
+  - PR #2: the client form stayed editable while saving (fields in a disabled fieldset).
+  - PR #3: the capture screen stayed blank when the history or the client failed to load («No pudimos cargar la historia clínica. Inténtalo de nuevo.» + «Reintentar» + «Volver al expediente», assumed message); text answers had no limit while the server refuses long ones (inputs carry the server limits: 255/500/2000/5000) and a 422 only said «Inténtalo de nuevo» (now goes to the section of the first refused answer, lists the server messages under «Corrige estos datos para guardar» and marks the field; question detail inputs are not marked, the message still shows).
+  Vitest 129/129, tsc 0, oxlint clean; backend unchanged this round (Pest 360/360).
