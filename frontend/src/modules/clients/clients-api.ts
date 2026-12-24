@@ -99,3 +99,43 @@ export function phoneDigits(typed: string): string {
 export function maskPhone(digits: string): string {
   return [digits.slice(0, 2), digits.slice(2, 6), digits.slice(6, PHONE_DIGITS)].filter((part) => part !== '').join(' ')
 }
+
+const clientNoteResourceSchema = resourceSchema('client-notes', {
+  body: z.string(),
+  author_name: z.string(),
+  written_on: z.string(),
+})
+
+export type ClientNote = { id: string } & z.infer<typeof clientNoteResourceSchema>['attributes']
+
+function toClientNote(resource: z.infer<typeof clientNoteResourceSchema>): ClientNote {
+  return { id: resource.id, ...resource.attributes }
+}
+
+/** The evolution notes of a client, newest first. */
+export function clientNotesQuery(clientId: string) {
+  return queryOptions({
+    queryKey: ['client', clientId, 'notes'],
+    queryFn: async (): Promise<ClientNote[]> =>
+      z
+        .object({ data: z.array(clientNoteResourceSchema) })
+        .parse(await apiRequest(`/api/clients/${clientId}/notes`))
+        .data.map(toClientNote),
+  })
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** A calendar date (YYYY-MM-DD) with the month in letters, as the design writes it: 22 dic 2026. */
+export function formatShortDate(date: string): string {
+  const [year, month, day] = date.split('-')
+  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`
+}
+
+export async function writeClientNote(clientId: string, body: string): Promise<ClientNote> {
+  const response = await apiRequest(`/api/clients/${clientId}/notes`, {
+    method: 'POST',
+    body: requestDocument('client-notes', { body }),
+  })
+  return toClientNote(z.object({ data: clientNoteResourceSchema }).parse(response).data)
+}

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ClipboardPlus, TriangleAlert } from 'lucide-react'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
@@ -8,6 +8,9 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { initials } from '@/lib/initials'
+import { currentUserQuery } from '@/modules/auth/auth-api'
+import { can } from '@/modules/auth/can'
+import { ClientNotesCard } from './client-notes-card'
 import { type Client, clientQuery, formatDate, formatPhone, hasAllergies } from './clients-api'
 
 const MARITAL_STATUS_LABELS: Record<Client['marital_status'], string> = { single: 'Soltero(a)', married: 'Casado(a)' }
@@ -32,6 +35,7 @@ function EmptyTab({ children }: { children: string }) {
 }
 
 export function ClientFilePage({ clientId }: { clientId: string }) {
+  const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
 
   if (error !== null) {
@@ -75,20 +79,23 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
         </TabsList>
         <TabsContent value="ficha" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <Card role="region" aria-labelledby="client-history">
-            <CardHeader>
-              <CardTitle id="client-history">Historia clínica</CardTitle>
-              <CardDescription>Todavía no se captura</CardDescription>
-              <CardAction>
-                <Button asChild size="sm" variant="outline">
-                  <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }}>
-                    <ClipboardPlus />
-                    Llenar historia clínica
-                  </Link>
-                </Button>
-              </CardAction>
-            </CardHeader>
-          </Card>
+          <div className="grid gap-4">
+            <Card role="region" aria-labelledby="client-history">
+              <CardHeader>
+                <CardTitle id="client-history">Historia clínica</CardTitle>
+                <CardDescription>Todavía no se captura</CardDescription>
+                <CardAction>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }}>
+                      <ClipboardPlus />
+                      Llenar historia clínica
+                    </Link>
+                  </Button>
+                </CardAction>
+              </CardHeader>
+            </Card>
+            {can(me, 'records.view') && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
+          </div>
           <Card role="region" aria-labelledby="client-personal-data">
             <CardHeader>
               <CardTitle id="client-personal-data">Datos personales</CardTitle>
