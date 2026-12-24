@@ -1,7 +1,7 @@
 # Clinical history
 
 Objective: capture the clinical history of a client as in the design (PantallaHistoria, version 1798138983-4cf1) and the paper form (PDF page 13 and pages 3–5), save it in pauses, complete it with a signature, and summarize it on the file.
-Branch: feat/clinical-history (from feat/clients). Delivery: ask-on-risk (chain strategy pending). Tests: Pest (backend), Vitest (frontend).
+Branch: feat/clinical-history (from feat/clients). Delivery: one PR per feature, stacked on the previous feature, with a «@codex review» comment (user, 2026-12-24). Tests: Pest (backend), Vitest (frontend).
 
 ## Specs
 
@@ -38,3 +38,4 @@ T1 backend: table and API for the history (draft/complete, answers validated per
 
 - **L1 (2026-12-24, user):** "perfecto, ahora creoq ue el siguinete paso logico debería de ser el llenado de la historia clinica verdad?" then "ya corri la migración, ahorita lo que sigue vamos con la historia clinica porfvaor".
 - **L2 (2026-12-24):** Read-only map of the design (bundle.js `Rl`, `Ybe`, `r3`, `BL`) and the PDF (13 pages; page 13 is the latest history page). The design has 10 sections (9 for «Hombre»); its README still says «seis». Spot check by the parent: section titles, «Guardar y salir», «Avance guardado», «Historia clínica guardada» and the confirmation text are in the bundle. Forecast: well over 400 authored lines (≈2000).
+- **L3 (2026-12-24, user):** "ya sube la PR y porfvaor marca a codex review para que ya tengamos todo arriba y vamos por feauture subiendo las cosas porfvaor". Remote was empty: `main` created at the first commit a862eb3; PR #1 feat/foundation → main, PR #2 feat/clients → feat/foundation (retarget to main after #1 merges); «@codex review» commented on both. This feature goes up as its own PR when done.
