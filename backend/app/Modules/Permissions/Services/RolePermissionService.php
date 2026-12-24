@@ -24,6 +24,14 @@ final class RolePermissionService
         return RoleModel::query()->with('permissions')->orderBy('id')->get();
     }
 
+    /**
+     * How many people have the role.
+     */
+    public function usersCount(RoleModel $role): int
+    {
+        return User::query()->whereHas('roles', fn ($query) => $query->whereKey($role->getKey()))->count();
+    }
+
     public function isEditable(RoleModel $role): bool
     {
         return $role->name !== Role::Administrator->value;

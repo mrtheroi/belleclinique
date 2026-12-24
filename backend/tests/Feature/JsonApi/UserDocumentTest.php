@@ -38,7 +38,7 @@ it('shows a user as a JSON:API document with its role included', function (): vo
             'included' => [[
                 'type' => 'roles',
                 'id' => (string) $assistantRole->id,
-                'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => []],
+                'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => [], 'users_count' => 1],
                 'links' => ['self' => url('/api/roles/'.$assistantRole->id)],
             ]],
             'links' => ['self' => url('/api/users/'.$claudia->id.'?include=roles')],
@@ -65,7 +65,7 @@ it('describes the current user with the permissions they can use', function (): 
             'included' => [[
                 'type' => 'roles',
                 'id' => (string) $assistantRole->id,
-                'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => ['clients.view']],
+                'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => ['clients.view'], 'users_count' => 1],
                 'links' => ['self' => url('/api/roles/'.$assistantRole->id)],
             ]],
             'links' => ['self' => url('/api/me?include=roles')],

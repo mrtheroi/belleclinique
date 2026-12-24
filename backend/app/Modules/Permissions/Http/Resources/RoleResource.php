@@ -34,6 +34,7 @@ final class RoleResource extends Resource
             'name' => $this->role->name,
             'editable' => $service->isEditable($this->role),
             'permissions' => $service->permissionsOf($this->role),
+            'users_count' => $service->usersCount($this->role),
         ];
     }
 
