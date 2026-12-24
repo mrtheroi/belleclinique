@@ -72,7 +72,7 @@ describe('frontend parses the real backend documents', () => {
     expect(errors).toMatchObject({
       name: 'Escribe nombre y apellido.',
       birth_date: 'Escribe una fecha de nacimiento válida.',
-      marital_status: 'Elige soltera o casada.',
+      marital_status: 'Elige soltero(a) o casado(a).',
       occupation: 'Escribe su profesión.',
       language: 'Escribe su lengua.',
       religion: 'Escribe su religión.',
@@ -99,7 +99,7 @@ describe('screens with real documents', () => {
     })
     renderApp('/clientes/4')
     expect(await screen.findByText('36 años (14/05/1990)')).toBeInTheDocument()
-    expect(screen.getByText('Soltera')).toBeInTheDocument()
+    expect(screen.getByText('Soltero(a)')).toBeInTheDocument()
     expect(screen.queryByText(/Alergia:/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Llenar historia clínica' })).toHaveAttribute(
       'href',
@@ -117,13 +117,13 @@ describe('screens with real documents', () => {
       return undefined
     })
     renderApp('/clientes')
-    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar clienta' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
     expect(await within(dialog).findByText('Escribe nombre y apellido.')).toBeInTheDocument()
     expect(within(dialog).getByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Teléfono')).toHaveAttribute('aria-invalid', 'true')
-    expect(within(dialog).queryByText('No pudimos guardar a la clienta. Inténtalo de nuevo.')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('No pudimos guardar al cliente. Inténtalo de nuevo.')).not.toBeInTheDocument()
   })
 
   it('menu hides Clientes from an Asistente without clients.view and shows it with it', async () => {

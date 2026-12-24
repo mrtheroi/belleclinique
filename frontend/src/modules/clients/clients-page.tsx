@@ -50,8 +50,8 @@ export function ClientsPage() {
     everyone === undefined
       ? undefined
       : everyone.total === 1
-        ? '1 clienta registrada'
-        : `${everyone.total} clientas registradas`
+        ? '1 cliente registrado'
+        : `${everyone.total} clientes registrados`
 
   return (
     <>
@@ -78,7 +78,7 @@ export function ClientsPage() {
             }}
           >
             <UserPlus />
-            Nueva clienta
+            Nuevo cliente
           </Button>
         )}
       </PageHeader>
@@ -92,7 +92,7 @@ export function ClientsPage() {
         ))}
       {page !== undefined && (
         <ListPager
-          label="Páginas de clientas"
+          label="Páginas de clientes"
           currentPage={page.currentPage}
           lastPage={page.lastPage}
           onPageChange={setPageNumber}
@@ -103,7 +103,7 @@ export function ClientsPage() {
         onOpenChange={setNewClientOpen}
         onSubmit={(client) => register.mutate(client)}
         errors={newClientErrors}
-        formError={newClientFailed ? 'No pudimos guardar a la clienta. Inténtalo de nuevo.' : undefined}
+        formError={newClientFailed ? 'No pudimos guardar al cliente. Inténtalo de nuevo.' : undefined}
         isSubmitting={register.isPending}
       />
     </>

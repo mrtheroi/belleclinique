@@ -69,7 +69,7 @@ final class CreateClientRequest extends DocumentRequest
         return [
             'name' => 'Escribe nombre y apellido.',
             'birth_date' => 'Escribe una fecha de nacimiento válida.',
-            'marital_status' => 'Elige soltera o casada.',
+            'marital_status' => 'Elige soltero(a) o casado(a).',
             'occupation' => 'Escribe su profesión.',
             'language' => 'Escribe su lengua.',
             'religion' => 'Escribe su religión.',

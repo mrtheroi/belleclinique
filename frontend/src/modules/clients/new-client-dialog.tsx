@@ -58,7 +58,7 @@ export function NewClientDialog({ open, onOpenChange, ...formProps }: NewClientD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Nueva clienta</DialogTitle>
+          <DialogTitle>Nuevo cliente</DialogTitle>
           <DialogDescription>Datos personales de la historia clínica.</DialogDescription>
         </DialogHeader>
         {open && <NewClientForm onCancel={() => onOpenChange(false)} {...formProps} />}
@@ -91,8 +91,8 @@ function NewClientForm({ onCancel, onSubmit, errors, formError, isSubmitting }: 
         <div role="radiogroup" aria-labelledby="client-marital-status" className="flex h-9 items-center gap-6">
           {(
             [
-              ['single', 'Soltera'],
-              ['married', 'Casada'],
+              ['single', 'Soltero(a)'],
+              ['married', 'Casado(a)'],
             ] as const
           ).map(([value, label]) => (
             <label key={value} className="flex items-center gap-2 text-sm">
@@ -116,7 +116,7 @@ function NewClientForm({ onCancel, onSubmit, errors, formError, isSubmitting }: 
           Cancelar
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          Guardar clienta
+          Guardar cliente
         </Button>
       </DialogFooter>
     </form>

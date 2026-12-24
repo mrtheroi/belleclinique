@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { type Client, clientQuery, formatDate, formatPhone, hasAllergies } from './clients-api'
 
-const MARITAL_STATUS_LABELS: Record<Client['marital_status'], string> = { single: 'Soltera', married: 'Casada' }
+const MARITAL_STATUS_LABELS: Record<Client['marital_status'], string> = { single: 'Soltero(a)', married: 'Casado(a)' }
 
 function personalData(client: Client): [string, string][] {
   return [

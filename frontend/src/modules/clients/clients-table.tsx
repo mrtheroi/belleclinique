@@ -14,7 +14,7 @@ export function ClientsTable({ clients }: ClientsTableProps) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Clienta</TableHead>
+            <TableHead className="pl-4">Cliente</TableHead>
             <TableHead>Teléfono</TableHead>
             <TableHead>Edad</TableHead>
           </TableRow>

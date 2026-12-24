@@ -52,7 +52,7 @@ describe('client file', () => {
       .map((term) => [term.textContent, term.nextElementSibling?.textContent])
     expect(rows).toEqual([
       ['Edad', '36 años (14/05/1990)'],
-      ['Estado civil', 'Casada'],
+      ['Estado civil', 'Casado(a)'],
       ['Profesión', 'Contadora'],
       ['Lengua', 'Español'],
       ['Religión', 'Católica'],

@@ -52,7 +52,7 @@ it('every field missing gets its own message', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))->postJson('/api/clients', document('clients', []))
         ->assertJsonApiValidationErrors([
             'name' => 'Escribe nombre y apellido.', 'birth_date' => 'Escribe una fecha de nacimiento válida.',
-            'marital_status' => 'Elige soltera o casada.', 'occupation' => 'Escribe su profesión.',
+            'marital_status' => 'Elige soltero(a) o casado(a).', 'occupation' => 'Escribe su profesión.',
             'language' => 'Escribe su lengua.', 'religion' => 'Escribe su religión.', 'address' => 'Escribe su domicilio.',
             'allergies' => 'Escribe sus alergias o «Ninguna».', 'phone' => 'El teléfono debe tener 10 dígitos.',
             'email' => 'Escribe un correo válido.',
@@ -76,8 +76,8 @@ it('invalid values each map to their message', function (string $field, mixed $v
     'impossible date' => ['birth_date', '1990-02-30', 'Escribe una fecha de nacimiento válida.'],
     'future date' => ['birth_date', '2026-12-24', 'Escribe una fecha de nacimiento válida.'],
     'dmy date' => ['birth_date', '14/05/1990', 'Escribe una fecha de nacimiento válida.'],
-    'divorced' => ['marital_status', 'divorced', 'Elige soltera o casada.'],
-    'spanish label' => ['marital_status', 'Casada', 'Elige soltera o casada.'],
+    'divorced' => ['marital_status', 'divorced', 'Elige soltero(a) o casado(a).'],
+    'spanish label' => ['marital_status', 'Casado(a)', 'Elige soltero(a) o casado(a).'],
     'nine digits' => ['phone', '551234567', 'El teléfono debe tener 10 dígitos.'],
     'eleven digits' => ['phone', '55123456789', 'El teléfono debe tener 10 dígitos.'],
     'letters' => ['phone', '55a2345678', 'El teléfono debe tener 10 dígitos.'],

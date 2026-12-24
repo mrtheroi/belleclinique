@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest'
+import { configure } from '@testing-library/react'
+
+// The whole suite runs in parallel; one second is too short for findBy* when the machine is busy.
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no matchMedia; the sidebar uses it to detect mobile screens.
 Object.defineProperty(window, 'matchMedia', {

@@ -43,13 +43,13 @@ describe('clients screen', () => {
     renderApp('/clientes')
 
     expect(await screen.findByRole('heading', { name: 'Clientes' })).toBeInTheDocument()
-    expect(await screen.findByText('2 clientas registradas')).toBeInTheDocument()
+    expect(await screen.findByText('2 clientes registrados')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Clienta', 'Teléfono', 'Edad'])
+    ).toEqual(['Cliente', 'Teléfono', 'Edad'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -82,7 +82,7 @@ describe('clients screen', () => {
     await user.type(search, 'lucia')
     await waitFor(() => expect(screen.queryByText('Ana López')).not.toBeInTheDocument())
     expect(screen.getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
-    expect(screen.getByText('2 clientas registradas')).toBeInTheDocument()
+    expect(screen.getByText('2 clientes registrados')).toBeInTheDocument()
 
     await user.clear(search)
     await user.type(search, 'zoe')
@@ -105,7 +105,7 @@ describe('clients screen', () => {
     )
     renderApp('/clientes')
 
-    expect(await screen.findByText('1 clienta registrada')).toBeInTheDocument()
+    expect(await screen.findByText('1 cliente registrado')).toBeInTheDocument()
   })
 
   it('registers a new client with every personal field of the clinical history', async () => {
@@ -123,12 +123,12 @@ describe('clients screen', () => {
     const user = userEvent.setup()
     renderApp('/clientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
     const form = within(dialog)
     await user.type(form.getByLabelText('Nombre completo'), 'Mariana Ruiz Soto')
     await user.type(form.getByLabelText('Fecha de nacimiento'), '1988-03-02')
-    await user.click(form.getByRole('radio', { name: 'Soltera' }))
+    await user.click(form.getByRole('radio', { name: 'Soltero(a)' }))
     await user.type(form.getByLabelText('Profesión'), 'Arquitecta')
     await user.type(form.getByLabelText('Lengua'), 'Español')
     await user.type(form.getByLabelText('Religión'), 'Ninguna')
@@ -136,7 +136,7 @@ describe('clients screen', () => {
     await user.type(form.getByLabelText('Alergias'), 'Ninguna')
     await user.type(form.getByLabelText('Teléfono'), '55 9876 5432')
     await user.type(form.getByLabelText('Correo'), 'mariana@example.com')
-    await user.click(form.getByRole('button', { name: 'Guardar clienta' }))
+    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
 
     expect(await screen.findByText('Mariana Ruiz Soto se agregó a clientes')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -179,9 +179,9 @@ describe('clients screen', () => {
     const user = userEvent.setup()
     renderApp('/clientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar clienta' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
 
     expect(await within(dialog).findByText('Escribe nombre y apellido.')).toBeInTheDocument()
     expect(within(dialog).getByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
@@ -196,8 +196,8 @@ describe('clients screen', () => {
     )
     renderApp('/clientes')
 
-    expect(await screen.findByText('2 clientas registradas')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Nueva clienta' })).not.toBeInTheDocument()
+    expect(await screen.findByText('2 clientes registrados')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nuevo cliente' })).not.toBeInTheDocument()
   })
 
   it('says so inside the form when the client cannot be saved', async () => {
@@ -207,11 +207,11 @@ describe('clients screen', () => {
     const user = userEvent.setup()
     renderApp('/clientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nueva clienta' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nueva clienta' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar clienta' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
 
-    expect(await within(dialog).findByText('No pudimos guardar a la clienta. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('No pudimos guardar al cliente. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 
   it('moves between pages when there are more clients than fit in one', async () => {
@@ -236,6 +236,6 @@ describe('clients screen', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(await screen.findByText('Zoe Vargas')).toBeInTheDocument()
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-    expect(screen.getByText('26 clientas registradas')).toBeInTheDocument()
+    expect(screen.getByText('26 clientes registrados')).toBeInTheDocument()
   })
 })

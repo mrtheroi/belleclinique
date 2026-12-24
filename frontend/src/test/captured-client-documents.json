@@ -46,7 +46,7 @@
       {
         "status": "422",
         "title": "Unprocessable Content",
-        "detail": "Elige soltera o casada.",
+        "detail": "Elige soltero(a) o casado(a).",
         "source": {
           "pointer": "/data/attributes/marital_status"
         }
