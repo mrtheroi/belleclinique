@@ -100,7 +100,7 @@ export function ClientsPage() {
           onPageChange={setPageNumber}
         />
       )}
-      <ClientDataDialog client={openClient} onClose={() => setOpenClient(null)} linksToFile />
+      <ClientDataDialog client={openClient} onClose={() => setOpenClient(null)} onSaved={setOpenClient} linksToFile />
       <NewClientDialog
         open={newClientOpen}
         onOpenChange={setNewClientOpen}

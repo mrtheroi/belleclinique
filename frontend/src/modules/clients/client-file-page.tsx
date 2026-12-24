@@ -1,4 +1,4 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ClipboardPlus, IdCard, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
@@ -23,6 +23,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
   const [dataOpen, setDataOpen] = useState(false)
+  const queryClient = useQueryClient()
 
   if (error !== null) {
     return <ScreenLoadError title="Clientes" error={error} />
@@ -105,7 +106,12 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <EmptyTab>Todavía no hay consentimientos firmados.</EmptyTab>
         </TabsContent>
       </Tabs>
-      <ClientDataDialog client={dataOpen ? client : null} onClose={() => setDataOpen(false)} linksToFile={false} />
+      <ClientDataDialog
+        client={dataOpen ? client : null}
+        onClose={() => setDataOpen(false)}
+        onSaved={(saved) => queryClient.setQueryData(clientQuery(saved.id).queryKey, saved)}
+        linksToFile={false}
+      />
     </>
   )
 }

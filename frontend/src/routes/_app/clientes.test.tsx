@@ -6,6 +6,7 @@ import {
   clientsDocument,
   meDocument,
   type ClientFixture,
+  sentDocument,
   validationErrorDocument,
 } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
@@ -339,5 +340,91 @@ describe('personal data dialog', () => {
     expect(within(dialog).queryByText(/Alergia/)).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Editar datos' })).not.toBeInTheDocument()
+  })
+
+  it('corrects the personal data and shows them corrected', async () => {
+    const lucia = clients[1] as ClientFixture
+    const corrected = { ...lucia, address: 'Calle Hidalgo 45, Col. Roma' }
+    const fetchMock = mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients/2' && init?.method === 'PATCH'
+        ? { status: 200, body: clientDocument(corrected) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })
+    expect(within(dialog).getByText('Los cambios también se ven en su expediente y en sus citas.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre completo')).toHaveValue('Lucía Fernández Ortiz')
+    expect(within(dialog).getByLabelText('Teléfono')).toHaveValue('55 1234 5678')
+    const address = within(dialog).getByLabelText('Domicilio')
+    await user.clear(address)
+    await user.type(address, 'Calle Hidalgo 45, Col. Roma')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByText('Datos actualizados')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(String(patch?.[0])).toBe('/api/clients/2')
+    expect(sentDocument(patch?.[1])).toEqual({
+      data: {
+        type: 'clients',
+        id: '2',
+        attributes: {
+          name: 'Lucía Fernández Ortiz',
+          birth_date: '1990-05-14',
+          marital_status: 'married',
+          occupation: 'Contadora',
+          language: 'Español',
+          religion: 'Católica',
+          address: 'Calle Hidalgo 45, Col. Roma',
+          allergies: 'Penicilina',
+          phone: '5512345678',
+          email: 'lucia@example.com',
+        },
+      },
+    })
+    const readBack = await screen.findByRole('dialog', { name: 'Datos personales' })
+    expect(within(readBack).getByText('Calle Hidalgo 45, Col. Roma')).toBeInTheDocument()
+  })
+
+  it('shows the message of each field the server rejects, and cancels back to the data', async () => {
+    mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients/2' && init?.method === 'PATCH'
+        ? { status: 422, body: validationErrorDocument({ phone: 'El teléfono debe tener 10 dígitos.' }) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await within(dialog).findByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
+    expect(screen.queryByText('Datos actualizados')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('dialog', { name: 'Datos personales' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar datos' })).toBeInTheDocument()
+  })
+
+  it('keeps the form and says so when the changes could not be saved', async () => {
+    mockClientsApi((url, init) =>
+      pathOf(url) === '/api/clients/2' && init?.method === 'PATCH' ? { status: 500, body: {} } : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar los cambios. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Nombre completo')).toHaveValue('Lucía Fernández Ortiz')
   })
 })

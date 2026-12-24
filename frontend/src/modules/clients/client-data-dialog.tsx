@@ -1,6 +1,8 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ClipboardList, TriangleAlert } from 'lucide-react'
+import { ClipboardList, PencilLine, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { useNotify } from '@/components/notice/notice-context'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,9 +14,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { initials } from '@/lib/initials'
+import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
-import { type Client, formatPhone, formatShortDate, hasAllergies, MARITAL_STATUS_LABELS } from './clients-api'
+import {
+  type Client,
+  formatPhone,
+  formatShortDate,
+  hasAllergies,
+  MARITAL_STATUS_LABELS,
+  type NewClient,
+  updateClient,
+} from './clients-api'
+import { ClientForm, type NewClientErrors } from './new-client-dialog'
 
 function personalData(client: Client): [string, string][] {
   return [
@@ -36,16 +48,67 @@ type ClientDataDialogProps = {
   onClose: () => void
   /** Whether to offer «Abrir expediente»: not when the file is already open behind the dialog. */
   linksToFile: boolean
+  /** Receives the client as the server saved it, so the dialog shows the corrected data. */
+  onSaved: (client: Client) => void
 }
 
-export function ClientDataDialog({ client, onClose, linksToFile }: ClientDataDialogProps) {
+function editableData({ id: _id, age: _age, registered_on: _registeredOn, ...data }: Client): NewClient {
+  return data
+}
+
+export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: ClientDataDialogProps) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
+  const queryClient = useQueryClient()
+  const notify = useNotify()
+  const [editing, setEditing] = useState(false)
   const seesRecords = can(me, 'records.view')
 
+  const save = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: NewClient }) => updateClient(id, data),
+    onSuccess: (saved) => {
+      void queryClient.invalidateQueries({ queryKey: ['clients'] })
+      void queryClient.invalidateQueries({ queryKey: ['client', saved.id], exact: true })
+      onSaved(saved)
+      setEditing(false)
+      notify('Datos actualizados')
+    },
+  })
+  const errors: NewClientErrors = validationErrors(save.error)
+  const failed = save.error !== null && Object.keys(errors).length === 0
+
+  function close() {
+    setEditing(false)
+    save.reset()
+    onClose()
+  }
+
   return (
-    <Dialog open={client !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl">
-        {client !== null && (
+    <Dialog open={client !== null} onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl"
+        onInteractOutside={(event) => editing && event.preventDefault()}
+      >
+        {client !== null && editing && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Editar datos personales</DialogTitle>
+              <DialogDescription>Los cambios también se ven en su expediente y en sus citas.</DialogDescription>
+            </DialogHeader>
+            <ClientForm
+              initial={editableData(client)}
+              submitLabel="Guardar cambios"
+              onCancel={() => {
+                save.reset()
+                setEditing(false)
+              }}
+              onSubmit={(data) => save.mutate({ id: client.id, data })}
+              errors={errors}
+              formError={failed ? 'No pudimos guardar los cambios. Inténtalo de nuevo.' : undefined}
+              isSubmitting={save.isPending}
+            />
+          </>
+        )}
+        {client !== null && !editing && (
           <>
             <DialogHeader>
               <DialogTitle>Datos personales</DialogTitle>
@@ -76,16 +139,22 @@ export function ClientDataDialog({ client, onClose, linksToFile }: ClientDataDia
                 </div>
               ))}
             </dl>
-            {seesRecords && linksToFile && (
-              <DialogFooter>
+            <DialogFooter>
+              {seesRecords && linksToFile && (
                 <Button asChild variant="outline">
-                  <Link to="/clientes/$clientId" params={{ clientId: client.id }} onClick={onClose}>
+                  <Link to="/clientes/$clientId" params={{ clientId: client.id }} onClick={close}>
                     <ClipboardList />
                     Abrir expediente
                   </Link>
                 </Button>
-              </DialogFooter>
-            )}
+              )}
+              {can(me, 'clients.update') && (
+                <Button type="button" onClick={() => setEditing(true)}>
+                  <PencilLine />
+                  Editar datos
+                </Button>
+              )}
+            </DialogFooter>
           </>
         )}
       </DialogContent>

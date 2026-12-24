@@ -61,16 +61,30 @@ export function NewClientDialog({ open, onOpenChange, ...formProps }: NewClientD
           <DialogTitle>Nuevo cliente</DialogTitle>
           <DialogDescription>Datos personales de la historia clínica.</DialogDescription>
         </DialogHeader>
-        {open && <NewClientForm onCancel={() => onOpenChange(false)} {...formProps} />}
+        {open && <ClientForm submitLabel="Guardar cliente" onCancel={() => onOpenChange(false)} {...formProps} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-type NewClientFormProps = Omit<NewClientDialogProps, 'open' | 'onOpenChange'> & { onCancel: () => void }
+type ClientFormProps = Omit<NewClientDialogProps, 'open' | 'onOpenChange'> & {
+  onCancel: () => void
+  submitLabel: string
+  /** The data the fields start with: empty for a new client, the current ones when correcting. */
+  initial?: NewClient
+}
 
-function NewClientForm({ onCancel, onSubmit, errors, formError, isSubmitting }: NewClientFormProps) {
-  const [values, setValues] = useState<NewClient>(EMPTY)
+/** The «Datos personales» of the clinical history as fields, to register a client or correct one. */
+export function ClientForm({
+  onCancel,
+  onSubmit,
+  errors,
+  formError,
+  isSubmitting,
+  submitLabel,
+  initial = EMPTY,
+}: ClientFormProps) {
+  const [values, setValues] = useState<NewClient>(initial)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -116,7 +130,7 @@ function NewClientForm({ onCancel, onSubmit, errors, formError, isSubmitting }: 
           Cancelar
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          Guardar cliente
+          {submitLabel}
         </Button>
       </DialogFooter>
     </form>

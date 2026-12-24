@@ -74,6 +74,12 @@ export async function registerClient(client: NewClient): Promise<Client> {
   return toClient(z.object({ data: clientResourceSchema }).parse(body).data)
 }
 
+/** Corrects the personal data of a client: the same fields as registering one. */
+export async function updateClient(id: string, client: NewClient): Promise<Client> {
+  const body = await apiRequest(`/api/clients/${id}`, { method: 'PATCH', body: requestDocument('clients', client, id) })
+  return toClient(z.object({ data: clientResourceSchema }).parse(body).data)
+}
+
 export function clientQuery(id: string) {
   return queryOptions({
     queryKey: ['client', id],
