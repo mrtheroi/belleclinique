@@ -129,3 +129,13 @@ it('treats the Vite dev server as a stateful SPA origin', function (): void {
 
     $this->assertAuthenticatedAs($user);
 });
+
+it('signs in whatever the capitals typed in the email', function (string $stored, string $typed): void {
+    $user = User::factory()->create(['email' => $stored]);
+
+    $this->postJson('/api/login', document('sessions', ['email' => $typed, 'password' => 'password']))->assertOk();
+    $this->assertAuthenticatedAs($user);
+})->with([
+    'invited, stored in lowercase' => ['claudia@belleclinique.test', 'Claudia@BelleClinique.test'],
+    'seeded with capitals' => ['Adriana@BelleClinique.test', 'adriana@belleclinique.test'],
+]);
