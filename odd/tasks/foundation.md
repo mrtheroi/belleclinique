@@ -63,7 +63,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T7 | S4, S5 | inline | pending | — |
 | T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | ed8a466 |
 | T9 | S7 | inline | done (vitest 15/15, tsc 0, oxlint 0 errors) | 18eef5d |
-| T10 | S1 | inline · Risk item 5 (dev dependency) | done (pest 100/100) | see L33 |
+| T10 | S1 | inline · Risk item 5 (dev dependency) | done (pest 100/100) | 4df52b0 |
+| T11 | S5 | inline · Risk item 5 (dependency) | done (pest 100/100, ResendTransport resolves) | see L34 |
 
 - T1: backend skeleton — Laravel in `backend/`, PostgreSQL, Sanctum SPA config, Pest, Larastan, module folder convention.
 - T2: frontend skeleton — Vite React TS strict, Tailwind, shadcn/ui, TanStack Router + Query, Zod, Vitest, ESLint (no `any`).
@@ -119,3 +120,4 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L31 (2026-12-23, user):** "agrega reenviar invitación porfavor y agrega el laravel boost porfvaor" — new S5 bullet (resend) and T5e; T10 installs Laravel Boost (dev dependency).
 - **L32 (2026-12-23):** T5e TDD (RED reason → GREEN): resend → 404 → POST `/api/users/{user}/invitation` (admin group; `UserService::resendInvitation` reuses the same `sendInvitation` step as `invite`: `createToken` replaces the previous token, so the old link stops working); already has a password → 204 → 422 «Esta persona ya creó su contraseña.», nothing sent; expired-link message → updated in tests first (6 RED) → «Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.». Pin: assistant → 403, nothing sent.
 - **L33 (2026-12-23):** T10 — `composer require laravel/boost --dev` (2.11) and `php artisan boost:install --guidelines --skills --mcp --no-interaction`: regenerated `backend/CLAUDE.md` with Boost guidelines, `backend/boost.json`, `backend/.mcp.json` (MCP server `php artisan boost:mcp`), skills in `backend/.claude/skills` (infer-conventions, deploying-to-cloud, laravel-best-practices, testing-best-practices, tailwindcss-development). Checked: no absolute paths or secrets in the generated files. Pest 100/100 after install.
+- **L34 (2026-12-23, user):** "sí, instala resend porfavor para que posterior podamos ver los correos" — `composer require resend/resend-php` (1.23.0); Laravel's built-in `resend` transport resolves (`ResendTransport`, checked with a fake key in-process). The user sets `MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` (`onboarding@resend.dev` until a domain is verified; without a verified domain Resend only delivers to the account owner's email) and `FRONTEND_URL` in `backend/.env`. Real delivery not tested (needs the user's API key).
