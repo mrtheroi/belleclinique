@@ -1,3 +1,5 @@
+import type { HistoryAnswers } from './clinical-history-api'
+
 /**
  * The clinical history as the design lays it out (PantallaHistoria): its sections in order, with the
  * question labels in Spanish and the keys the API stores the answers under.
@@ -133,4 +135,89 @@ export function isUnanswered({ details }: Question, answered: Answered | undefin
   if (answered?.answer === undefined) return true
   const filled = Object.values(answered.details ?? {}).some((value) => value.trim() !== '')
   return answered.answer === 'yes' && details.length > 0 && !filled
+}
+
+export const GYNECO_ANSWERED = [
+  ['yes', 'Sí'],
+  ['not_applicable', 'No aplica'],
+  ['declined', 'Prefiere no contestar'],
+] as const
+
+export const YES_NO = [
+  ['yes', 'Sí'],
+  ['no', 'No'],
+] as const
+
+type GynecoField = { key: string; label: string; type?: 'number' | 'date'; placeholder?: string; yesNo?: true }
+
+/** The gynecological data, in the three groups the design shows them. */
+export const GYNECO_GROUPS: readonly (readonly GynecoField[])[] = [
+  [
+    { key: 'menarche', label: 'Menarca (edad)', type: 'number' },
+    { key: 'last_period', label: 'Última menstruación', type: 'date' },
+    { key: 'rhythm', label: 'Ritmo', placeholder: '28 x 4' },
+    { key: 'regular_cycles', label: 'Ciclos regulares', yesNo: true },
+    { key: 'polymenorrhea', label: 'Polimenorrea', yesNo: true },
+    { key: 'hypermenorrhea', label: 'Hipermenorrea', yesNo: true },
+    { key: 'dysmenorrhea', label: 'Dismenorrea', yesNo: true },
+    { key: 'ivsa', label: 'IVSA (edad)', type: 'number' },
+    { key: 'partners', label: 'Parejas sexuales', type: 'number' },
+  ],
+  [
+    { key: 'pregnancies', label: 'Gestas (G)', type: 'number' },
+    { key: 'births', label: 'Partos (P)', type: 'number' },
+    { key: 'abortions', label: 'Abortos (A)', type: 'number' },
+    { key: 'cesareans', label: 'Cesáreas (C)', type: 'number' },
+  ],
+  [
+    { key: 'last_cytology', label: 'Última citología', type: 'date' },
+    { key: 'cytology_result', label: 'Resultado' },
+    { key: 'contraception', label: 'Método de planificación actual' },
+  ],
+]
+
+type AssessmentField = { key: string; label: string; step?: number; placeholder?: string }
+
+/** «Valoración médica»: the signs and measures, then the doctor's notes. */
+export const SIGNS: readonly AssessmentField[] = [
+  { key: 'weight', label: 'Peso (kg)', step: 0.1 },
+  { key: 'height', label: 'Talla (m)', step: 0.01 },
+  { key: 'blood_pressure', label: 'TA', placeholder: '120/80' },
+  { key: 'heart_rate', label: 'FC', step: 1 },
+  { key: 'temperature', label: 'Temp. (°C)', step: 0.1 },
+]
+
+export const NOTES = [
+  { key: 'exam', label: 'Exploración física', rows: 3 },
+  { key: 'diagnosis', label: 'Diagnóstico', rows: 2 },
+  { key: 'plan', label: 'Plan de tratamiento', rows: 3 },
+] as const
+
+
+function monthYear(month: string): string {
+  return new Date(`${month}-15T12:00:00`).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })
+}
+
+/** The details of a «Sí» as the summary reads them: «3 por día, 5 años», «1 vez, may 2024». */
+export function detailText(question: Question, answered: Answered | undefined): string {
+  return question.details
+    .map(({ key, type }) => {
+      const value = answered?.details?.[key]?.trim() ?? ''
+      if (value === '') return ''
+      if (type === 'month') return monthYear(value)
+      if (key === 'per_day') return `${value} por día`
+      if (key === 'years') return `${value} años`
+      if (key === 'times') return `${value} ${value === '1' ? 'vez' : 'veces'}`
+      return value
+    })
+    .filter((text) => text !== '')
+    .join(', ')
+}
+
+/** What the specialist must hear before attending: the flagged questions answered «Sí». */
+export function warnings(answers: HistoryAnswers): string[] {
+  return QUESTIONS.filter((asked) => asked.flagged && answers.questions?.[asked.id]?.answer === 'yes').map((asked) => {
+    const detail = detailText(asked, answers.questions?.[asked.id])
+    return asked.short + (detail === '' ? '' : ` (${detail})`)
+  })
 }

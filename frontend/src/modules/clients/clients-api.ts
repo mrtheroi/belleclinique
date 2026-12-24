@@ -163,3 +163,9 @@ export async function writeClientNote(clientId: string, body: string): Promise<C
   })
   return toClientNote(z.object({ data: clientNoteResourceSchema }).parse(response).data)
 }
+
+/** Today on this computer's calendar, as YYYY-MM-DD. */
+export function today(): string {
+  const now = new Date()
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}

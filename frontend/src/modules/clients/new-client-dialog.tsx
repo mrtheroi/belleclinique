@@ -23,6 +23,7 @@ import {
   phoneDigits,
   SEX_LABELS,
   SEXES,
+  today,
 } from './clients-api'
 
 export type NewClientErrors = Partial<Record<keyof NewClient, string>>
@@ -76,12 +77,6 @@ type ClientFormProps = Omit<NewClientDialogProps, 'open' | 'onOpenChange'> & {
   submitLabel: string
   /** The data the fields start with: empty for a new client, the current ones when correcting. */
   initial?: NewClient
-}
-
-/** Today on this computer's calendar, as YYYY-MM-DD. */
-function today(): string {
-  const now = new Date()
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 }
 
 function yearsSince(date: string, on: string): number {

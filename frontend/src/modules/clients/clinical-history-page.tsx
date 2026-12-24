@@ -4,11 +4,14 @@ import { ArrowLeft, ArrowRight, Check, CircleAlert, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { PageHeader } from '@/components/page-header'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import {
   type ClinicalHistory,
@@ -20,18 +23,27 @@ import {
 import {
   ASSESSMENT_STEP,
   DISEASES,
+  GYNECO_ANSWERED,
+  GYNECO_GROUPS,
   GYNECO_STEP,
   NOBODY,
+  NOTES,
   QUESTIONS,
   REASON_STEP,
   RELATIVES,
+  REVIEW_STEP,
   SECTIONS,
+  SIGNS,
   type Question,
   isUnanswered,
+  warnings,
+  YES_NO,
   toggleRelative,
 } from './clinical-history-form'
+import { HistorySummary } from './clinical-history-summary'
 import { ClientDataDialog } from './client-data-dialog'
-import { type Client, SEX_LABELS, clientQuery, formatPhone } from './clients-api'
+import { SignaturePad } from './signature-pad'
+import { type Client, SEX_LABELS, clientQuery, formatPhone, today } from './clients-api'
 import { Choices } from './new-client-dialog'
 
 /** «Historia clínica»: the paper form, one section at a time, as the design lays it out. */
@@ -50,6 +62,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
   const [answers, setAnswers] = useState<HistoryAnswers>(history?.answers ?? {})
   const [highlighted, setHighlighted] = useState<string[]>([])
   const [dataOpen, setDataOpen] = useState(false)
+  const [signature, setSignature] = useState<string | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
   const notify = useNotify()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -62,11 +76,24 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
     },
     onError: () => notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error'),
   })
+  const complete = useMutation({
+    mutationFn: (signed: string) =>
+      saveClinicalHistory(clientId, { answers, complete: true, signature: signed, confirmed: true }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(clinicalHistoryQuery(clientId).queryKey, saved)
+      notify('Historia clínica guardada')
+      void navigate({ to: '/clientes/$clientId', params: { clientId } })
+    },
+    onError: () => notify('No pudimos guardar la historia. Inténtalo de nuevo.', 'error'),
+  })
 
   const subtitle = [client.name, client.sex === null ? null : SEX_LABELS[client.sex], formatPhone(client.phone)]
     .filter((part) => part !== null)
     .join(', ')
   const section = SECTIONS[step] ?? SECTIONS[0]
+  /** The sections this client goes through: a man skips «Ginecoobstétricos». */
+  const steps = SECTIONS.map((_, index) => index).filter((index) => index !== GYNECO_STEP || client.sex !== 'male')
+  const position = steps.indexOf(step)
   const hereditary = answers.hereditary ?? {}
 
   /** What a section still needs, by the key of each unanswered item. */
@@ -80,16 +107,19 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
       (asked) => asked.id,
     )
   }
+  const incomplete = steps.filter((index) => missingIn(index).length > 0)
   const assessed = (answers.assessment?.diagnosis ?? '').trim() !== '' && (answers.assessment?.plan ?? '').trim() !== ''
 
   const goTo = (index: number, missing: string[] = []) => {
     setHighlighted(missing)
+    // The pad starts blank each time the review opens: the client signs what is on screen.
+    if (index !== REVIEW_STEP) setSignature(null)
     setStep(index)
   }
   const next = () => {
     const missing = missingIn(step)
     if (missing.length > 0) setHighlighted(missing)
-    else goTo(step + 1)
+    else goTo(steps[position + 1] ?? step)
   }
   const answer = (id: string, change: { answer?: 'yes' | 'no'; details?: Record<string, string> }) => {
     setAnswers((current) => ({
@@ -111,6 +141,12 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
       ))}
     </div>
   )
+  const setGyneco = (key: string, value: string) => {
+    setAnswers((current) => ({ ...current, gyneco: { ...current.gyneco, [key]: value } }))
+    if (key === 'answered') setHighlighted((current) => current.filter((missing) => missing !== 'gyneco'))
+  }
+  const setAssessment = (key: string, value: string) =>
+    setAnswers((current) => ({ ...current, assessment: { ...current.assessment, [key]: value } }))
   const markRelative = (disease: Disease, relative: string) => {
     setAnswers((current) => ({
       ...current,
@@ -145,7 +181,8 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
         <nav aria-label="Secciones de la historia clínica">
           <ol className="flex gap-1 overflow-x-auto lg:flex-col">
-            {SECTIONS.map(({ title }, index) => {
+            {steps.map((index, place) => {
+              const { title } = SECTIONS[index] ?? SECTIONS[0]
               const done =
                 index === ASSESSMENT_STEP ? assessed : index < ASSESSMENT_STEP && missingIn(index).length === 0
               return (
@@ -165,7 +202,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                         done && 'border-primary bg-primary text-primary-foreground',
                       )}
                     >
-                      {done ? <Check className="size-3.5" aria-label="Completa" /> : index + 1}
+                      {done ? <Check className="size-3.5" aria-label="Completa" /> : place + 1}
                     </span>
                     {title}
                   </button>
@@ -256,20 +293,170 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                 />
               </div>
             )}
+            {step === GYNECO_STEP && (
+              <>
+                <div className="sm:w-72">
+                  <SelectField
+                    id="h-gyneco-answered"
+                    label="¿Se contesta esta sección?"
+                    options={GYNECO_ANSWERED}
+                    value={answers.gyneco?.answered ?? ''}
+                    error={highlighted.includes('gyneco') ? 'Completa este dato.' : undefined}
+                    onChange={(value) => setGyneco('answered', value)}
+                  />
+                </div>
+                {answers.gyneco?.answered === 'yes' &&
+                  GYNECO_GROUPS.map((group, index) => (
+                    <div
+                      key={index}
+                      className={cn(
+                        'grid items-start gap-5 border-t pt-5',
+                        ['sm:grid-cols-2 lg:grid-cols-3', 'grid-cols-2 sm:grid-cols-4', 'sm:grid-cols-3'][index],
+                      )}
+                    >
+                      {group.map((field) =>
+                        field.yesNo ? (
+                          <SelectField
+                            key={field.key}
+                            id={`h-gyneco-${field.key}`}
+                            label={field.label}
+                            options={YES_NO}
+                            value={answers.gyneco?.[field.key] ?? ''}
+                            onChange={(value) => setGyneco(field.key, value)}
+                          />
+                        ) : (
+                          <div key={field.key} className="grid gap-2">
+                            <Label htmlFor={`h-gyneco-${field.key}`}>{field.label}</Label>
+                            <Input
+                              id={`h-gyneco-${field.key}`}
+                              type={field.type ?? 'text'}
+                              min={field.type === 'number' ? 0 : undefined}
+                              max={field.type === 'date' ? today() : undefined}
+                              placeholder={field.placeholder}
+                              value={answers.gyneco?.[field.key] ?? ''}
+                              onChange={(event) => setGyneco(field.key, event.target.value)}
+                            />
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  ))}
+              </>
+            )}
+            {step === REASON_STEP && (
+              <div className="grid gap-2">
+                <Label htmlFor="h-reason" className={cn(highlighted.includes('reason') && 'text-destructive')}>
+                  ¿Qué le gustaría atender o mejorar?
+                </Label>
+                <Textarea
+                  id="h-reason"
+                  rows={6}
+                  aria-invalid={highlighted.includes('reason')}
+                  value={answers.reason ?? ''}
+                  onChange={(event) => {
+                    setAnswers((current) => ({ ...current, reason: event.target.value }))
+                    setHighlighted([])
+                  }}
+                />
+                {highlighted.includes('reason') && <p className="text-sm text-destructive">Completa este dato.</p>}
+              </div>
+            )}
+            {step === ASSESSMENT_STEP && (
+              <>
+                <div className="grid grid-cols-2 gap-5 sm:grid-cols-5">
+                  {SIGNS.map((sign) => (
+                    <div key={sign.key} className="grid gap-2">
+                      <Label htmlFor={`h-${sign.key}`}>{sign.label}</Label>
+                      <Input
+                        id={`h-${sign.key}`}
+                        type={sign.step === undefined ? 'text' : 'number'}
+                        min={sign.step === undefined ? undefined : 0}
+                        step={sign.step}
+                        placeholder={sign.placeholder}
+                        value={answers.assessment?.[sign.key] ?? ''}
+                        onChange={(event) => setAssessment(sign.key, event.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {NOTES.map((note) => (
+                  <div key={note.key} className="grid gap-2">
+                    <Label htmlFor={`h-${note.key}`}>{note.label}</Label>
+                    <Textarea
+                      id={`h-${note.key}`}
+                      rows={note.rows}
+                      value={answers.assessment?.[note.key] ?? ''}
+                      onChange={(event) => setAssessment(note.key, event.target.value)}
+                    />
+                  </div>
+                ))}
+              </>
+            )}
+            {step === REVIEW_STEP && (
+              <>
+                {warnings(answers).length > 0 && (
+                  <Alert className="border-warning bg-warning-soft text-warning">
+                    <CircleAlert />
+                    <AlertTitle>Avisa a la especialista antes de atender</AlertTitle>
+                    <AlertDescription className="text-warning">{warnings(answers).join(', ')}.</AlertDescription>
+                  </Alert>
+                )}
+                {incomplete.length > 0 && (
+                  <Alert variant="destructive" className="border-destructive bg-destructive-soft">
+                    <CircleAlert />
+                    <AlertTitle>Faltan datos</AlertTitle>
+                    <AlertDescription className="text-destructive">
+                      <div className="flex flex-wrap gap-x-4">
+                        {incomplete.map((index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            className="underline underline-offset-4"
+                            onClick={() => goTo(index, missingIn(index))}
+                          >
+                            {SECTIONS[index]?.title}
+                          </button>
+                        ))}
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                )}
+                <HistorySummary answers={answers} sex={client.sex} />
+                <SignaturePad onChange={setSignature} />
+                <label className="flex items-start gap-3 text-sm">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={confirmed}
+                    onCheckedChange={(checked) => setConfirmed(checked === true)}
+                  />
+                  El cliente leyó el resumen y confirma que la información es correcta.
+                </label>
+              </>
+            )}
           </CardContent>
           <CardFooter className="justify-between border-t">
             {step > 0 ? (
-              <Button variant="outline" onClick={() => goTo(step - 1)}>
+              <Button variant="outline" onClick={() => goTo(steps[position - 1] ?? 0)}>
                 <ArrowLeft />
                 Anterior
               </Button>
             ) : (
               <span />
             )}
-            <Button onClick={next}>
-              Siguiente
-              <ArrowRight />
-            </Button>
+            {step < REVIEW_STEP ? (
+              <Button onClick={next}>
+                Siguiente
+                <ArrowRight />
+              </Button>
+            ) : (
+              <Button
+                disabled={incomplete.length > 0 || signature === null || !confirmed || complete.isPending}
+                onClick={() => signature !== null && complete.mutate(signature)}
+              >
+                <Check />
+                Guardar historia clínica
+              </Button>
+            )}
           </CardFooter>
         </Card>
       </div>
@@ -324,6 +511,18 @@ function YesNoQuestion({ question, answered, invalid, onChange }: YesNoQuestionP
         >
           {question.details.map((detail) => {
             const id = `d-${question.id}-${detail.key}`
+            const set = (value: string) => onChange({ details: { ...details, [detail.key]: value } })
+            if (detail.options !== undefined)
+              return (
+                <SelectField
+                  key={detail.key}
+                  id={id}
+                  label={detail.label}
+                  options={detail.options.map((option) => [option, option] as const)}
+                  value={details[detail.key] ?? ''}
+                  onChange={set}
+                />
+              )
             return (
               <div key={detail.key} className="grid gap-2">
                 <Label htmlFor={id}>{detail.label}</Label>
@@ -331,14 +530,47 @@ function YesNoQuestion({ question, answered, invalid, onChange }: YesNoQuestionP
                   id={id}
                   type={detail.type ?? 'text'}
                   min={detail.type === 'number' ? 0 : undefined}
+                  max={detail.type === 'month' ? today().slice(0, 7) : undefined}
                   value={details[detail.key] ?? ''}
-                  onChange={(event) => onChange({ details: { ...details, [detail.key]: event.target.value } })}
+                  onChange={(event) => set(event.target.value)}
                 />
               </div>
             )
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+type SelectFieldProps = {
+  id: string
+  label: string
+  options: readonly (readonly [string, string])[]
+  value: string
+  error?: string | undefined
+  onChange: (value: string) => void
+}
+
+function SelectField({ id, label, options, value, error, onChange }: SelectFieldProps) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id} className={cn(error !== undefined && 'text-destructive')}>
+        {label}
+      </Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className="w-full" aria-invalid={error !== undefined}>
+          <SelectValue placeholder="Elige una opción" />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([option, optionLabel]) => (
+            <SelectItem key={option} value={option}>
+              {optionLabel}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
     </div>
   )
 }
