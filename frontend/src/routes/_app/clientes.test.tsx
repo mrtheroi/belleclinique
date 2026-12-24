@@ -644,4 +644,33 @@ describe('personal data dialog', () => {
     expect(await within(dialog).findByText('No pudimos guardar los cambios. Inténtalo de nuevo.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Nombre completo')).toHaveValue('Lucía Fernández Ortiz')
   })
+
+  it('keeps the edit open until its save answers, so it cannot land on another client', async () => {
+    const lucia = clients[1] as ClientFixture
+    let release: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = mockClientsApi().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'PATCH') {
+        await pending
+        return new Response(JSON.stringify(clientDocument(lucia)), { status: 200 })
+      }
+      return respond(input, init)
+    })
+    const user = userEvent.setup()
+    renderApp('/clientes')
+    await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
+    await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Editar datos personales' })).toBeInTheDocument()
+
+    release()
+    expect(await screen.findByText('Datos actualizados')).toBeInTheDocument()
+  })
 })

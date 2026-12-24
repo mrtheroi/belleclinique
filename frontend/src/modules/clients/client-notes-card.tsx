@@ -13,8 +13,9 @@ export function ClientNotesCard({ clientId, canWrite }: { clientId: string; canW
   const [draft, setDraft] = useState('')
   const write = useMutation({
     mutationFn: (body: string) => writeClientNote(clientId, body),
-    onSuccess: () => {
-      setDraft('')
+    onSuccess: (_note, sent) => {
+      // Only clear what was saved: anything typed meanwhile stays to be saved next.
+      setDraft((current) => (current.trim() === sent ? '' : current))
       notify('Nota guardada')
       void queryClient.invalidateQueries({ queryKey: clientNotesQuery(clientId).queryKey })
     },

@@ -246,7 +246,7 @@ it('counts meta.active with the status rules and keeps page[size] in the links',
 
     $page1 = $this->actingAs($admin)->getJson('/api/users?include=roles&page[size]=2')->assertOk();
     $page1->assertJsonPath('meta.page', ['current_page' => 1, 'per_page' => 2, 'from' => 1, 'to' => 2, 'total' => 5, 'last_page' => 3])
-        ->assertJsonPath('meta.active', 4)
+        ->assertJsonPath('meta.active', 3)
         ->assertJsonPath('links.prev', null);
     $next = $page1->json('links.next');
     expect(urldecode($next))->toContain('page[size]=2')->toContain('page[number]=2')

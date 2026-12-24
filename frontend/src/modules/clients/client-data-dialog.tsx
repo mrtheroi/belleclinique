@@ -105,7 +105,8 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
   }
 
   return (
-    <Dialog open={client !== null} onOpenChange={(open) => !open && close()}>
+    // While a save is on its way the dialog stays: its answer belongs to this client and this edit.
+    <Dialog open={client !== null} onOpenChange={(open) => !open && !save.isPending && close()}>
       <DialogContent
         className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl"
         onInteractOutside={(event) => editing && event.preventDefault()}
