@@ -1,6 +1,6 @@
 # Belle Clinique
 
-Sistema modular para la clínica Belle Clinique, de una sola sucursal: usuarios, invitaciones, y roles y permisos. Después vendrán clientes, expedientes, agenda, ventas, inventario y reportes.
+Sistema modular para la clínica Belle Clinique, de una sola sucursal: usuarios, roles y permisos, clientes y notas de evolución. Después vendrán la historia clínica, agenda, ventas, inventario y reportes.
 
 ## Estructura del repositorio
 
@@ -25,4 +25,4 @@ belleclinique/
 
 ## Versiones
 
-Backend y frontend siguen [Semantic Versioning](https://semver.org/lang/es/) y llevan la misma versión. Cada uno tiene su `CHANGELOG.md`. Versión actual: **0.1.0**.
+Backend y frontend siguen [Semantic Versioning](https://semver.org/lang/es/) y llevan la misma versión. Cada uno tiene su `CHANGELOG.md`. Versión actual: **0.2.0**.

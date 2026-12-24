@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.1.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.2.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -36,7 +36,7 @@ npm run lint         # oxlint
 ## Autenticación
 
 1. El login pide `/sanctum/csrf-cookie` y luego `POST /api/login`; la sesión vive en una cookie.
-2. `GET /api/me` trae la persona con su rol y permisos; el menú lateral depende de ellos.
+2. `GET /api/me` trae la persona con su rol y permisos; el menú y las acciones dependen de ellos (`can(me, 'clients.create')`).
 3. Los permisos se vuelven a pedir al regresar a la ventana. Si la sesión terminó, se vuelve al login.
 4. Al cerrar sesión o al vencer la sesión se borra la caché, para que la siguiente cuenta no vea nada de la anterior.
 
@@ -44,14 +44,16 @@ npm run lint         # oxlint
 
 El backend revisa el permiso de cada petición; la tabla dice dónde aparece el acceso en la interfaz.
 
-| Ruta | Página | Quién la ve en el menú |
+| Ruta | Página | Quién la ve en el menú o en el expediente |
 |------|--------|---------|
 | `/login` | Inicio de sesión | — |
 | `/invitacion` | Crear la contraseña desde el correo | — |
 | `/` | Inicio | sesión |
 | `/usuarios` | Usuarios e invitaciones | Administración |
 | `/roles` | Roles y permisos | Administración |
-| `/agenda`, `/clientes`, `/ventas`, `/inventario`, `/expedientes`, `/reportes` | Próximamente | el permiso `.view` del módulo |
+| `/clientes` | Lista y alta de clientes | `clients.view` |
+| `/clientes/$clientId` | Expediente: notas de evolución | `clients.view` (notas con `records.view`) |
+| `/agenda`, `/ventas`, `/inventario`, `/expedientes`, `/reportes` | Próximamente | el permiso `.view` del módulo |
 
 ## Arquitectura
 
@@ -61,16 +63,28 @@ Las rutas solo conectan la URL con la página; cada módulo tiene su API, sus p�
 src/
 ├── lib/
 │   ├── api-client.ts                    # fetch con cookie, CSRF y errores de la API
+│   ├── initials.ts                      # Iniciales de un nombre para el avatar
 │   ├── json-api.ts                      # Lee y escribe documentos JSON:API
+│   ├── use-debounced-value.ts           # Espera a que se deje de escribir (búsquedas)
 │   ├── utils.ts                         # Utilidades de clases (cn)
 │   └── validation-errors.ts             # Errores 422 por campo
 ├── modules/
 │   ├── auth/
 │   │   ├── auth-api.ts                  # Login, logout y usuario actual
+│   │   ├── can.ts                       # ¿Tiene esta persona este permiso?
 │   │   ├── invitation-form.tsx          # Formulario de la nueva contraseña
 │   │   ├── invitation-page.tsx          # Página de la invitación
 │   │   ├── login-form.tsx               # Formulario de acceso
 │   │   └── login-page.tsx               # Página de acceso y sus mensajes
+│   ├── clients/
+│   │   ├── client-data-dialog.tsx       # Diálogo de datos personales y su edición
+│   │   ├── client-file-page.tsx         # Expediente del cliente
+│   │   ├── client-notes-card.tsx        # Notas de evolución
+│   │   ├── clients-api.ts               # API de clientes y notas
+│   │   ├── clients-page.tsx             # Lista, búsqueda y alta
+│   │   ├── clients-table.tsx            # Tabla de clientes
+│   │   ├── clinical-history-page.tsx    # Espacio de la historia clínica (llega en su propia versión)
+│   │   ├── new-client-dialog.tsx        # Formulario de cliente (alta y edición)
 │   ├── roles/
 │   │   ├── permissions-table.tsx        # Tabla de permisos por módulo
 │   │   ├── roles-api.ts                 # API de roles y permisos
