@@ -22,6 +22,8 @@ it('logs in a user with valid credentials and returns the user', function (): vo
             'id' => $user->id,
             'name' => $user->name,
             'email' => 'admin@bellaclinique.test',
+            'role' => null,
+            'permissions' => [],
         ]]);
     $this->assertAuthenticatedAs($user);
 });

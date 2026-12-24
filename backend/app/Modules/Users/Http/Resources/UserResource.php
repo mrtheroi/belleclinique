@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Users\Http\Resources;
 
 use App\Models\User;
+use App\Modules\Permissions\Services\RolePermissionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class UserResource extends JsonResource
 {
+    public function __construct(private readonly User $user)
+    {
+        parent::__construct($user);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -22,6 +28,8 @@ final class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'role' => $this->user->getRoleNames()->first(),
+            'permissions' => app(RolePermissionService::class)->permissionsOfUser($this->user),
         ];
     }
 }

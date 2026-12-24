@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\Auth\Http\Controllers\AuthController;
+use App\Modules\Permissions\Http\Controllers\PermissionController;
+use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Users\Enums\Role;
 use App\Modules\Users\Http\Controllers\InvitationController;
 use App\Modules\Users\Http\Controllers\UserController;
@@ -20,5 +22,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
         Route::post('/users', [UserController::class, 'store']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
         Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation']);
+
+        Route::get('/permissions', [PermissionController::class, 'index']);
+        Route::get('/roles', [RoleController::class, 'index']);
+        Route::put('/roles/{role}/permissions/{permission}', [RoleController::class, 'grant']);
+        Route::delete('/roles/{role}/permissions/{permission}', [RoleController::class, 'revoke']);
     });
 });

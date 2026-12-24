@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Users\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +49,15 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function userWithRole(Role $role, array $attributes = []): User
+{
+    $user = User::factory()->create($attributes);
+    $user->assignRole($role->value);
+
+    return $user;
 }

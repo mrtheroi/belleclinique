@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Http\Controllers;
 
+use App\Models\User;
 use App\Modules\Auth\Http\Requests\LoginRequest;
 use App\Modules\Auth\Services\AuthService;
 use App\Modules\Users\Http\Resources\UserResource;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -22,9 +24,9 @@ final class AuthController
         return new UserResource($user);
     }
 
-    public function me(Request $request): UserResource
+    public function me(#[CurrentUser] User $user): UserResource
     {
-        return new UserResource($request->user());
+        return new UserResource($user);
     }
 
     public function logout(Request $request): Response

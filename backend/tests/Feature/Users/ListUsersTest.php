@@ -2,17 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Carbon;
-
-function userWithRole(Role $role, array $attributes = []): User
-{
-    $user = User::factory()->create($attributes);
-    $user->assignRole($role->value);
-
-    return $user;
-}
 
 it('lists every user with role, status and last access for the administrator', function (): void {
     $admin = userWithRole(Role::Administrator, [
