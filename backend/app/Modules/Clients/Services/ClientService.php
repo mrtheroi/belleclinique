@@ -11,7 +11,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final class ClientService
 {
     /**
-     * @param  array<string, string>  $personalData
+     * @param  array<string, mixed>  $personalData
      */
     public function register(array $personalData): Client
     {
@@ -19,7 +19,7 @@ final class ClientService
     }
 
     /**
-     * @param  array<string, string>  $personalData
+     * @param  array<string, mixed>  $personalData
      */
     public function correct(Client $client, array $personalData): Client
     {

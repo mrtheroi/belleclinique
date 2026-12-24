@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Modules\Clients\Enums\MaritalStatus;
+use App\Modules\Clients\Enums\Sex;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,18 +19,20 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $name
  * @property string $search_name
- * @property Carbon $birth_date
- * @property MaritalStatus $marital_status
- * @property string $occupation
- * @property string $language
- * @property string $religion
- * @property string $address
- * @property string $allergies
+ * @property Sex|null $sex
+ * @property Carbon|null $birth_date
+ * @property MaritalStatus|null $marital_status
+ * @property string|null $occupation
+ * @property string|null $language
+ * @property string|null $religion
+ * @property string|null $address
+ * @property bool|null $has_allergies null until someone asks
+ * @property string|null $allergies what the client is allergic to, when has_allergies
  * @property string $phone
- * @property string $email
+ * @property string|null $email
  * @property Carbon $created_at
  */
-#[Fillable(['name', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'allergies', 'phone', 'email'])]
+#[Fillable(['name', 'sex', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'has_allergies', 'allergies', 'phone', 'email'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
@@ -56,14 +59,16 @@ class Client extends Model
     protected function casts(): array
     {
         return [
+            'sex' => Sex::class,
             'birth_date' => 'date',
             'marital_status' => MaritalStatus::class,
+            'has_allergies' => 'boolean',
         ];
     }
 
-    public function age(): int
+    public function age(): ?int
     {
-        return (int) $this->birth_date->diffInYears(self::clinicToday());
+        return $this->birth_date === null ? null : (int) $this->birth_date->diffInYears(self::clinicToday());
     }
 
     /**

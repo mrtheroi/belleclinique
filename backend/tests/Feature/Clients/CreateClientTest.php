@@ -43,7 +43,33 @@ it('lets an assistant register clients only when their role can create them', fu
     $this->actingAs($assistant->fresh())->postJson('/api/clients', document('clients', clientAttributes()))->assertCreated();
 });
 
-it('asks for every personal field with a message the assistant understands', function (array $overrides, string $field, string $message): void {
+it('needs only the name, the sex and the phone; the rest can be filled in at the visit', function (): void {
+    $response = $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', ['name' => 'Mariana Ruiz Soto', 'sex' => 'female', 'phone' => '5511112222']))
+        ->assertCreated();
+
+    expect($response->json('data.attributes'))->toMatchArray([
+        'name' => 'Mariana Ruiz Soto', 'sex' => 'female', 'phone' => '5511112222',
+        'birth_date' => null, 'marital_status' => null, 'occupation' => null, 'language' => null,
+        'religion' => null, 'address' => null, 'has_allergies' => null, 'allergies' => null, 'email' => null, 'age' => null,
+    ]);
+});
+
+it('treats blank optional fields as not filled in', function (): void {
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', clientAttributes([
+            'birth_date' => '', 'marital_status' => '', 'occupation' => '  ', 'email' => '', 'has_allergies' => null, 'allergies' => '',
+        ])))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.birth_date', null)
+        ->assertJsonPath('data.attributes.marital_status', null)
+        ->assertJsonPath('data.attributes.occupation', null)
+        ->assertJsonPath('data.attributes.email', null)
+        ->assertJsonPath('data.attributes.has_allergies', null)
+        ->assertJsonPath('data.attributes.allergies', null);
+});
+
+it('says what is wrong with each field, as the design says it', function (array $overrides, string $field, string $message): void {
     Carbon::setTestNow('2026-12-23 10:00:00');
 
     $this->actingAs(userWithRole(Role::Administrator))
@@ -54,22 +80,55 @@ it('asks for every personal field with a message the assistant understands', fun
 })->with([
     'no name' => [['name' => ''], 'name', 'Escribe nombre y apellido.'],
     'one word name' => [['name' => 'Lucía'], 'name', 'Escribe nombre y apellido.'],
-    'no birth date' => [['birth_date' => ''], 'birth_date', 'Escribe una fecha de nacimiento válida.'],
-    'invalid birth date' => [['birth_date' => '1990-02-31'], 'birth_date', 'Escribe una fecha de nacimiento válida.'],
-    'future birth date' => [['birth_date' => '2027-01-01'], 'birth_date', 'Escribe una fecha de nacimiento válida.'],
-    'no marital status' => [['marital_status' => ''], 'marital_status', 'Elige soltero(a) o casado(a).'],
-    'unknown marital status' => [['marital_status' => 'widowed'], 'marital_status', 'Elige soltero(a) o casado(a).'],
-    'no occupation' => [['occupation' => ''], 'occupation', 'Escribe su profesión.'],
-    'no language' => [['language' => ''], 'language', 'Escribe su lengua.'],
-    'no religion' => [['religion' => ''], 'religion', 'Escribe su religión.'],
-    'no address' => [['address' => ''], 'address', 'Escribe su domicilio.'],
-    'no allergies' => [['allergies' => ''], 'allergies', 'Escribe sus alergias o «Ninguna».'],
+    'no sex' => [['sex' => ''], 'sex', 'Elige mujer u hombre.'],
+    'unknown sex' => [['sex' => 'other'], 'sex', 'Elige mujer u hombre.'],
     'no phone' => [['phone' => ''], 'phone', 'El teléfono debe tener 10 dígitos.'],
     'short phone' => [['phone' => '551234567'], 'phone', 'El teléfono debe tener 10 dígitos.'],
-    'phone with letters' => [['phone' => '55123456ab'], 'phone', 'El teléfono debe tener 10 dígitos.'],
-    'no email' => [['email' => ''], 'email', 'Escribe un correo válido.'],
-    'invalid email' => [['email' => 'lucia@'], 'email', 'Escribe un correo válido.'],
+    'invalid email' => [['email' => 'lucia@'], 'email', 'Revisa el correo, parece incompleto.'],
+    'future birth date' => [['birth_date' => '2027-01-01'], 'birth_date', 'La fecha no puede ser futura.'],
+    'invalid birth date' => [['birth_date' => '1990-02-31'], 'birth_date', 'Escribe una fecha válida.'],
+    'unknown marital status' => [['marital_status' => 'widowed'], 'marital_status', 'Elige soltero, casado u otro.'],
+    'allergic to nothing written' => [['has_allergies' => true, 'allergies' => ' '], 'allergies', 'Escribe a qué tiene alergia.'],
 ]);
+
+it('takes «otro» as marital status', function (): void {
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', clientAttributes(['marital_status' => 'other'])))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.marital_status', 'other');
+});
+
+it('refuses a second client with the same name, ignoring accents, capitals and spaces', function (): void {
+    Client::factory()->create(['name' => 'Lucía Fernández Ortiz']);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', clientAttributes(['name' => '  lucia  FERNANDEZ ortiz '])))
+        ->assertJsonApiValidationErrors(['name' => 'Ya hay un cliente con ese nombre.']);
+
+    expect(Client::query()->count())->toBe(1);
+});
+
+it('forgets the allergy text when the answer is no', function (): void {
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients', document('clients', clientAttributes(['has_allergies' => false, 'allergies' => 'Penicilina'])))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.has_allergies', false)
+        ->assertJsonPath('data.attributes.allergies', null);
+});
+
+it('keeps the allergies away from people who cannot see the clinical records', function (): void {
+    $assistant = userWithRole(Role::Assistant);
+    app(RolePermissionService::class)
+        ->grant(Spatie\Permission\Models\Role::findByName(Role::Assistant->value, 'web'), 'clients.create');
+
+    $response = $this->actingAs($assistant->fresh())
+        ->postJson('/api/clients', document('clients', clientAttributes(['has_allergies' => true, 'allergies' => 'Penicilina'])))
+        ->assertCreated();
+
+    expect($response->json('data.attributes'))->not->toHaveKey('has_allergies')->not->toHaveKey('allergies');
+    expect(Client::query()->sole()->only('has_allergies', 'allergies'))->toBe(['has_allergies' => null, 'allergies' => null]);
+    $this->actingAs($assistant->fresh())->getJson('/api/clients')->assertJsonMissingPath('data.0.attributes.allergies');
+});
 
 it('tidies what was typed: trims spaces, keeps only the digits of the phone and lowercases the email', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))
@@ -77,7 +136,7 @@ it('tidies what was typed: trims spaces, keeps only the digits of the phone and 
             'name' => '  Lucía   Fernández Ortiz ',
             'phone' => '55 1234-5678',
             'email' => ' Lucia@Example.com ',
-            'allergies' => ' Ninguna ',
+            'allergies' => ' Penicilina ',
         ])))
         ->assertCreated();
 
@@ -85,7 +144,7 @@ it('tidies what was typed: trims spaces, keeps only the digits of the phone and 
         'name' => 'Lucía Fernández Ortiz',
         'phone' => '5512345678',
         'email' => 'lucia@example.com',
-        'allergies' => 'Ninguna',
+        'allergies' => 'Penicilina',
     ]);
 });
 
@@ -96,7 +155,7 @@ it('dates the registration, the birth date check and the age by the clinic clock
 
     $this->actingAs($admin)
         ->postJson('/api/clients', document('clients', clientAttributes(['birth_date' => '2026-12-24'])))
-        ->assertJsonApiValidationErrors(['birth_date' => 'Escribe una fecha de nacimiento válida.']);
+        ->assertJsonApiValidationErrors(['birth_date' => 'La fecha no puede ser futura.']);
 
     $this->actingAs($admin)
         ->postJson('/api/clients', document('clients', clientAttributes(['birth_date' => '1990-12-24'])))

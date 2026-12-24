@@ -10,9 +10,9 @@ use Illuminate\Support\Carbon;
 function verifiedClientAttributes(array $o = []): array
 {
     return [
-        'name' => 'Lucía Fernández Ortiz', 'birth_date' => '1990-05-14', 'marital_status' => 'married',
+        'name' => 'Lucía Fernández Ortiz', 'sex' => 'female', 'birth_date' => '1990-05-14', 'marital_status' => 'married',
         'occupation' => 'Contadora', 'language' => 'Español', 'religion' => 'Católica',
-        'address' => 'Av. Juárez 120', 'allergies' => 'Penicilina', 'phone' => '5512345678',
+        'address' => 'Av. Juárez 120', 'has_allergies' => true, 'allergies' => 'Penicilina', 'phone' => '5512345678',
         'email' => 'lucia@example.com', ...$o,
     ];
 }
@@ -48,20 +48,17 @@ it('forbidden create does not validate first (403 even with invalid body)', func
     $this->actingAs(userWithRole(Role::Assistant))->postJson('/api/clients', document('clients', []))->assertForbidden();
 });
 
-it('every field missing gets its own message', function (): void {
+it('every required field missing gets its own message', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))->postJson('/api/clients', document('clients', []))
         ->assertJsonApiValidationErrors([
-            'name' => 'Escribe nombre y apellido.', 'birth_date' => 'Escribe una fecha de nacimiento válida.',
-            'marital_status' => 'Elige soltero(a) o casado(a).', 'occupation' => 'Escribe su profesión.',
-            'language' => 'Escribe su lengua.', 'religion' => 'Escribe su religión.', 'address' => 'Escribe su domicilio.',
-            'allergies' => 'Escribe sus alergias o «Ninguna».', 'phone' => 'El teléfono debe tener 10 dígitos.',
-            'email' => 'Escribe un correo válido.',
+            'name' => 'Escribe nombre y apellido.',
+            'sex' => 'Elige mujer u hombre.',
+            'phone' => 'El teléfono debe tener 10 dígitos.',
         ]);
 });
-
 it('whitespace-only fields are rejected as missing', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))->postJson('/api/clients', document('clients', verifiedClientAttributes(['occupation' => '   ', 'allergies' => ' '])))
-        ->assertJsonApiValidationErrors(['occupation' => 'Escribe su profesión.', 'allergies' => 'Escribe sus alergias o «Ninguna».']);
+        ->assertJsonApiValidationErrors(['allergies' => 'Escribe a qué tiene alergia.']);
 });
 
 it('invalid values each map to their message', function (string $field, mixed $value, string $msg): void {
@@ -73,16 +70,16 @@ it('invalid values each map to their message', function (string $field, mixed $v
     'one word name' => ['name', 'Lucía', 'Escribe nombre y apellido.'],
     'one word padded' => ['name', '  Lucía   ', 'Escribe nombre y apellido.'],
     'name array' => ['name', ['a', 'b'], 'Escribe nombre y apellido.'],
-    'impossible date' => ['birth_date', '1990-02-30', 'Escribe una fecha de nacimiento válida.'],
-    'future date' => ['birth_date', '2026-12-24', 'Escribe una fecha de nacimiento válida.'],
-    'dmy date' => ['birth_date', '14/05/1990', 'Escribe una fecha de nacimiento válida.'],
-    'divorced' => ['marital_status', 'divorced', 'Elige soltero(a) o casado(a).'],
-    'spanish label' => ['marital_status', 'Casado(a)', 'Elige soltero(a) o casado(a).'],
+    'impossible date' => ['birth_date', '1990-02-30', 'Escribe una fecha válida.'],
+    'future date' => ['birth_date', '2026-12-24', 'La fecha no puede ser futura.'],
+    'dmy date' => ['birth_date', '14/05/1990', 'Escribe una fecha válida.'],
+    'divorced' => ['marital_status', 'divorced', 'Elige soltero, casado u otro.'],
+    'spanish label' => ['marital_status', 'Casado(a)', 'Elige soltero, casado u otro.'],
     'nine digits' => ['phone', '551234567', 'El teléfono debe tener 10 dígitos.'],
     'eleven digits' => ['phone', '55123456789', 'El teléfono debe tener 10 dígitos.'],
     'letters' => ['phone', '55a2345678', 'El teléfono debe tener 10 dígitos.'],
     'phone int' => ['phone', 5512345678, 'El teléfono debe tener 10 dígitos.'],
-    'bad email' => ['email', 'lucia@', 'Escribe un correo válido.'],
+    'bad email' => ['email', 'lucia@', 'Revisa el correo, parece incompleto.'],
 ]);
 
 it('today as birth date is accepted (age 0)', function (): void {
@@ -169,7 +166,7 @@ it('show document: media type, string id, self links, exact attribute keys', fun
     $r = $this->actingAs(userWithRole(Role::Administrator))->getJson('/api/clients/'.$c->id)
         ->assertOk()->assertHeader('Content-Type', 'application/vnd.api+json')
         ->assertJsonPath('data.id', (string) $c->id)->assertJsonPath('links.self', url('/api/clients/'.$c->id));
-    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'allergies', 'phone', 'email', 'age', 'registered_on']);
+    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'sex', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'has_allergies', 'allergies', 'phone', 'email', 'age', 'registered_on']);
     expect($r->json('data.attributes'))->not->toHaveKey('search_name');
 });
 

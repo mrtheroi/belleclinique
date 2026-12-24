@@ -208,3 +208,26 @@ it('has no PUT route for a client', function (): void {
 
     $this->putJson('/api/clients/'.$client->id, document('clients', clientAttributes(), $client->id))->assertStatus(405);
 });
+
+it('keeps the stored allergy when someone who cannot see clinical records corrects the data', function (): void {
+    $client = Client::factory()->create(['has_allergies' => true, 'allergies' => 'Penicilina']);
+    grantAssistant('clients.view');
+    grantAssistant('clients.update');
+
+    $response = $this->actingAs(userWithRole(Role::Assistant))
+        ->patchJson('/api/clients/'.$client->id, document('clients', clientAttributes(['has_allergies' => false, 'allergies' => null]), $client->id))
+        ->assertOk();
+
+    expect($response->json('data.attributes'))->not->toHaveKey('has_allergies')->not->toHaveKey('allergies');
+    expect($client->fresh()?->only('has_allergies', 'allergies'))->toBe(['has_allergies' => true, 'allergies' => 'Penicilina']);
+});
+
+it('shows the allergies to people who can see the clinical records', function (): void {
+    $client = Client::factory()->create(['has_allergies' => true, 'allergies' => 'Penicilina']);
+    grantAssistant('clients.view');
+    grantAssistant('records.view');
+
+    $this->actingAs(userWithRole(Role::Assistant))->getJson('/api/clients/'.$client->id)
+        ->assertJsonPath('data.attributes.has_allergies', true)
+        ->assertJsonPath('data.attributes.allergies', 'Penicilina');
+});

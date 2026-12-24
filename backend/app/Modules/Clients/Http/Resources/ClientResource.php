@@ -29,13 +29,18 @@ final class ClientResource extends Resource
     {
         return [
             'name' => $this->client->name,
-            'birth_date' => $this->client->birth_date->toDateString(),
-            'marital_status' => $this->client->marital_status->value,
+            'sex' => $this->client->sex?->value,
+            'birth_date' => $this->client->birth_date?->toDateString(),
+            'marital_status' => $this->client->marital_status?->value,
             'occupation' => $this->client->occupation,
             'language' => $this->client->language,
             'religion' => $this->client->religion,
             'address' => $this->client->address,
-            'allergies' => $this->client->allergies,
+            // Allergies are clinical: only people who can see the clinical records get them.
+            ...($request->user()?->can('records.view') === true ? [
+                'has_allergies' => $this->client->has_allergies,
+                'allergies' => $this->client->allergies,
+            ] : []),
             'phone' => $this->client->phone,
             'email' => $this->client->email,
             'age' => $this->client->age(),

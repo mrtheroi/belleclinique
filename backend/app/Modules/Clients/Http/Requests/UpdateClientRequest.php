@@ -13,8 +13,13 @@ final class UpdateClientRequest extends CreateClientRequest
 {
     protected function resourceId(): string
     {
+        return (string) $this->correctedClient()?->id;
+    }
+
+    protected function correctedClient(): ?Client
+    {
         $client = $this->route('client');
 
-        return $client instanceof Client ? (string) $client->id : '';
+        return $client instanceof Client ? $client : null;
     }
 }
