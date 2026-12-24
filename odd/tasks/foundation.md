@@ -60,7 +60,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T5d | S5 | inline · Risk item 2 (access control) → independent verifier for T5a–T5d | done, verified PASS S2/S5, S3 PARTIAL (Gate::before → T6) | see L29, L30 |
 | T5e | S5 | inline · Risk item 2 (token reissue) | done (pest 100/100, larastan 0) | see L32 |
 | T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | pending | — |
-| T7 | S4, S5 | inline | pending | — |
+| T7a | S5 | inline | in progress | — |
+| T7b | S4 | inline (after T6) | pending | — |
 | T8 | S7 | inline | done (vitest 12/12, tsc 0, oxlint 0 errors) | ed8a466 |
 | T9 | S7 | inline | done (vitest 15/15, tsc 0, oxlint 0 errors) | 18eef5d |
 | T10 | S1 | inline · Risk item 5 (dev dependency) | done (pest 100/100) | 4df52b0 |
@@ -77,7 +78,8 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - T5e: POST `/api/users/{user}/invitation` resend for invited users.
 - T10: install Laravel Boost (`laravel/boost` dev dependency, `boost:install`).
 - T6: roles & permissions API — admin `Gate::before`, permission catalog, grant/revoke per role (ver removes the rest), 403 enforcement.
-- T7: users & permissions UI.
+- T7a: users screen (PantallaUsuarios: list, invite dialog, role select, access switch, resend) and `/invitacion` page to create the password.
+- T7b: roles & permissions screen (PantallaRoles), after T6.
 - T8: app shell — sidebar layout, module routes with placeholders, logout from the user menu.
 - T9: apply design update — floating sidebar, edge toggle, Jost brand name, mobile top bar.
 
@@ -122,3 +124,4 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 - **L33 (2026-12-23):** T10 — `composer require laravel/boost --dev` (2.11) and `php artisan boost:install --guidelines --skills --mcp --no-interaction`: regenerated `backend/CLAUDE.md` with Boost guidelines, `backend/boost.json`, `backend/.mcp.json` (MCP server `php artisan boost:mcp`), skills in `backend/.claude/skills` (infer-conventions, deploying-to-cloud, laravel-best-practices, testing-best-practices, tailwindcss-development). Checked: no absolute paths or secrets in the generated files. Pest 100/100 after install.
 - **L34 (2026-12-23, user):** "sí, instala resend porfavor para que posterior podamos ver los correos" — `composer require resend/resend-php` (1.23.0); Laravel's built-in `resend` transport resolves (`ResendTransport`, checked with a fake key in-process). The user sets `MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` (`onboarding@resend.dev` until a domain is verified; without a verified domain Resend only delivers to the account owner's email) and `FRONTEND_URL` in `backend/.env`. Real delivery not tested (needs the user's API key).
 - **L35 (2026-12-23, user):** "ya estan aplicados los dos comandos" — checked read-only on the cloud PostgreSQL: all 7 migrations ran (batch 2: permission tables, default roles, invitation fields incl. `password` nullable `->change()`), roles Administración/Asistente exist, admin@admin.com has Administración and is active. Closes verifier finding 7 for the migration part; `lower(email)` on PostgreSQL still unexercised.
+- **L36 (2026-12-23, user):** "sí, sigue con la T7 porfavor" — T7 split: T7a users screen + invitation page now; T7b roles screen after T6. Design pieces for T7a: page header (title `page-title` + subtitle "N activos de M" + actions), table in a card, Badge variants success/lavender/muted, Select for role, Switch "Acceso de {nombre}", Dialog "Invitar usuario", notice as a top-centered dark pill with a circle-check icon (`role="status"`). Assumptions (not in the design): "Reenviar invitación" button in the row of a pending invitation, notice "Invitación reenviada a {nombre}"; `/invitacion` page in the access-screen style: «Crea tu contraseña», fields «Contraseña» and «Confirma tu contraseña», button «Crear mi contraseña», then the login screen shows «Tu contraseña está lista. Ya puedes entrar.»; an assistant opening /usuarios sees «No tienes acceso a esta pantalla.» until T6 hides the module.

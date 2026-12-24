@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { NoticeProvider } from '@/components/notice/notice-provider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { currentUserQuery, logout } from '@/modules/auth/auth-api'
 import { AppSidebar } from '@/modules/shell/app-sidebar'
@@ -34,6 +35,7 @@ function AppLayout() {
 
   return (
     <TooltipProvider>
+      <NoticeProvider>
       <SidebarProvider className="h-svh overflow-hidden">
         <AppSidebar user={user} onSignOut={() => signOut.mutate()} />
         <SidebarInset className="min-w-0 overflow-y-auto">
@@ -43,6 +45,7 @@ function AppLayout() {
           </div>
         </SidebarInset>
       </SidebarProvider>
+      </NoticeProvider>
     </TooltipProvider>
   )
 }
