@@ -112,8 +112,11 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
 
   const goTo = (index: number, missing: string[] = []) => {
     setHighlighted(missing)
-    // The pad starts blank each time the review opens: the client signs what is on screen.
-    if (index !== REVIEW_STEP) setSignature(null)
+    // The pad starts blank each time the review opens: the client signs and confirms what is on screen.
+    if (index !== REVIEW_STEP) {
+      setSignature(null)
+      setConfirmed(false)
+    }
     setStep(index)
   }
   const next = () => {
@@ -190,7 +193,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                   <button
                     type="button"
                     aria-current={index === step ? 'step' : undefined}
-                    onClick={() => setStep(index)}
+                    onClick={() => goTo(index)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-secondary',
                       index === step && 'bg-secondary font-medium text-secondary-foreground',

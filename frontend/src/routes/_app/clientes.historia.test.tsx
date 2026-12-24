@@ -527,4 +527,30 @@ describe('clinical history capture', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeDisabled()
   })
+
+  it('S7: asks for the signature and the confirmation again after jumping away from the review through the section nav', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FIRMA')
+    api(pausedWith(answered))
+    const user = userEvent.setup()
+    renderApp('/clientes/7/historia')
+    await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
+    const pad = screen.getByLabelText('Área de firma')
+    pad.setPointerCapture = vi.fn()
+    fireEvent.pointerDown(pad, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerMove(pad, { clientX: 40, clientY: 30, pointerId: 1 })
+    fireEvent.pointerUp(pad, { pointerId: 1 })
+    await user.click(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ }))
+    expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: /Motivo de consulta/ }))
+    await user.click(screen.getByRole('button', { name: /Revisión y firma/ }))
+    expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ })).not.toBeChecked()
+  })
 })
