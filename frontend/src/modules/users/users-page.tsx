@@ -16,8 +16,8 @@ import { type UserChanges, type UserListItem, inviteUser, resendInvitation, upda
 /** How the count of users with access changes when a user is replaced by its updated version. */
 function activeDelta(users: UserListItem[], updated: UserListItem): number {
   const before = users.find((user) => user.id === updated.id)
-  const hadAccess = before !== undefined && before.status !== 'inactive'
-  const hasAccess = updated.status !== 'inactive'
+  const hadAccess = before !== undefined && before.is_active
+  const hasAccess = updated.is_active
   return Number(hasAccess) - Number(hadAccess)
 }
 

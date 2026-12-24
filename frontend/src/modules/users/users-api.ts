@@ -14,6 +14,8 @@ const userResourceSchema = resourceSchema('users', {
   name: z.string(),
   email: z.string(),
   status: z.enum(['active', 'inactive', 'invited']),
+  /** Access on its own: a pending invitation can be suspended too. */
+  is_active: z.boolean(),
   last_login_at: z.string().nullable(),
 })
 

@@ -56,10 +56,7 @@ export function UsersTable({
                   {isOwn ? (
                     user.role
                   ) : (
-                    <Select
-                      value={user.role}
-                      onValueChange={(value) => onRoleChange(user, roleSchema.parse(value))}
-                    >
+                    <Select value={user.role} onValueChange={(value) => onRoleChange(user, roleSchema.parse(value))}>
                       <SelectTrigger aria-label={`Rol de ${user.name}`} className="w-40">
                         <SelectValue />
                       </SelectTrigger>
@@ -96,7 +93,7 @@ export function UsersTable({
                   ) : (
                     <Switch
                       aria-label={`Acceso de ${user.name}`}
-                      checked={user.status !== 'inactive'}
+                      checked={user.is_active}
                       onCheckedChange={(checked) => onAccessChange(user, checked)}
                     />
                   )}

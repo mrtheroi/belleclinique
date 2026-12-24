@@ -8,6 +8,7 @@
                     "name": "Martin Parker",
                     "email": "admin@x.test",
                     "status": "active",
+                    "is_active": true,
                     "last_login_at": null
                 },
                 "relationships": {
@@ -31,6 +32,7 @@
                     "name": "Prof. Joshua Hackett MD",
                     "email": "xstokes@example.org",
                     "status": "invited",
+                    "is_active": true,
                     "last_login_at": null
                 },
                 "relationships": {
@@ -123,6 +125,7 @@
                 "name": "Prof. Joshua Hackett MD",
                 "email": "xstokes@example.org",
                 "status": "invited",
+                "is_active": true,
                 "last_login_at": null
             },
             "relationships": {
@@ -187,6 +190,7 @@
                 "name": "Bea",
                 "email": "bea@x.test",
                 "status": "invited",
+                "is_active": true,
                 "last_login_at": null
             },
             "relationships": {

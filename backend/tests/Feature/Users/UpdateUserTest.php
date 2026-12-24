@@ -69,3 +69,13 @@ it('forbids changes to a user without the Administración role', function (): vo
 
     expect($this->admin->fresh()?->is_active)->toBeTrue();
 });
+
+it('tells the list that a suspended invitee has no access, apart from the pending invitation', function (): void {
+    $invitee = userWithRole(Role::Assistant, ['password' => null]);
+    $this->actingAs(userWithRole(Role::Administrator));
+
+    $this->patchJson("/api/users/{$invitee->id}", document('users', ['is_active' => false], $invitee->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.status', 'invited')
+        ->assertJsonPath('data.attributes.is_active', false);
+});

@@ -123,7 +123,7 @@ it('P9 invite validation messages and invalid role shapes', function (array $pay
 it('P10 invite response leaks no password or token', function (): void {
     Notification::fake();
     $r = $this->actingAs($this->admin)->postJson('/api/users', document('users', ['name' => 'N', 'email' => 'n@b.test', 'role' => 'Asistente']))->assertCreated();
-    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'email', 'status', 'last_login_at']);
+    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'email', 'status', 'is_active', 'last_login_at']);
     $list = $this->actingAs($this->admin)->getJson('/api/users')->assertOk()->getContent();
     expect($list)->not->toContain('password')->not->toContain('token');
 });
