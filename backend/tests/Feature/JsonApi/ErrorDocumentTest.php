@@ -81,3 +81,10 @@ it('never shows the internal message of an unexpected error', function (): void 
             ['status' => '500', 'title' => 'Internal Server Error', 'detail' => 'Server Error'],
         ]]);
 });
+
+it('does not reveal internal class names when a record does not exist', function (): void {
+    $response = $this->actingAs(userWithRole(App\Modules\Users\Enums\Role::Administrator))->getJson('/api/users/99999');
+
+    $response->assertNotFound()
+        ->assertExactJson(['errors' => [['status' => '404', 'title' => 'Not Found', 'detail' => 'Not Found']]]);
+});

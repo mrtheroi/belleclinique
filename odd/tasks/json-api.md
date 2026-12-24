@@ -17,7 +17,7 @@ Objective: every API response, request body and error follows the JSON:API spec.
   - Messages stay the same Spanish texts as today.
 - **S6 — Request documents.** Assumption from "migra todo": POST/PATCH bodies are `{ data: { type, attributes } }` (PATCH also `id`), sent with `Content-Type: application/vnd.api+json`.
   - Login uses type `sessions`; accepting an invitation uses type `invitations`.
-- **S7 — Frontend.** The frontend sends and parses JSON:API documents (Zod), reads errors by `source.pointer`, asks for `?include=role`, and shows a pager below the users table when there is more than one page. Every current screen keeps its behavior and messages.
+- **S7 — Frontend.** The frontend sends and parses JSON:API documents (Zod), reads errors by `source.pointer`, asks for `?include=roles`, and shows a pager below the users table when there is more than one page. Every current screen keeps its behavior and messages.
 
 ## Tasks
 
@@ -28,7 +28,7 @@ Objective: every API response, request body and error follows the JSON:API spec.
 | T3 | S1, S2, S4 | inline | done (pest 141/141, larastan 0) | see L6 |
 | T4 | S3 | inline | done (pest 146/146, larastan 0) | see L7 |
 | T5 | S7 | inline | done (vitest 33/33, tsc 0, oxlint 0; pest 147/147) | see L8 |
-| T6 | all + foundation T6 | independent verifier (Risk item 2: auth/permissions contract) | pending | — |
+| T6 | all + foundation T6 | independent verifier (Risk item 2: auth/permissions contract) | done — no blockers; 2 findings fixed | see L9 |
 
 ## Log
 
@@ -40,3 +40,4 @@ Objective: every API response, request body and error follows the JSON:API spec.
 - **L6:** T3 TDD: base `App\Http\JsonApi\Resource` (+ `ResourceCollection`) adds top-level `links.self` (request URL); `users` (list item and current user; current user has `permissions`), `roles` (`name`, `editable`, `permissions`) and `permission-modules` (id = module key) resources; `roles` relationship via `?include=roles`; resource `links.self` to new admin-only `GET /api/users/{user}` (`users.show`) and `GET /api/roles/{role}` (`roles.show`). Note: keys come as `id` then `type` (framework order). Top-level self of a POST is the POST URL.
 - **L7:** T4 TDD: `GET /api/users` paginated (`page[number]`, `page[size]`, default 25, 1–100 else 422 «El tamaño de página debe estar entre 1 y 100.» with `source.parameter` `page[size]`); `meta.page` (`current_page`, `per_page`, `from`, `to`, `total`, `last_page`) and `meta.active` (everyone but suspended accounts with a password); `links` `first`/`last`/`prev`/`next` keep `page[size]`, plus `self`. Query-string validation errors now use `source.parameter` (`ErrorDocument`).
 - **L8:** T5 TDD (mocks moved to JSON:API first → RED, then GREEN): `src/lib/json-api.ts` (media type, `resourceSchema`, `relatedIdentifiers`, `requestDocument`); `apiRequest` sends `Accept`/`Content-Type: application/vnd.api+json`; auth reads the `users` document (id is now a string, adds `permissions`), login/accept send `sessions`/`invitations` documents; `validationErrors` reads `errors[].source.pointer|parameter`; users screen reads `?include=roles&page[number]&page[size]=25`, the role from `included`, the header from `meta.active` / `meta.page.total`, PATCH/POST send documents with `?include=roles`; new `UsersPager` («Página X de Y», «Anterior», «Siguiente») only when `last_page > 1`. Fixtures in `src/test/json-api.ts`. Backend pin: body sent as `application/vnd.api+json` is read. Not covered: browser check; the table empties briefly while a new page loads.
+- **L9 (2026-12-23):** Independent verifier over b6e60e0..a56691b: all specs PASS (S7 PARTIAL only for the spec text `include=role`, now `roles`); no blockers. Fixed from its findings (TDD, RED seen): 404 detail no longer shows the model class (Laravel wraps `ModelNotFoundException` in `NotFoundHttpException` before render, matched through `getPrevious()`); `DocumentRequest` keeps only JSON:API query parameters (`include`, `fields`, `sort`, `page`, `filter`), so a query string can no longer fill attributes. Probes kept as regression tests: `backend/tests/Feature/JsonApi/VerifierRegressionTest.php`, `frontend/src/lib/json-api-contract.test.ts` + `src/test/captured-documents.json`. Not fixed (not requested): pagination links drop `include=roles`; `abort(500, 'msg')` shows its message; no `Location` on 201; unknown `include` ignored; a new invitee is appended to the visible page until refetch. Pest 196/196, Vitest 43/43, Larastan 0.

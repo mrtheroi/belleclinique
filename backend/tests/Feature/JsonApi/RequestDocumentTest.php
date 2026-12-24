@@ -69,7 +69,7 @@ it('accepts an invitation with an invitations document', function (): void {
 });
 
 it('reads a body sent with the JSON:API media type, as the browser sends it', function (): void {
-    $user = App\Models\User::factory()->create(['email' => 'ana@belleclinique.test']);
+    $user = User::factory()->create(['email' => 'ana@belleclinique.test']);
 
     $this->call('POST', '/api/login', server: [
         'CONTENT_TYPE' => 'application/vnd.api+json',
@@ -80,4 +80,14 @@ it('reads a body sent with the JSON:API media type, as the browser sends it', fu
         ->assertHeader('Content-Type', 'application/vnd.api+json');
 
     $this->assertAuthenticatedAs($user);
+});
+
+it('takes attributes only from the document, never from the query string', function (): void {
+    Notification::fake();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/users?role=Administración', document('users', ['name' => 'Ana López', 'email' => 'ana@belleclinique.test']))
+        ->assertJsonApiValidationErrors(['role' => 'Elige un rol.']);
+
+    expect(User::query()->where('email', 'ana@belleclinique.test')->exists())->toBeFalse();
 });

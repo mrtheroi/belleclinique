@@ -1,0 +1,291 @@
+{
+    "list": {
+        "data": [
+            {
+                "id": "1",
+                "type": "users",
+                "attributes": {
+                    "name": "Martin Parker",
+                    "email": "admin@x.test",
+                    "status": "active",
+                    "last_login_at": null
+                },
+                "relationships": {
+                    "roles": {
+                        "data": [
+                            {
+                                "id": "1",
+                                "type": "roles"
+                            }
+                        ]
+                    }
+                },
+                "links": {
+                    "self": "http://localhost/api/users/1"
+                }
+            },
+            {
+                "id": "2",
+                "type": "users",
+                "attributes": {
+                    "name": "Prof. Joshua Hackett MD",
+                    "email": "xstokes@example.org",
+                    "status": "invited",
+                    "last_login_at": null
+                },
+                "relationships": {
+                    "roles": {
+                        "data": [
+                            {
+                                "id": "2",
+                                "type": "roles"
+                            }
+                        ]
+                    }
+                },
+                "links": {
+                    "self": "http://localhost/api/users/2"
+                }
+            }
+        ],
+        "links": {
+            "first": "http://localhost/api/users?page%5Bsize%5D=25&page%5Bnumber%5D=1",
+            "last": "http://localhost/api/users?page%5Bsize%5D=25&page%5Bnumber%5D=1",
+            "prev": null,
+            "next": null,
+            "self": "http://localhost/api/users?include=roles&page%5Bnumber%5D=1&page%5Bsize%5D=25"
+        },
+        "meta": {
+            "page": {
+                "current_page": 1,
+                "per_page": 25,
+                "from": 1,
+                "to": 2,
+                "total": 2,
+                "last_page": 1
+            },
+            "active": 2
+        },
+        "included": [
+            {
+                "id": "1",
+                "type": "roles",
+                "attributes": {
+                    "name": "Administración",
+                    "editable": false,
+                    "permissions": [
+                        "appointments.view",
+                        "appointments.create",
+                        "appointments.update",
+                        "appointments.delete",
+                        "clients.view",
+                        "clients.create",
+                        "clients.update",
+                        "clients.delete",
+                        "records.view",
+                        "records.create",
+                        "records.update",
+                        "records.delete",
+                        "inventory.view",
+                        "inventory.create",
+                        "inventory.update",
+                        "inventory.delete",
+                        "sales.view",
+                        "sales.create",
+                        "sales.update",
+                        "sales.delete",
+                        "reports.view"
+                    ]
+                },
+                "links": {
+                    "self": "http://localhost/api/roles/1"
+                }
+            },
+            {
+                "id": "2",
+                "type": "roles",
+                "attributes": {
+                    "name": "Asistente",
+                    "editable": true,
+                    "permissions": []
+                },
+                "links": {
+                    "self": "http://localhost/api/roles/2"
+                }
+            }
+        ]
+    },
+    "patch": {
+        "data": {
+            "id": "2",
+            "type": "users",
+            "attributes": {
+                "name": "Prof. Joshua Hackett MD",
+                "email": "xstokes@example.org",
+                "status": "invited",
+                "last_login_at": null
+            },
+            "relationships": {
+                "roles": {
+                    "data": [
+                        {
+                            "id": "1",
+                            "type": "roles"
+                        }
+                    ]
+                }
+            },
+            "links": {
+                "self": "http://localhost/api/users/2"
+            }
+        },
+        "included": [
+            {
+                "id": "1",
+                "type": "roles",
+                "attributes": {
+                    "name": "Administración",
+                    "editable": false,
+                    "permissions": [
+                        "appointments.view",
+                        "appointments.create",
+                        "appointments.update",
+                        "appointments.delete",
+                        "clients.view",
+                        "clients.create",
+                        "clients.update",
+                        "clients.delete",
+                        "records.view",
+                        "records.create",
+                        "records.update",
+                        "records.delete",
+                        "inventory.view",
+                        "inventory.create",
+                        "inventory.update",
+                        "inventory.delete",
+                        "sales.view",
+                        "sales.create",
+                        "sales.update",
+                        "sales.delete",
+                        "reports.view"
+                    ]
+                },
+                "links": {
+                    "self": "http://localhost/api/roles/1"
+                }
+            }
+        ],
+        "links": {
+            "self": "http://localhost/api/users/2?include=roles"
+        }
+    },
+    "post": {
+        "data": {
+            "id": "3",
+            "type": "users",
+            "attributes": {
+                "name": "Bea",
+                "email": "bea@x.test",
+                "status": "invited",
+                "last_login_at": null
+            },
+            "relationships": {
+                "roles": {
+                    "data": [
+                        {
+                            "id": "2",
+                            "type": "roles"
+                        }
+                    ]
+                }
+            },
+            "links": {
+                "self": "http://localhost/api/users/3"
+            }
+        },
+        "included": [
+            {
+                "id": "2",
+                "type": "roles",
+                "attributes": {
+                    "name": "Asistente",
+                    "editable": true,
+                    "permissions": []
+                },
+                "links": {
+                    "self": "http://localhost/api/roles/2"
+                }
+            }
+        ],
+        "links": {
+            "self": "http://localhost/api/users?include=roles"
+        }
+    },
+    "invite422": {
+        "errors": [
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Escribe su nombre.",
+                "source": {
+                    "pointer": "/data/attributes/name"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Ese correo ya tiene una cuenta.",
+                "source": {
+                    "pointer": "/data/attributes/email"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Elige un rol.",
+                "source": {
+                    "pointer": "/data/attributes/role"
+                }
+            }
+        ]
+    },
+    "me": {
+        "data": {
+            "id": "1",
+            "type": "users",
+            "attributes": {
+                "name": "Martin Parker",
+                "email": "admin@x.test",
+                "permissions": [
+                    "appointments.view",
+                    "appointments.create",
+                    "appointments.update",
+                    "appointments.delete",
+                    "clients.view",
+                    "clients.create",
+                    "clients.update",
+                    "clients.delete",
+                    "records.view",
+                    "records.create",
+                    "records.update",
+                    "records.delete",
+                    "inventory.view",
+                    "inventory.create",
+                    "inventory.update",
+                    "inventory.delete",
+                    "sales.view",
+                    "sales.create",
+                    "sales.update",
+                    "sales.delete",
+                    "reports.view"
+                ]
+            },
+            "links": {
+                "self": "http://localhost/api/users/1"
+            }
+        },
+        "links": {
+            "self": "http://localhost/api/me"
+        }
+    }
+}

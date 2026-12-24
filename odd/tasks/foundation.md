@@ -62,7 +62,7 @@ Branch: `feat/foundation` · Delivery: ask-on-risk · Test runners: Pest (backen
 | T5c | S5 | inline · Risk item 2 (password set via token) | done (pest 52/52, larastan 0) | see L28 |
 | T5d | S5 | inline · Risk item 2 (access control) → independent verifier for T5a–T5d | done, verified PASS S2/S5, S3 PARTIAL (Gate::before → T6) | see L29, L30 |
 | T5e | S5 | inline · Risk item 2 (token reissue) | done (pest 100/100, larastan 0) | see L32 |
-| T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | done, verification pending | see L40 |
+| T6 | S3, S4 | inline · Risk item 2 (permissions) → independent verifier | done, verified (json-api L9) | see L40 |
 | T7a | S5 | inline | done (vitest 30/30, tsc 0, oxlint 0) | see L37 |
 | T7b | S4 | inline | done (vitest 39/39, tsc 0, oxlint 0; pest 148/148) | see L42 |
 | T7c | S4, S7 | inline | done (vitest 40/40, pest 149/149) | see L43 |

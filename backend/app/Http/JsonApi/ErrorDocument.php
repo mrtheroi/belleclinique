@@ -30,7 +30,8 @@ final class ErrorDocument
         [$status, $detail, $headers] = match (true) {
             $exception instanceof AuthenticationException => [Response::HTTP_UNAUTHORIZED, $exception->getMessage(), []],
             $exception instanceof AuthorizationException => [Response::HTTP_FORBIDDEN, $exception->getMessage(), []],
-            $exception instanceof ModelNotFoundException => [Response::HTTP_NOT_FOUND, 'Not Found', []],
+            $exception instanceof ModelNotFoundException,
+            $exception->getPrevious() instanceof ModelNotFoundException => [Response::HTTP_NOT_FOUND, 'Not Found', []],
             $exception instanceof HttpExceptionInterface => [$exception->getStatusCode(), $exception->getMessage(), $exception->getHeaders()],
             default => [Response::HTTP_INTERNAL_SERVER_ERROR, 'Server Error', []],
         };

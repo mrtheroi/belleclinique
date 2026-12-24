@@ -13,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 abstract class DocumentRequest extends FormRequest
 {
     /**
+     * The query parameters JSON:API defines; any other one never reaches the attributes.
+     */
+    private const array QUERY_PARAMETERS = ['include', 'fields', 'sort', 'page', 'filter'];
+
+    /**
      * The JSON:API type the document must have, such as "users".
      */
     abstract protected function resourceType(): string;
@@ -41,5 +46,6 @@ abstract class DocumentRequest extends FormRequest
         $attributes = is_array($data['attributes'] ?? null) ? $data['attributes'] : [];
 
         $this->replace($attributes);
+        $this->query->replace(array_intersect_key($this->query->all(), array_flip(self::QUERY_PARAMETERS)));
     }
 }
