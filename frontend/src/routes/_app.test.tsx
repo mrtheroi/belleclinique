@@ -35,6 +35,16 @@ describe('app shell', () => {
     }
   })
 
+  it('shows the signed-in user with their role at the foot of the menu, as in the design', async () => {
+    mockSignedIn()
+
+    renderApp('/')
+
+    const account = await screen.findByRole('button', { name: /Adriana Belmonte/ })
+    expect(account).toHaveTextContent('Administración')
+    expect(account).not.toHaveTextContent('@')
+  })
+
   it('marks only the current module as selected', async () => {
     mockSignedIn()
 

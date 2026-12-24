@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ClipboardPlus, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ClipboardPlus, TriangleAlert } from 'lucide-react'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -43,15 +43,15 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
 
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit font-normal text-muted-foreground">
         <Link to="/clientes">
-          <ArrowLeft />
+          <ChevronLeft />
           Clientes
         </Link>
       </Button>
       <div className="flex items-center gap-4">
-        <Avatar className="size-14">
-          <AvatarFallback className="bg-secondary text-lg font-medium text-secondary-foreground">
+        <Avatar className="size-11">
+          <AvatarFallback className="bg-secondary text-sm font-medium text-secondary-foreground">
             {initials(client.name)}
           </AvatarFallback>
         </Avatar>
@@ -61,7 +61,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
         </div>
       </div>
       {hasAllergies(client.allergies) && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="border-destructive/40 bg-destructive/10">
           <TriangleAlert />
           <AlertTitle>Alergia: {client.allergies}</AlertTitle>
           <AlertDescription>Avisa a la especialista antes de atender.</AlertDescription>
@@ -74,7 +74,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <TabsTrigger value="fotos">Fotos</TabsTrigger>
           <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
         </TabsList>
-        <TabsContent value="ficha" className="grid gap-4">
+        <TabsContent value="ficha" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <Card role="region" aria-labelledby="client-history">
             <CardHeader>
               <CardTitle id="client-history">Historia clínica</CardTitle>
@@ -94,7 +94,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
               <CardTitle id="client-personal-data">Datos personales</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              <dl className="grid gap-4">
                 {personalData(client).map(([term, value]) => (
                   <div key={term}>
                     <dt className="text-xs text-muted-foreground">{term}</dt>
