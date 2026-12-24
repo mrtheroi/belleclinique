@@ -242,4 +242,35 @@ describe('client file', () => {
     await user.click(card.getByRole('button', { name: 'Reintentar' }))
     expect(card.queryByText('No pudimos cargar las notas.')).not.toBeInTheDocument()
   })
+
+  it('keeps what was typed while a note was being saved', async () => {
+    let release: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = mockClientApi().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'POST') {
+        await pending
+        const note = {
+          type: 'client-notes',
+          id: '9',
+          attributes: { body: 'Labios sin inflamación.', author_name: 'Adriana Belmonte', written_on: '2026-12-23' },
+        }
+        return new Response(JSON.stringify({ data: note }), { status: 201 })
+      }
+      return respond(input, init)
+    })
+    const user = userEvent.setup()
+    renderApp(`/clientes/${lucia.id}`)
+    const card = within(await screen.findByRole('region', { name: 'Notas de evolución' }))
+    const field = card.getByRole('textbox', { name: 'Nueva nota' })
+    await user.type(field, 'Labios sin inflamación.')
+    await user.click(card.getByRole('button', { name: 'Guardar nota' }))
+    await user.type(field, ' Revisar en 15 días.')
+
+    release()
+    expect(await screen.findByText('Nota guardada')).toBeInTheDocument()
+    expect(field).toHaveValue('Labios sin inflamación. Revisar en 15 días.')
+  })
 })
