@@ -22,6 +22,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/clients', [ClientController::class, 'index'])->middleware('can:clients.view');
     Route::get('/clients/{client}', [ClientController::class, 'show'])->middleware('can:clients.view')->name('clients.show');
     Route::post('/clients', [ClientController::class, 'store'])->middleware('can:clients.create');
+    Route::patch('/clients/{client}', [ClientController::class, 'update'])->middleware('can:clients.update');
     Route::get('/clients/{client}/notes', [ClientNoteController::class, 'index'])->middleware('can:records.view');
     Route::post('/clients/{client}/notes', [ClientNoteController::class, 'store'])->middleware('can:records.create');
 

@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Http\Controllers;
 use App\Models\Client;
 use App\Modules\Clients\Http\Requests\CreateClientRequest;
 use App\Modules\Clients\Http\Requests\ListClientsRequest;
+use App\Modules\Clients\Http\Requests\UpdateClientRequest;
 use App\Modules\Clients\Http\Resources\ClientResource;
 use App\Modules\Clients\Services\ClientService;
 use Illuminate\Http\JsonResponse;
@@ -29,5 +30,10 @@ final class ClientController
     public function store(CreateClientRequest $request): JsonResponse
     {
         return ClientResource::make($this->clients->register($request->personalData()))->response()->setStatusCode(201);
+    }
+
+    public function update(UpdateClientRequest $request, Client $client): ClientResource
+    {
+        return ClientResource::make($this->clients->correct($client, $request->personalData()));
     }
 }

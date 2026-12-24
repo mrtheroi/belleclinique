@@ -7,26 +7,6 @@ use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Carbon;
 
-/**
- * @return array<string, string>
- */
-function clientAttributes(array $overrides = []): array
-{
-    return [
-        'name' => 'Lucía Fernández Ortiz',
-        'birth_date' => '1990-05-14',
-        'marital_status' => 'married',
-        'occupation' => 'Contadora',
-        'language' => 'Español',
-        'religion' => 'Católica',
-        'address' => 'Av. Juárez 120, Col. Centro',
-        'allergies' => 'Penicilina',
-        'phone' => '5512345678',
-        'email' => 'lucia@example.com',
-        ...$overrides,
-    ];
-}
-
 it('registers a client with the personal data of the clinical history', function (): void {
     Carbon::setTestNow('2026-12-23 10:00:00');
 

@@ -19,6 +19,16 @@ final class ClientService
     }
 
     /**
+     * @param  array<string, string>  $personalData
+     */
+    public function correct(Client $client, array $personalData): Client
+    {
+        $client->update($personalData);
+
+        return $client;
+    }
+
+    /**
      * @return LengthAwarePaginator<int, Client>
      */
     public function list(int $pageNumber, int $pageSize, string $search = ''): LengthAwarePaginator

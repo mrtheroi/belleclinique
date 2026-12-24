@@ -97,3 +97,23 @@ function document(string $type, array $attributes, int|string|null $id = null): 
         'attributes' => $attributes,
     ]];
 }
+
+/**
+ * @return array<string, string>
+ */
+function clientAttributes(array $overrides = []): array
+{
+    return [
+        'name' => 'Lucía Fernández Ortiz',
+        'birth_date' => '1990-05-14',
+        'marital_status' => 'married',
+        'occupation' => 'Contadora',
+        'language' => 'Español',
+        'religion' => 'Católica',
+        'address' => 'Av. Juárez 120, Col. Centro',
+        'allergies' => 'Penicilina',
+        'phone' => '5512345678',
+        'email' => 'lucia@example.com',
+        ...$overrides,
+    ];
+}

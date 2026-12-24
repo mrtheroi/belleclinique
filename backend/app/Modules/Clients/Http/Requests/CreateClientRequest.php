@@ -11,7 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-final class CreateClientRequest extends DocumentRequest
+class CreateClientRequest extends DocumentRequest
 {
     private const array TEXT_FIELDS = ['name', 'occupation', 'language', 'religion', 'address', 'allergies'];
 
