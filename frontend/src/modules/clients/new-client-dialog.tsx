@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import type { NewClient } from './clients-api'
+import { maskPhone, type NewClient, PHONE_DIGITS, phoneDigits } from './clients-api'
 
 export type NewClientErrors = Partial<Record<keyof NewClient, string>>
 
@@ -128,13 +128,27 @@ function NewClientForm({ onCancel, onSubmit, errors, formError, isSubmitting }: 
     return (
       <Field key={key} data-invalid={error !== undefined} className={wide === true ? 'sm:col-span-2' : undefined}>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input
-          id={id}
-          type={type ?? 'text'}
-          value={values[key]}
-          aria-invalid={error !== undefined}
-          onChange={(event) => setValues({ ...values, [key]: event.target.value })}
-        />
+        {key === 'phone' ? (
+          <Input
+            id={id}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="55 1234 5678"
+            maxLength={maskPhone('0'.repeat(PHONE_DIGITS)).length}
+            value={maskPhone(values.phone)}
+            aria-invalid={error !== undefined}
+            onChange={(event) => setValues({ ...values, phone: phoneDigits(event.target.value) })}
+          />
+        ) : (
+          <Input
+            id={id}
+            type={type ?? 'text'}
+            value={values[key]}
+            aria-invalid={error !== undefined}
+            onChange={(event) => setValues({ ...values, [key]: event.target.value })}
+          />
+        )}
         {error !== undefined && <FieldError>{error}</FieldError>}
       </Field>
     )

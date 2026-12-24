@@ -57,7 +57,7 @@ export function clientsQuery(pageNumber: number, search = '') {
 
 /** A ten-digit phone the way people read it: 55 1234 5678. */
 export function formatPhone(phone: string): string {
-  return /^\d{10}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 6)} ${phone.slice(6)}` : phone
+  return /^\d{10}$/.test(phone) ? maskPhone(phone) : phone
 }
 
 export type NewClient = Omit<Client, 'id' | 'age' | 'registered_on' | 'marital_status'> & {
@@ -86,4 +86,16 @@ export function formatDate(date: string): string {
 /** Whether what was written under allergies names any. */
 export function hasAllergies(allergies: string): boolean {
   return !/^(ninguna|ninguno|no|negadas?|niega)\.?$/i.test(allergies.trim())
+}
+
+export const PHONE_DIGITS = 10
+
+/** Keeps only the digits of what was typed, up to the ten a phone number has. */
+export function phoneDigits(typed: string): string {
+  return typed.replace(/\D/g, '').slice(0, PHONE_DIGITS)
+}
+
+/** Groups the digits typed so far as a phone number (55 1234 5678), as they are typed. */
+export function maskPhone(digits: string): string {
+  return [digits.slice(0, 2), digits.slice(2, 6), digits.slice(6, PHONE_DIGITS)].filter((part) => part !== '').join(' ')
 }

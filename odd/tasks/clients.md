@@ -18,7 +18,7 @@ Objective: register clients with the personal data of the clinical history form 
 | T3 | S3 | inline | done (vitest 53/53, tsc 0, oxlint 0) | see L6 |
 | T4 | S4 | inline | done (vitest 57/57, tsc 0, oxlint 0) | see L7 |
 | T6 | S1, S3, S4 | inline | done (vitest 67/67, pest 270/270) | see L11 |
-| T7 | S1, S3 | inline | pending — phone input: 10 digits max, masked | see L10 |
+| T7 | S1, S3 | inline | done (vitest 68/68) | see L12 |
 | T8 | S4 | inline | pending — client file laid out as PantallaExpediente | see L9 |
 | T5 | all | independent verifier (Risk item 2: personal health data access) | done — no blockers; 3 findings fixed | see L8 |
 
@@ -35,3 +35,4 @@ Objective: register clients with the personal data of the clinical history form 
 - **L9 (2026-12-23, user):** "dos cosas los clientes pueden ser hombres o mujeres, y la segunda las pantallas que me presentas no son las mmismas que tenemos en claude designe, en la pantalla para ver los datos no veo que sea igual al de claude designe verificalo porfvaor". Verified by rendering the design (PantallaExpediente, version 1798087352-a413): back «Clientes»; header with initials avatar, name, «teléfono, correo», button «Agendar»; allergy alert; tabs «Ficha», «Sesiones», «Fotos», «Consentimientos»; Ficha tab: card «Historia clínica» («Capturada por …» / «Todavía no se captura», button «Capturar»/«Continuar»/«Actualizar»), «Notas de evolución», side cards «Cita de hoy» and package. Our file had none of the tabs or the history card.
 - **L10 (2026-12-23, user):** "otra cosa que olvide el maxlengh en la casilla del telefono solamente puede ser 10 por que es el numero permitido y enmascaralo para que se vea con notacion de telefono porfvaor"
 - **L11 (2026-12-23):** T6 (RED: expectations changed first, 12 frontend + 5 backend failing): neutral wording for men and women — «Nuevo cliente», «Guardar cliente», «N clientes registrados» / «1 cliente registrado», column «Cliente», «Soltero(a)» / «Casado(a)», «Elige soltero(a) o casado(a).», «No pudimos guardar al cliente. Inténtalo de nuevo.». The design's feminine copy is overridden by L9. Test helper: `asyncUtilTimeout` 3000 ms (findBy timed out at 1 s under parallel load several times).
+- **L12 (2026-12-23):** T7 TDD: the phone input keeps only digits, at most 10, shown masked as typed («55 1234 5678», `inputmode=numeric`, placeholder «55 1234 5678»), and sends the bare digits; `formatPhone` reuses the same mask.

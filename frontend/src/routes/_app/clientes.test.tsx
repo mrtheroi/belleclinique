@@ -156,7 +156,7 @@ describe('clients screen', () => {
             religion: 'Ninguna',
             address: 'Calle Roble 8, Col. Jardines',
             allergies: 'Ninguna',
-            phone: '55 9876 5432',
+            phone: '5598765432',
             email: 'mariana@example.com',
           },
         },
@@ -237,5 +237,19 @@ describe('clients screen', () => {
     expect(await screen.findByText('Zoe Vargas')).toBeInTheDocument()
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
     expect(screen.getByText('26 clientes registrados')).toBeInTheDocument()
+  })
+
+  it('takes at most 10 digits in the phone and shows them as a phone number', async () => {
+    mockClientsApi()
+    const user = userEvent.setup()
+    renderApp('/clientes')
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    const phone = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' })).getByLabelText('Teléfono')
+    await user.type(phone, '55a1234-5678999')
+
+    expect(phone).toHaveValue('55 1234 5678')
+    expect(phone).toHaveAttribute('inputmode', 'numeric')
+    expect(phone).toHaveAttribute('placeholder', '55 1234 5678')
   })
 })
