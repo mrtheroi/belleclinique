@@ -104,6 +104,8 @@ class CreateClientRequest extends DocumentRequest
     {
         $data = $this->validated();
         if (array_key_exists('has_allergies', $data)) {
+            // The boolean rule also takes 1, "1", "true"…: read them all as the same yes or no.
+            $data['has_allergies'] = $data['has_allergies'] === null ? null : $this->boolean('has_allergies');
             $data['allergies'] = $data['has_allergies'] === true ? $data['allergies'] : null;
         }
 

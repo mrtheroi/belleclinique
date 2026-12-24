@@ -9,7 +9,7 @@ import { clientNotesQuery, formatShortDate, writeClientNote } from './clients-ap
 export function ClientNotesCard({ clientId, canWrite }: { clientId: string; canWrite: boolean }) {
   const queryClient = useQueryClient()
   const notify = useNotify()
-  const { data: notes = [] } = useQuery(clientNotesQuery(clientId))
+  const { data: notes = [], isError: notesFailed, refetch, isFetching } = useQuery(clientNotesQuery(clientId))
   const [draft, setDraft] = useState('')
   const write = useMutation({
     mutationFn: (body: string) => writeClientNote(clientId, body),
@@ -46,6 +46,14 @@ export function ClientNotesCard({ clientId, canWrite }: { clientId: string; canW
               onClick={() => write.mutate(draft.trim())}
             >
               Guardar nota
+            </Button>
+          </div>
+        )}
+        {notesFailed && (
+          <div role="alert" className="flex items-center justify-between gap-3 border-t pt-3 text-destructive">
+            <span>No pudimos cargar las notas.</span>
+            <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+              Reintentar
             </Button>
           </div>
         )}
