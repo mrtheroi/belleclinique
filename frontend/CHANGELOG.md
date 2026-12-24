@@ -5,6 +5,24 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-24
+
+### Agregado
+
+- **Captura de la historia clínica** (`/clientes/$clientId/historia`): El formulario en papel, sección por sección, como en el diseño
+  - Heredofamiliares, no patológicos, patológicos, luz y medicamentos, piel, ginecoobstétricos, médico estéticos, motivo, valoración médica, y revisión y firma
+  - «Guardar y salir» guarda el avance; a los hombres no se les pregunta ginecoobstétricos
+  - Revisión con el resumen, la firma del cliente en pantalla y su confirmación
+- **Historia en el expediente**: Tarjeta con el estado de la historia y avisos para la especialista antes de atender
+
+### Corregido
+
+- **Guardados**: Solo un guardado a la vez, y las respuestas se bloquean mientras se guarda
+- **Datos actuales**: La captura arranca de la historia que tiene el servidor, no de una copia vieja
+- **Errores**: Si la historia no carga, se dice en el expediente y en la captura, con «Reintentar»; si el servidor rechaza una respuesta, se lleva a su sección y se muestra qué corregir
+
+---
+
 ## [0.2.0] - 2026-12-24
 
 ### Agregado
