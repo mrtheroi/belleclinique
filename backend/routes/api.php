@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Auth\Http\Controllers\AuthController;
+use App\Modules\Clients\Http\Controllers\ClientController;
+use App\Modules\Clients\Http\Controllers\ClientNoteController;
+use App\Modules\Clients\Http\Controllers\ClinicalHistoryController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Users\Enums\Role;
@@ -16,6 +19,15 @@ Route::post('/invitations/accept', [InvitationController::class, 'accept']);
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/clients', [ClientController::class, 'index'])->middleware('can:clients.view');
+    Route::get('/clients/{client}', [ClientController::class, 'show'])->middleware('can:clients.view')->name('clients.show');
+    Route::post('/clients', [ClientController::class, 'store'])->middleware('can:clients.create');
+    Route::patch('/clients/{client}', [ClientController::class, 'update'])->middleware('can:clients.update');
+    Route::get('/clients/{client}/notes', [ClientNoteController::class, 'index'])->middleware('can:records.view');
+    Route::post('/clients/{client}/notes', [ClientNoteController::class, 'store'])->middleware('can:records.create');
+    Route::get('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'show'])->middleware('can:records.view');
+    Route::put('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'update'])->middleware('can:records.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);

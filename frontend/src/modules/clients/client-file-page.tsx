@@ -1,0 +1,155 @@
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ChevronLeft, IdCard, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { ScreenLoadError } from '@/components/system/screen-load-error'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { initials } from '@/lib/initials'
+import { currentUserQuery } from '@/modules/auth/auth-api'
+import { can } from '@/modules/auth/can'
+import { ClientDataDialog } from './client-data-dialog'
+import { ClientHistoryCard } from './client-history-card'
+import { clinicalHistoryQuery } from './clinical-history-api'
+import { warnings } from './clinical-history-form'
+import { ClientNotesCard } from './client-notes-card'
+import { clientQuery, formatPhone } from './clients-api'
+
+function EmptyTab({ children }: { children: string }) {
+  return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">{children}</Card>
+}
+
+export function ClientFilePage({ clientId }: { clientId: string }) {
+  const { data: me } = useSuspenseQuery(currentUserQuery)
+  const { data: client, error } = useQuery(clientQuery(clientId))
+  const seesRecords = can(me, 'records.view')
+  const {
+    data: history,
+    isError: historyFailed,
+    refetch: retryHistory,
+    isFetching: historyLoading,
+  } = useQuery({ ...clinicalHistoryQuery(clientId), enabled: seesRecords })
+  const [dataOpen, setDataOpen] = useState(false)
+  const queryClient = useQueryClient()
+
+  if (error !== null) {
+    return <ScreenLoadError title="Clientes" error={error} />
+  }
+  if (client === undefined) {
+    return null
+  }
+
+  const flags = history ? warnings(history.answers) : []
+
+  return (
+    <>
+      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit font-normal text-muted-foreground">
+        <Link to="/clientes">
+          <ChevronLeft />
+          Clientes
+        </Link>
+      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-11">
+            <AvatarFallback className="bg-secondary text-sm font-medium text-secondary-foreground">
+              {initials(client.name)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h1 className="text-page-title">{client.name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {[formatPhone(client.phone), client.email].filter((part) => part !== null).join(', ')}
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" onClick={() => setDataOpen(true)}>
+          <IdCard />
+          Datos personales
+        </Button>
+      </div>
+      {seesRecords && client.has_allergies === true && (
+        <Alert variant="destructive" className="border-destructive/40 bg-destructive/10">
+          <TriangleAlert />
+          <AlertTitle>Alergia: {client.allergies}</AlertTitle>
+          <AlertDescription>
+            {'Avisa a la especialista antes de atender.' +
+              (flags.length > 0 ? ` También: ${flags.join(', ').toLowerCase()}.` : '')}
+          </AlertDescription>
+        </Alert>
+      )}
+      {seesRecords && client.has_allergies !== true && flags.length > 0 && (
+        <Alert className="border-warning bg-warning-soft text-warning">
+          <TriangleAlert />
+          <AlertTitle>Avisa a la especialista antes de atender</AlertTitle>
+          <AlertDescription className="text-warning">{flags.join(', ')}.</AlertDescription>
+        </Alert>
+      )}
+      <Tabs defaultValue="ficha" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="ficha">Ficha</TabsTrigger>
+          <TabsTrigger value="sesiones">Sesiones</TabsTrigger>
+          <TabsTrigger value="fotos">Fotos</TabsTrigger>
+          <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="ficha" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid gap-6">
+            {seesRecords && historyFailed && history === undefined ? (
+              <Card role="region" aria-labelledby="client-history">
+                <CardHeader>
+                  <CardTitle id="client-history">Historia clínica</CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center justify-between gap-3 text-sm text-destructive">
+                  <span role="alert">No pudimos cargar la historia clínica ni sus avisos. Inténtalo de nuevo.</span>
+                  <Button size="sm" variant="outline" disabled={historyLoading} onClick={() => void retryHistory()}>
+                    Reintentar
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : seesRecords ? (
+              history !== undefined && (
+                <ClientHistoryCard
+                  client={client}
+                  history={history}
+                  canCapture={can(me, 'records.create')}
+                  canUpdate={can(me, 'records.create') && can(me, 'records.update')}
+                />
+              )
+            ) : (
+              <Card>
+                <CardContent className="text-sm text-muted-foreground">
+                  Tu rol no incluye el expediente clínico. Pide acceso a administración si lo necesitas.
+                </CardContent>
+              </Card>
+            )}
+            {seesRecords && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
+          </div>
+          <Card role="region" aria-labelledby="client-today" className="gap-4">
+            <CardHeader>
+              <CardTitle id="client-today">Cita de hoy</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">No tiene cita hoy.</CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="sesiones">
+          <EmptyTab>Todavía no hay sesiones registradas.</EmptyTab>
+        </TabsContent>
+        <TabsContent value="fotos">
+          <EmptyTab>Todavía no hay fotos.</EmptyTab>
+        </TabsContent>
+        <TabsContent value="consentimientos">
+          <EmptyTab>Todavía no hay consentimientos firmados.</EmptyTab>
+        </TabsContent>
+      </Tabs>
+      <ClientDataDialog
+        client={dataOpen ? client : null}
+        onClose={() => setDataOpen(false)}
+        onSaved={(saved) => queryClient.setQueryData(clientQuery(saved.id).queryKey, saved)}
+        linksToFile={false}
+      />
+    </>
+  )
+}

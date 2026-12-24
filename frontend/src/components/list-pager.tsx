@@ -1,16 +1,17 @@
 import { Button } from '@/components/ui/button'
 
-type UsersPagerProps = {
+type ListPagerProps = {
+  label: string
   currentPage: number
   lastPage: number
   onPageChange: (page: number) => void
 }
 
-export function UsersPager({ currentPage, lastPage, onPageChange }: UsersPagerProps) {
+export function ListPager({ label, currentPage, lastPage, onPageChange }: ListPagerProps) {
   if (lastPage <= 1) return null
 
   return (
-    <nav aria-label="Páginas de usuarios" className="flex items-center justify-end gap-3 text-sm text-muted-foreground">
+    <nav aria-label={label} className="flex items-center justify-end gap-3 text-sm text-muted-foreground">
       <span>
         Página {currentPage} de {lastPage}
       </span>

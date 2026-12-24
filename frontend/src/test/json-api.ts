@@ -159,3 +159,75 @@ export const catalogDocument = {
   })),
   links: { self: 'http://localhost:8000/api/permissions' },
 }
+
+export type ClientFixture = {
+  id: number
+  name: string
+  sex: 'female' | 'male' | null
+  birth_date: string | null
+  marital_status: 'single' | 'married' | 'other' | null
+  occupation: string | null
+  language: string | null
+  religion: string | null
+  address: string | null
+  /** Left out of the document for people who cannot see the clinical records. */
+  has_allergies?: boolean | null
+  allergies?: string | null
+  phone: string
+  email: string | null
+  age: number | null
+  registered_on: string
+}
+
+export function clientFixture(overrides: Partial<ClientFixture> & Pick<ClientFixture, 'id' | 'name'>): ClientFixture {
+  return {
+    sex: 'female',
+    birth_date: '1990-05-14',
+    marital_status: 'married',
+    occupation: 'Contadora',
+    language: 'Español',
+    religion: 'Católica',
+    address: 'Av. Juárez 120, Col. Centro',
+    has_allergies: false,
+    allergies: null,
+    phone: '5512345678',
+    email: 'clienta@example.com',
+    age: 36,
+    registered_on: '2026-12-23',
+    ...overrides,
+  }
+}
+
+function clientObject({ id, ...attributes }: ClientFixture) {
+  return {
+    id: String(id),
+    type: 'clients',
+    attributes,
+    links: { self: `http://localhost:8000/api/clients/${id}` },
+  }
+}
+
+export function clientDocument(client: ClientFixture) {
+  return { data: clientObject(client), links: { self: `http://localhost:8000/api/clients/${client.id}` } }
+}
+
+export function clientsDocument(
+  clients: ClientFixture[],
+  page: { current_page?: number; total?: number; last_page?: number } = {},
+) {
+  const currentPage = page.current_page ?? 1
+  return {
+    data: clients.map(clientObject),
+    links: { first: null, last: null, prev: null, next: null, self: 'http://localhost:8000/api/clients' },
+    meta: {
+      page: {
+        current_page: currentPage,
+        per_page: 25,
+        from: clients.length === 0 ? null : (currentPage - 1) * 25 + 1,
+        to: clients.length === 0 ? null : (currentPage - 1) * 25 + clients.length,
+        total: page.total ?? clients.length,
+        last_page: page.last_page ?? 1,
+      },
+    },
+  }
+}

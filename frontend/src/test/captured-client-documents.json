@@ -1,0 +1,205 @@
+{
+    "created": {
+        "data": {
+            "id": "4",
+            "type": "clients",
+            "attributes": {
+                "name": "Lucía Fernández",
+                "sex": "female",
+                "birth_date": "1990-05-14",
+                "marital_status": "single",
+                "occupation": "Contadora",
+                "language": "Español",
+                "religion": null,
+                "address": "Av. Juárez 1",
+                "has_allergies": false,
+                "allergies": null,
+                "phone": "5512345678",
+                "email": "l@example.com",
+                "age": 36,
+                "registered_on": "2026-12-23"
+            },
+            "links": {
+                "self": "http://localhost:8000/api/clients/4"
+            }
+        },
+        "links": {
+            "self": "http://localhost:8000/api/clients"
+        }
+    },
+    "show": {
+        "data": {
+            "id": "4",
+            "type": "clients",
+            "attributes": {
+                "name": "Lucía Fernández",
+                "sex": "female",
+                "birth_date": "1990-05-14",
+                "marital_status": "single",
+                "occupation": "Contadora",
+                "language": "Español",
+                "religion": null,
+                "address": "Av. Juárez 1",
+                "has_allergies": false,
+                "allergies": null,
+                "phone": "5512345678",
+                "email": "l@example.com",
+                "age": 36,
+                "registered_on": "2026-12-23"
+            },
+            "links": {
+                "self": "http://localhost:8000/api/clients/4"
+            }
+        },
+        "links": {
+            "self": "http://localhost:8000/api/clients/4"
+        }
+    },
+    "list": {
+        "data": [
+            {
+                "id": "1",
+                "type": "clients",
+                "attributes": {
+                    "name": "Ana Uno",
+                    "sex": "female",
+                    "birth_date": "1982-05-30",
+                    "marital_status": "other",
+                    "occupation": "Legal Secretary",
+                    "language": "Español",
+                    "religion": "Católica",
+                    "address": "947 Skylar Forges",
+                    "has_allergies": false,
+                    "allergies": null,
+                    "phone": "5515716951",
+                    "email": "jettie.hermiston@example.com",
+                    "age": 44,
+                    "registered_on": "2026-12-23"
+                },
+                "links": {
+                    "self": "http://localhost:8000/api/clients/1"
+                }
+            },
+            {
+                "id": "2",
+                "type": "clients",
+                "attributes": {
+                    "name": "Berta Dos",
+                    "sex": "female",
+                    "birth_date": "1980-04-26",
+                    "marital_status": "single",
+                    "occupation": "Parking Enforcement Worker",
+                    "language": "Español",
+                    "religion": "Católica",
+                    "address": "9127 Aubree Tunnel",
+                    "has_allergies": false,
+                    "allergies": null,
+                    "phone": "5574405546",
+                    "email": "cormier.nelle@example.org",
+                    "age": 46,
+                    "registered_on": "2026-12-23"
+                },
+                "links": {
+                    "self": "http://localhost:8000/api/clients/2"
+                }
+            }
+        ],
+        "links": {
+            "first": "http://localhost:8000/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=1",
+            "last": "http://localhost:8000/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=2",
+            "prev": null,
+            "next": "http://localhost:8000/api/clients?page%5Bsize%5D=2&page%5Bnumber%5D=2",
+            "self": "http://localhost:8000/api/clients?page%5Bsize%5D=2"
+        },
+        "meta": {
+            "page": {
+                "current_page": 1,
+                "per_page": 2,
+                "from": 1,
+                "to": 2,
+                "total": 4,
+                "last_page": 2
+            }
+        }
+    },
+    "list-empty": {
+        "data": [],
+        "links": {
+            "first": "http://localhost:8000/api/clients?page%5Bsize%5D=25&filter%5Bsearch%5D=zzz&page%5Bnumber%5D=1",
+            "last": "http://localhost:8000/api/clients?page%5Bsize%5D=25&filter%5Bsearch%5D=zzz&page%5Bnumber%5D=1",
+            "prev": null,
+            "next": null,
+            "self": "http://localhost:8000/api/clients?filter%5Bsearch%5D=zzz"
+        },
+        "meta": {
+            "page": {
+                "current_page": 1,
+                "per_page": 25,
+                "from": null,
+                "to": null,
+                "total": 0,
+                "last_page": 1
+            }
+        }
+    },
+    "invalid": {
+        "errors": [
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Escribe nombre y apellido.",
+                "source": {
+                    "pointer": "/data/attributes/name"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Elige mujer u hombre.",
+                "source": {
+                    "pointer": "/data/attributes/sex"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "El teléfono debe tener 10 dígitos.",
+                "source": {
+                    "pointer": "/data/attributes/phone"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Revisa el correo, parece incompleto.",
+                "source": {
+                    "pointer": "/data/attributes/email"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "La fecha no puede ser futura.",
+                "source": {
+                    "pointer": "/data/attributes/birth_date"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Elige soltero, casado u otro.",
+                "source": {
+                    "pointer": "/data/attributes/marital_status"
+                }
+            },
+            {
+                "status": "422",
+                "title": "Unprocessable Content",
+                "detail": "Escribe a qué tiene alergia.",
+                "source": {
+                    "pointer": "/data/attributes/allergies"
+                }
+            }
+        ]
+    }
+}

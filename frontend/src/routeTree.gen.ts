@@ -14,13 +14,15 @@ import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAgendaRouteImport } from './routes/_app/agenda'
-import { Route as AppClientesRouteImport } from './routes/_app/clientes'
 import { Route as AppExpedientesRouteImport } from './routes/_app/expedientes'
 import { Route as AppInventarioRouteImport } from './routes/_app/inventario'
 import { Route as AppReportesRouteImport } from './routes/_app/reportes'
 import { Route as AppRolesRouteImport } from './routes/_app/roles'
 import { Route as AppUsuariosRouteImport } from './routes/_app/usuarios'
 import { Route as AppVentasRouteImport } from './routes/_app/ventas'
+import { Route as AppClientesIndexRouteImport } from './routes/_app/clientes.index'
+import { Route as AppClientesClientIdIndexRouteImport } from './routes/_app/clientes.$clientId.index'
+import { Route as AppClientesClientIdHistoriaRouteImport } from './routes/_app/clientes.$clientId.historia'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -44,11 +46,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAgendaRoute = AppAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppClientesRoute = AppClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExpedientesRoute = AppExpedientesRouteImport.update({
@@ -81,25 +78,43 @@ const AppVentasRoute = AppVentasRouteImport.update({
   path: '/ventas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppClientesIndexRoute = AppClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesClientIdIndexRoute =
+  AppClientesClientIdIndexRouteImport.update({
+    id: '/clientes/$clientId/',
+    path: '/clientes/$clientId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppClientesClientIdHistoriaRoute =
+  AppClientesClientIdHistoriaRouteImport.update({
+    id: '/clientes/$clientId/historia',
+    path: '/clientes/$clientId/historia',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/agenda': typeof AppAgendaRoute
-  '/clientes': typeof AppClientesRoute
   '/expedientes': typeof AppExpedientesRoute
   '/inventario': typeof AppInventarioRoute
   '/reportes': typeof AppReportesRoute
   '/roles': typeof AppRolesRoute
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
+  '/clientes/': typeof AppClientesIndexRoute
+  '/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
+  '/clientes/$clientId/': typeof AppClientesClientIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/agenda': typeof AppAgendaRoute
-  '/clientes': typeof AppClientesRoute
   '/expedientes': typeof AppExpedientesRoute
   '/inventario': typeof AppInventarioRoute
   '/reportes': typeof AppReportesRoute
@@ -107,6 +122,9 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
   '/': typeof AppIndexRoute
+  '/clientes': typeof AppClientesIndexRoute
+  '/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
+  '/clientes/$clientId': typeof AppClientesClientIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,7 +132,6 @@ export interface FileRoutesById {
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/_app/agenda': typeof AppAgendaRoute
-  '/_app/clientes': typeof AppClientesRoute
   '/_app/expedientes': typeof AppExpedientesRoute
   '/_app/inventario': typeof AppInventarioRoute
   '/_app/reportes': typeof AppReportesRoute
@@ -122,6 +139,9 @@ export interface FileRoutesById {
   '/_app/usuarios': typeof AppUsuariosRoute
   '/_app/ventas': typeof AppVentasRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/clientes/': typeof AppClientesIndexRoute
+  '/_app/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
+  '/_app/clientes/$clientId/': typeof AppClientesClientIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,19 +150,20 @@ export interface FileRouteTypes {
     | '/invitacion'
     | '/login'
     | '/agenda'
-    | '/clientes'
     | '/expedientes'
     | '/inventario'
     | '/reportes'
     | '/roles'
     | '/usuarios'
     | '/ventas'
+    | '/clientes/'
+    | '/clientes/$clientId/historia'
+    | '/clientes/$clientId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/invitacion'
     | '/login'
     | '/agenda'
-    | '/clientes'
     | '/expedientes'
     | '/inventario'
     | '/reportes'
@@ -150,13 +171,15 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/ventas'
     | '/'
+    | '/clientes'
+    | '/clientes/$clientId/historia'
+    | '/clientes/$clientId'
   id:
     | '__root__'
     | '/_app'
     | '/invitacion'
     | '/login'
     | '/_app/agenda'
-    | '/_app/clientes'
     | '/_app/expedientes'
     | '/_app/inventario'
     | '/_app/reportes'
@@ -164,6 +187,9 @@ export interface FileRouteTypes {
     | '/_app/usuarios'
     | '/_app/ventas'
     | '/_app/'
+    | '/_app/clientes/'
+    | '/_app/clientes/$clientId/historia'
+    | '/_app/clientes/$clientId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -209,13 +235,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAgendaRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/clientes': {
-      id: '/_app/clientes'
-      path: '/clientes'
-      fullPath: '/clientes'
-      preLoaderRoute: typeof AppClientesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/expedientes': {
       id: '/_app/expedientes'
       path: '/expedientes'
@@ -258,12 +277,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppVentasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/clientes/': {
+      id: '/_app/clientes/'
+      path: '/clientes'
+      fullPath: '/clientes/'
+      preLoaderRoute: typeof AppClientesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clientes/$clientId/': {
+      id: '/_app/clientes/$clientId/'
+      path: '/clientes/$clientId'
+      fullPath: '/clientes/$clientId/'
+      preLoaderRoute: typeof AppClientesClientIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clientes/$clientId/historia': {
+      id: '/_app/clientes/$clientId/historia'
+      path: '/clientes/$clientId/historia'
+      fullPath: '/clientes/$clientId/historia'
+      preLoaderRoute: typeof AppClientesClientIdHistoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppAgendaRoute: typeof AppAgendaRoute
-  AppClientesRoute: typeof AppClientesRoute
   AppExpedientesRoute: typeof AppExpedientesRoute
   AppInventarioRoute: typeof AppInventarioRoute
   AppReportesRoute: typeof AppReportesRoute
@@ -271,11 +310,13 @@ interface AppRouteChildren {
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppVentasRoute: typeof AppVentasRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppClientesIndexRoute: typeof AppClientesIndexRoute
+  AppClientesClientIdHistoriaRoute: typeof AppClientesClientIdHistoriaRoute
+  AppClientesClientIdIndexRoute: typeof AppClientesClientIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAgendaRoute: AppAgendaRoute,
-  AppClientesRoute: AppClientesRoute,
   AppExpedientesRoute: AppExpedientesRoute,
   AppInventarioRoute: AppInventarioRoute,
   AppReportesRoute: AppReportesRoute,
@@ -283,6 +324,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppUsuariosRoute: AppUsuariosRoute,
   AppVentasRoute: AppVentasRoute,
   AppIndexRoute: AppIndexRoute,
+  AppClientesIndexRoute: AppClientesIndexRoute,
+  AppClientesClientIdHistoriaRoute: AppClientesClientIdHistoriaRoute,
+  AppClientesClientIdIndexRoute: AppClientesClientIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

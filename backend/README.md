@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.1.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.3.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -21,6 +21,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 | `SESSION_DOMAIN` | Dominio de la cookie de sesión |
 | `MAIL_MAILER`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` | Envío de correos con Resend |
 | `CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD` | Administrador inicial que crea el seeder |
+| `CLINIC_TIMEZONE` | Zona horaria de la clínica (por omisión `America/Mexico_City`) |
 | `API_VERSION` | Sobrescribe la versión de la API (opcional) |
 
 ## Puesta en marcha
@@ -50,9 +51,13 @@ app/
 │   └── JsonApi/
 │       ├── DocumentRequest.php              # Petición que lee data.type y data.attributes
 │       ├── ErrorDocument.php                # Errores como documentos JSON:API
+│       ├── PagedRequest.php                 # Lee page[number] y page[size]
 │       ├── Resource.php                     # Recurso JSON:API con links.self
 │       └── ResourceCollection.php           # Colección con meta.page y links de paginación
 ├── Models/
+│   ├── Client.php                           # Cliente y sus datos personales
+│   ├── ClientNote.php                       # Nota de evolución
+│   ├── ClinicalHistory.php                  # Historia clínica de un cliente
 │   └── User.php                             # Persona del personal de la clínica
 └── Modules/
     ├── Auth/
@@ -65,6 +70,32 @@ app/
     │   │       └── LoginRequest.php         # Valida correo y contraseña
     │   └── Services/
     │       └── AuthService.php              # Inicio de sesión y bloqueo tras tres intentos
+    ├── Clients/
+    │   ├── ClinicalHistory/
+    │   │   └── HistoryForm.php              # Preguntas y secciones de la historia en papel
+    │   ├── Enums/
+    │   │   ├── ClinicalHistoryStatus.php    # Avance o completa
+    │   │   ├── MaritalStatus.php            # Soltero, casado u otro
+    │   │   └── Sex.php                      # Hombre o mujer
+    │   ├── Http/
+    │   │   ├── Controllers/
+    │   │   │   ├── ClientController.php     # Lista, alta, ficha y corrección de clientes
+    │   │   │   ├── ClientNoteController.php # Notas de evolución
+    │   │   │   └── ClinicalHistoryController.php # Leer y guardar la historia clínica
+    │   │   ├── Requests/
+    │   │   │   ├── CreateClientNoteRequest.php    # Valida una nota
+    │   │   │   ├── CreateClientRequest.php        # Valida los datos personales
+    │   │   │   ├── ListClientsRequest.php         # Búsqueda y paginación
+    │   │   │   ├── SaveClinicalHistoryRequest.php # Valida el avance o la historia completa
+    │   │   │   └── UpdateClientRequest.php        # Valida la corrección de datos
+    │   │   └── Resources/
+    │   │       ├── ClientNoteResource.php         # Nota como recurso JSON:API
+    │   │       ├── ClientResource.php             # Cliente como recurso JSON:API
+    │   │       └── ClinicalHistoryResource.php    # Historia sin la imagen de la firma
+    │   └── Services/
+    │       ├── ClientNoteService.php        # Escribe y lista notas
+    │       ├── ClientService.php            # Reglas de clientes
+    │       └── ClinicalHistoryService.php   # Guarda el avance o completa la historia
     ├── Permissions/
     │   ├── Http/
     │   │   ├── Controllers/
@@ -105,6 +136,7 @@ app/
 - **Cuentas suspendidas**: pierden el acceso aunque tengan una sesión abierta.
 - **Permisos**: cada ruta pide su permiso con `can:`; Administración tiene acceso completo.
 - **Autoprotección**: nadie puede cambiarse el rol ni quitarse el acceso a sí mismo.
+- **Historia clínica**: la imagen de la firma nunca sale en las respuestas.
 
 ## API
 
@@ -210,6 +242,100 @@ Respuesta de `GET /api/roles/2`:
 }
 ```
 
+### Clientes
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/clients?filter[search]=lucía&page[number]=1` | `clients.view` |
+| `POST` | `/api/clients` | `clients.create` |
+| `GET` | `/api/clients/{client}` | `clients.view` |
+| `PATCH` | `/api/clients/{client}` | `clients.update` |
+| `GET` | `/api/clients/{client}/notes` | `records.view` |
+| `POST` | `/api/clients/{client}/notes` | `records.create` |
+
+`POST /api/clients` (solo `name`, `sex` y `phone` son obligatorios; las alergias solo con `records.view`):
+
+```json
+{
+  "data": {
+    "type": "clients",
+    "attributes": {
+      "name": "Lucía Fernández Ortiz",
+      "sex": "female",
+      "birth_date": "1990-05-14",
+      "marital_status": "married",
+      "phone": "5512345678",
+      "email": "lucia@correo.mx",
+      "has_allergies": true,
+      "allergies": "Penicilina"
+    }
+  }
+}
+```
+
+Respuesta `201`:
+
+```json
+{
+  "data": {
+    "type": "clients",
+    "id": "7",
+    "attributes": {
+      "name": "Lucía Fernández Ortiz", "sex": "female", "birth_date": "1990-05-14", "age": 36,
+      "marital_status": "married", "occupation": null, "language": null, "religion": null, "address": null,
+      "has_allergies": true, "allergies": "Penicilina",
+      "phone": "5512345678", "email": "lucia@correo.mx", "registered_on": "2026-12-24"
+    },
+    "links": { "self": "http://localhost:8000/api/clients/7" }
+  }
+}
+```
+
+`POST /api/clients/{client}/notes`
+
+```json
+{ "data": { "type": "client-notes", "attributes": { "body": "Labios sin inflamación. Revisar en 15 días." } } }
+```
+
+Respuesta `201`: `{ "data": { "type": "client-notes", "id": "9", "attributes": { "body": "…", "author_name": "Adriana Belmonte", "written_on": "2026-12-24" } } }`
+
+### Historia clínica
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/clients/{client}/clinical-history` | `records.view` |
+| `PUT` | `/api/clients/{client}/clinical-history` | `records.create`, y `records.update` si ya está completa |
+
+Guardar el avance (las respuestas pueden estar incompletas o vacías):
+
+```json
+{ "data": { "type": "clinical-histories", "attributes": { "complete": false, "answers": { "reason": "Manchas en las mejillas" } } } }
+```
+
+Completar con la firma:
+
+```json
+{
+  "data": {
+    "type": "clinical-histories",
+    "attributes": { "complete": true, "confirmed": true, "signature": "data:image/png;base64,…", "answers": { "…": "todas las secciones" } }
+  }
+}
+```
+
+Respuesta `200` (sin historia, `GET` responde `{ "data": null }`):
+
+```json
+{
+  "data": {
+    "type": "clinical-histories",
+    "id": "3",
+    "attributes": { "status": "complete", "answers": { "…": "…" }, "signed": true, "captured_by": "Claudia Mena", "completed_on": "2026-12-24" }
+  }
+}
+```
+
 ## Flujos
 
 - **Invitación**: Administración invita → llega un correo con un enlace a `/invitacion` → la persona crea su contraseña con `POST /api/invitations/accept` → ya puede iniciar sesión.
+- **Historia clínica**: se captura sección por sección y se guarda como avance → en la revisión, el cliente lee el resumen, firma y confirma → se guarda completa.

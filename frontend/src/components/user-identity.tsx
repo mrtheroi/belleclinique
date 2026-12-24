@@ -1,13 +1,5 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .filter((part) => part !== '')
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-}
+import { initials } from '@/lib/initials'
 
 type UserIdentityProps = {
   name: string
