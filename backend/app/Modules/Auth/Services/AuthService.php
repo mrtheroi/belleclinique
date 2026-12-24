@@ -32,6 +32,10 @@ final class AuthService
             throw new ThrottleRequestsException(__('auth.throttle', ['seconds' => $seconds]), headers: ['Retry-After' => $seconds]);
         }
 
+        // Emails do not depend on capitals: sign in with the address as it is stored, however it was typed.
+        $stored = User::query()->whereRaw('lower(email) = ?', [Str::lower(trim($email))])->value('email');
+        $email = is_string($stored) ? $stored : $email;
+
         if (! Auth::guard('web')->attempt(['email' => $email, 'password' => $password, 'is_active' => true])) {
             if (RateLimiter::hit($attemptsKey, self::LOCKOUT_SECONDS) >= self::MAX_FAILED_ATTEMPTS) {
                 // The lockout window starts at the failure that reaches the limit, not at the first one.
