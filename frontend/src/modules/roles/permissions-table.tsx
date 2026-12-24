@@ -22,7 +22,7 @@ export function PermissionsTable({ modules, permissions, editable, onChange }: P
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Módulo</TableHead>
+            <TableHead className="pl-4">Módulo</TableHead>
             {ACTIONS.map((action) => (
               <TableHead key={action} className="w-28 text-center">
                 {ACTION_COLUMNS[action]}
@@ -35,22 +35,24 @@ export function PermissionsTable({ modules, permissions, editable, onChange }: P
             const isHome = module === HOME
             return (
               <TableRow key={module.module}>
-                <TableCell>
+                <TableCell className="py-3 pl-4">
                   <div className="font-medium">{module.label}</div>
                   <div className="text-xs text-muted-foreground">{module.description}</div>
                 </TableCell>
                 {ACTIONS.map((action) => (
-                  <TableCell key={action} className="text-center">
-                    {module.actions.includes(action) ? (
-                      <Checkbox
-                        aria-label={`${module.label}: ${ACTION_NAMES[action]}`}
-                        checked={isHome || permissions.includes(`${module.module}.${action}`)}
-                        disabled={isHome || !editable}
-                        onCheckedChange={(checked) => onChange(`${module.module}.${action}`, checked === true)}
-                      />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">No aplica</span>
-                    )}
+                  <TableCell key={action} className="px-2">
+                    <div className="flex h-6 items-center justify-center">
+                      {module.actions.includes(action) ? (
+                        <Checkbox
+                          aria-label={`${module.label}: ${ACTION_NAMES[action]}`}
+                          checked={isHome || permissions.includes(`${module.module}.${action}`)}
+                          disabled={isHome || !editable}
+                          onCheckedChange={(checked) => onChange(`${module.module}.${action}`, checked === true)}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No aplica</span>
+                      )}
+                    </div>
                   </TableCell>
                 ))}
               </TableRow>
