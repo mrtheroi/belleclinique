@@ -57,3 +57,15 @@ export async function setPermission(
   })
   return toRole(z.object({ data: roleResourceSchema }).parse(body).data)
 }
+
+/** The permissions a role keeps after one change, by the same rules the server applies. */
+export function withPermissionChange(permissions: string[], permission: string, granted: boolean): string[] {
+  const module = permission.split('.')[0]
+  if (granted) {
+    return [...new Set([...permissions, `${module}.view`, permission])]
+  }
+  if (permission === `${module}.view`) {
+    return permissions.filter((current) => !current.startsWith(`${module}.`))
+  }
+  return permissions.filter((current) => current !== permission)
+}

@@ -155,4 +155,35 @@ describe('roles screen', () => {
     expect(await screen.findByText('No tienes acceso a esta pantalla.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
+
+  it('checks the box at once, before the server answers', async () => {
+    const answered = mockRolesApi()
+    let release: () => void = () => undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          await new Promise<void>((resolve) => {
+            release = resolve
+          })
+          return new Response(
+            JSON.stringify(roleDocument({ ...assistant, permissions: [...assistant.permissions, 'clients.create'] })),
+            { status: 200 },
+          )
+        }
+        return answered(input, init)
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/roles')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
+
+    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+    expect(screen.queryByText('Permiso actualizado')).not.toBeInTheDocument()
+
+    release()
+    expect(await screen.findByText('Permiso actualizado')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+  })
 })

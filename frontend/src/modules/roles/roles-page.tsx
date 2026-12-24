@@ -8,7 +8,9 @@ import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PermissionsTable } from './permissions-table'
-import { permissionCatalogQuery, rolesQuery, setPermission } from './roles-api'
+import { permissionCatalogQuery, rolesQuery, setPermission, withPermissionChange } from './roles-api'
+
+type PermissionChange = { roleId: string; permission: string; granted: boolean }
 
 export function RolesPage() {
   const { data: roles, error: rolesError } = useQuery(rolesQuery)
@@ -19,15 +21,29 @@ export function RolesPage() {
   const notify = useNotify()
 
   const change = useMutation({
-    mutationFn: ({ roleId, permission, granted }: { roleId: string; permission: string; granted: boolean }) =>
-      setPermission(roleId, permission, granted),
+    mutationFn: ({ roleId, permission, granted }: PermissionChange) => setPermission(roleId, permission, granted),
+    onMutate: async ({ roleId, permission, granted }: PermissionChange) => {
+      await queryClient.cancelQueries({ queryKey: rolesQuery.queryKey })
+      const previous = queryClient.getQueryData(rolesQuery.queryKey)
+      queryClient.setQueryData(rolesQuery.queryKey, (current) =>
+        current?.map((role) =>
+          role.id === roleId
+            ? { ...role, permissions: withPermissionChange(role.permissions, permission, granted) }
+            : role,
+        ),
+      )
+      return { previous }
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData(rolesQuery.queryKey, (current) =>
         current?.map((role) => (role.id === updated.id ? updated : role)),
       )
       notify('Permiso actualizado')
     },
-    onError: () => notify(SAVE_FAILED_MESSAGE, 'error'),
+    onError: (_error, _change, context) => {
+      queryClient.setQueryData(rolesQuery.queryKey, context?.previous)
+      notify(SAVE_FAILED_MESSAGE, 'error')
+    },
   })
 
   const loadError = rolesError ?? modulesError
