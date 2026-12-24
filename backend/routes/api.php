@@ -18,6 +18,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::get('/clients', [ClientController::class, 'index'])->middleware('can:clients.view');
+    Route::get('/clients/{client}', [ClientController::class, 'show'])->middleware('can:clients.view')->name('clients.show');
     Route::post('/clients', [ClientController::class, 'store'])->middleware('can:clients.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {

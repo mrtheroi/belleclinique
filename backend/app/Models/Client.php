@@ -10,12 +10,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * A person the clinic attends, with the personal data of the clinical history form.
  *
  * @property int $id
  * @property string $name
+ * @property string $search_name
  * @property Carbon $birth_date
  * @property MaritalStatus $marital_status
  * @property string $occupation
@@ -32,6 +34,21 @@ class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
     use HasFactory;
+
+    /**
+     * Keeps a lowercase, accent-free copy of the name so search works the same on every database.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Client $client): void {
+            $client->search_name = self::searchable($client->name);
+        });
+    }
+
+    public static function searchable(string $text): string
+    {
+        return Str::lower(Str::ascii($text));
+    }
 
     /**
      * @return array<string, string|class-string>

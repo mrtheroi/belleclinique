@@ -16,6 +16,7 @@ return new class extends Migration
         Schema::create('clients', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('search_name')->index();
             $table->date('birth_date');
             $table->string('marital_status');
             $table->string('occupation');

@@ -49,6 +49,6 @@ final class ClientResource extends Resource
     #[\Override]
     public function toLinks(Request $request): array
     {
-        return ['self' => url('/api/clients/'.$this->client->id)];
+        return ['self' => route('clients.show', $this->client)];
     }
 }

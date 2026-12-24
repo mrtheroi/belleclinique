@@ -14,7 +14,7 @@ Objective: register clients with the personal data of the clinical history form 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
 | T1 | S1, S2 | inline · Risk item 1 (new table migration), item 2 (permission guard) | done (pest 216/216, larastan 0) | see L4 |
-| T2 | S2 | inline | pending — list + search + show | — |
+| T2 | S2 | inline | done (pest 228/228, larastan 0) | see L5 |
 | T3 | S3 | inline | pending — list screen + new-client dialog | — |
 | T4 | S4 | inline | pending — client file + «Llenar historia clínica» | — |
 | T5 | all | independent verifier (Risk item 2: personal health data access) | pending | — |
@@ -25,3 +25,4 @@ Objective: register clients with the personal data of the clinical history form 
 - **L2 (user):** "guarda la fecha de naciemiento porfvaor"
 - **L3 (user):** "no, debe ser como esta en el formulario que te envio y de ahi pues debemos poner un boton de llenar la historia clinica" — answer to the proposal "only name and phone required" (design: «Con nombre y teléfono basta para agendar. El resto se completa en su primera visita.»): rejected; the form asks every personal field.
 - **L4 (2026-12-23):** T1 TDD: `clients` table (new; no existing data touched), `Client` model with `age()`, `MaritalStatus` enum (`single`/`married`), `POST /api/clients` behind `can:clients.create` returning a `clients` document (`name`, `birth_date`, `marital_status`, `occupation`, `language`, `religion`, `address`, `allergies`, `phone`, `email`, `age`, `registered_on`). One message per field: «Escribe nombre y apellido.», «Escribe una fecha de nacimiento válida.» (also future dates), «Elige soltera o casada.», «Escribe su profesión.», «Escribe su lengua.», «Escribe su religión.», «Escribe su domicilio.», «Escribe sus alergias o «Ninguna».», «El teléfono debe tener 10 dígitos.», «Escribe un correo válido.». Input is squished, the phone keeps only digits, the email is lowercased. Two tests (validation, tidying) were written together before GREEN. The user must run `php artisan migrate` on the cloud DB to create the table.
+- **L5 (2026-12-23):** T2 TDD: `GET /api/clients` (`can:clients.view`) ordered by name, paged like users (`PagedRequest` extracted from `ListUsersRequest`), `filter[search]` matches any part of the name ignoring accents and capitals (stored `search_name` = lowercase ASCII, so SQLite and Postgres behave the same) or the start of the phone digits; `GET /api/clients/{client}` (`clients.show`, `can:clients.view`, 404 when missing). Not covered: `%`/`_` typed in the search act as LIKE wildcards.
