@@ -89,4 +89,36 @@ describe('client file', () => {
     expect(await screen.findByRole('heading', { name: 'Historia clínica' })).toBeInTheDocument()
     expect(screen.getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
   })
+
+  it('lays the file out as in the design: header, tabs and the clinical history card', async () => {
+    mockClientApi()
+    const user = userEvent.setup()
+    renderApp('/clientes/2')
+
+    expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
+    expect(screen.getByText('55 1234 5678, lucia@example.com')).toBeInTheDocument()
+    expect(screen.getAllByText('LF').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Ficha',
+      'Sesiones',
+      'Fotos',
+      'Consentimientos',
+    ])
+    expect(screen.getByRole('tab', { name: 'Ficha' })).toHaveAttribute('aria-selected', 'true')
+
+    const history = screen.getByRole('region', { name: 'Historia clínica' })
+    expect(within(history).getByText('Todavía no se captura')).toBeInTheDocument()
+    expect(within(history).getByRole('link', { name: 'Llenar historia clínica' })).toHaveAttribute(
+      'href',
+      '/clientes/2/historia',
+    )
+    expect(screen.getByRole('region', { name: 'Datos personales' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Sesiones' }))
+    expect(await screen.findByText('Todavía no hay sesiones registradas.')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Fotos' }))
+    expect(await screen.findByText('Todavía no hay fotos.')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Consentimientos' }))
+    expect(await screen.findByText('Todavía no hay consentimientos firmados.')).toBeInTheDocument()
+  })
 })

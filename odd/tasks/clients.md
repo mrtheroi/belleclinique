@@ -19,7 +19,7 @@ Objective: register clients with the personal data of the clinical history form 
 | T4 | S4 | inline | done (vitest 57/57, tsc 0, oxlint 0) | see L7 |
 | T6 | S1, S3, S4 | inline | done (vitest 67/67, pest 270/270) | see L11 |
 | T7 | S1, S3 | inline | done (vitest 68/68) | see L12 |
-| T8 | S4 | inline | pending — client file laid out as PantallaExpediente | see L9 |
+| T8 | S4 | inline | done (vitest 69/69, tsc 0, oxlint 0) | see L13 |
 | T5 | all | independent verifier (Risk item 2: personal health data access) | done — no blockers; 3 findings fixed | see L8 |
 
 ## Log
@@ -36,3 +36,4 @@ Objective: register clients with the personal data of the clinical history form 
 - **L10 (2026-12-23, user):** "otra cosa que olvide el maxlengh en la casilla del telefono solamente puede ser 10 por que es el numero permitido y enmascaralo para que se vea con notacion de telefono porfvaor"
 - **L11 (2026-12-23):** T6 (RED: expectations changed first, 12 frontend + 5 backend failing): neutral wording for men and women — «Nuevo cliente», «Guardar cliente», «N clientes registrados» / «1 cliente registrado», column «Cliente», «Soltero(a)» / «Casado(a)», «Elige soltero(a) o casado(a).», «No pudimos guardar al cliente. Inténtalo de nuevo.». The design's feminine copy is overridden by L9. Test helper: `asyncUtilTimeout` 3000 ms (findBy timed out at 1 s under parallel load several times).
 - **L12 (2026-12-23):** T7 TDD: the phone input keeps only digits, at most 10, shown masked as typed («55 1234 5678», `inputmode=numeric`, placeholder «55 1234 5678»), and sends the bare digits; `formatPhone` reuses the same mask.
+- **L13 (2026-12-23):** T8 TDD: the file follows PantallaExpediente — back «Clientes», initials avatar, name, «55 1234 5678, correo», allergy alert, tabs «Ficha» (selected) / «Sesiones» / «Fotos» / «Consentimientos»; Ficha holds the card «Historia clínica» («Todavía no se captura», button «Llenar historia clínica» as the user asked instead of the design's «Capturar») and the card «Datos personales»; the other tabs say «Todavía no hay sesiones registradas.», «Todavía no hay fotos.», «Todavía no hay consentimientos firmados.». Left out until their modules exist: «Agendar», «Notas de evolución», «Cita de hoy», the package card. The clients list matches PantallaClientes except the Agenda columns (L6). `initials` moved to `src/lib/initials.ts` and shared.
