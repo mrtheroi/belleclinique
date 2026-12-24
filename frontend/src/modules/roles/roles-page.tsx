@@ -12,6 +12,8 @@ import { permissionCatalogQuery, rolesQuery, setPermission, withPermissionChange
 
 type PermissionChange = { roleId: string; permission: string; granted: boolean }
 
+const PERMISSION_CHANGE_KEY = ['role-permission-change']
+
 export function RolesPage() {
   const { data: roles, error: rolesError } = useQuery(rolesQuery)
   const { data: modules, error: modulesError } = useQuery(permissionCatalogQuery)
@@ -21,10 +23,12 @@ export function RolesPage() {
   const notify = useNotify()
 
   const change = useMutation({
+    mutationKey: PERMISSION_CHANGE_KEY,
+    // One change at a time: two grants of the same module would otherwise race to add its view permission.
+    scope: { id: 'role-permission-change' },
     mutationFn: ({ roleId, permission, granted }: PermissionChange) => setPermission(roleId, permission, granted),
     onMutate: async ({ roleId, permission, granted }: PermissionChange) => {
       await queryClient.cancelQueries({ queryKey: rolesQuery.queryKey })
-      const previous = queryClient.getQueryData(rolesQuery.queryKey)
       queryClient.setQueryData(rolesQuery.queryKey, (current) =>
         current?.map((role) =>
           role.id === roleId
@@ -32,16 +36,18 @@ export function RolesPage() {
             : role,
         ),
       )
-      return { previous }
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData(rolesQuery.queryKey, (current) =>
-        current?.map((role) => (role.id === updated.id ? updated : role)),
-      )
+      // Another click is still being saved: its answer, which includes this one, will settle the table.
+      if (queryClient.isMutating({ mutationKey: PERMISSION_CHANGE_KEY }) === 1) {
+        queryClient.setQueryData(rolesQuery.queryKey, (current) =>
+          current?.map((role) => (role.id === updated.id ? updated : role)),
+        )
+      }
       notify('Permiso actualizado')
     },
-    onError: (_error, _change, context) => {
-      queryClient.setQueryData(rolesQuery.queryKey, context?.previous)
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: rolesQuery.queryKey })
       notify(SAVE_FAILED_MESSAGE, 'error')
     },
   })

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { catalogDocument, meDocument, type RoleFixture, roleDocument, rolesDocument } from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
@@ -185,5 +185,44 @@ describe('roles screen', () => {
     release()
     expect(await screen.findByText('Permiso actualizado')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+  })
+
+  it('keeps every box the user clicked and sends the changes one after another', async () => {
+    const answered = mockRolesApi()
+    const pending = new Map<string, () => void>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (init?.method === 'PUT') {
+          await new Promise<void>((resolve) => pending.set(url, resolve))
+          const granted = ['clients.create', 'clients.update'].filter(
+            (permission) => url.endsWith(permission) || (permission === 'clients.create' && url.endsWith('update')),
+          )
+          return new Response(
+            JSON.stringify(roleDocument({ ...assistant, permissions: [...assistant.permissions, ...granted] })),
+            { status: 200 },
+          )
+        }
+        return answered(input, init)
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/roles')
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Clientes: editar' }))
+    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
+    await waitFor(() => expect(pending.size).toBe(1))
+
+    pending.get('/api/roles/2/permissions/clients.create')?.()
+    await screen.findByText('Permiso actualizado')
+    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
+
+    await waitFor(() => expect(pending.size).toBe(2))
+    pending.get('/api/roles/2/permissions/clients.update')?.()
+    await waitFor(() => expect(screen.getAllByText('Permiso actualizado').length).toBeGreaterThan(0))
+    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
   })
 })
