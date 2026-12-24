@@ -263,7 +263,7 @@ type ChoicesProps<T extends string> = {
 }
 
 /** A one-of choice drawn as bordered boxes, the selected one highlighted, as in the design. */
-function Choices<T extends string>({
+export function Choices<T extends string>({
   labelledBy,
   name,
   className,

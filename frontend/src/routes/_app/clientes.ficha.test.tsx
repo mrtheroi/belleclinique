@@ -47,6 +47,7 @@ function mockClientApi(client = lucia, user: Parameters<typeof meDocument>[0] = 
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
     if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([client]) }
     if (pathOf(url) === `/api/clients/${client.id}`) return { status: 200, body: clientDocument(client) }
+    if (pathOf(url) === `/api/clients/${client.id}/clinical-history`) return { status: 200, body: { data: null } }
     return undefined
   })
 }
@@ -91,8 +92,8 @@ describe('client file', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Llenar historia clínica' }))
 
-    expect(await screen.findByRole('heading', { name: 'Historia clínica' })).toBeInTheDocument()
-    expect(screen.getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Historia clínica' })).toBeInTheDocument()
+    expect(screen.getByText(/^Lucía Fernández Ortiz, Mujer/)).toBeInTheDocument()
   })
 
   it('lays the file out as in the design: header, tabs and the clinical history card', async () => {
