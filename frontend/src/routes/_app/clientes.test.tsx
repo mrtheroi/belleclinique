@@ -38,7 +38,7 @@ afterEach(() => {
 })
 
 describe('clients screen', () => {
-  it('lists the registered clients with their phone and age', async () => {
+  it('lists the clients with the columns of the design', async () => {
     const fetchMock = mockClientsApi()
     renderApp('/clientes')
 
@@ -49,7 +49,7 @@ describe('clients screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Cliente', 'Teléfono', 'Edad'])
+    ).toEqual(['Cliente', 'Teléfono', 'Cita de hoy', 'Última visita', 'Visitas'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -58,8 +58,8 @@ describe('clients screen', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['ALAna Lópezana@example.com', '33 9876 5432', '29 años'],
-      ['LFLucía Fernández Ortizlucia@example.com', '55 1234 5678', '36 años'],
+      ['ALAna Lópezana@example.com', '33 9876 5432', 'Sin cita', 'Primera visita', '0'],
+      ['LFLucía Fernández Ortizlucia@example.com', '55 1234 5678', 'Sin cita', 'Primera visita', '0'],
     ])
     const listCall = fetchMock.mock.calls.map(([input]) => String(input)).find((url) => pathOf(url) === '/api/clients')
     expect(Object.fromEntries(new URL(listCall ?? '', 'http://localhost').searchParams)).toEqual({
