@@ -104,13 +104,13 @@ it('P8 invite rejects case/space duplicates of existing mixed-case email', funct
     User::factory()->create(['email' => 'Mixed.Case@B.test']);
     Notification::fake();
     $this->actingAs($this->admin)->postJson('/api/users', ['name' => 'N', 'email' => '  mixed.case@b.TEST ', 'role' => 'Asistente'])
-        ->assertStatus(422)->assertJsonValidationErrors(['email' => 'Ese correo ya tiene una cuenta.']);
+        ->assertStatus(422)->assertJsonApiValidationErrors(['email' => 'Ese correo ya tiene una cuenta.']);
     Notification::assertNothingSent();
 });
 
 it('P9 invite validation messages and invalid role shapes', function (array $payload, string $field, string $msg): void {
     Notification::fake();
-    $this->actingAs($this->admin)->postJson('/api/users', $payload)->assertStatus(422)->assertJsonValidationErrors([$field => $msg]);
+    $this->actingAs($this->admin)->postJson('/api/users', $payload)->assertStatus(422)->assertJsonApiValidationErrors([$field => $msg]);
     Notification::assertNothingSent();
 })->with([
     'name blank' => [['name' => '   ', 'email' => 'a@b.test', 'role' => 'Asistente'], 'name', 'Escribe su nombre.'],
@@ -162,7 +162,7 @@ it('P14 expired invitation (just over 7 days) rejected, just under accepted', fu
     $token2 = inviteAndCaptureToken($this, 'otra@b.test');
     $this->travel(7 * 24 * 60 + 1)->minutes();
     $this->postJson('/api/invitations/accept', ['email' => 'otra@b.test', 'token' => $token2, 'password' => 'secreto123', 'password_confirmation' => 'secreto123'])
-        ->assertStatus(422)->assertJsonValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
+        ->assertStatus(422)->assertJsonApiValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 });
 
 it('P15 accept with malformed input gives 422, not 500', function (array $payload): void {

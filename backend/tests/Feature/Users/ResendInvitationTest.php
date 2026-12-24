@@ -49,7 +49,7 @@ it('does not resend to someone who already created their password', function ():
     $this->actingAs($this->admin)
         ->postJson("/api/users/{$member->id}/invitation")
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['user' => 'Esta persona ya creó su contraseña.']);
+        ->assertJsonApiValidationErrors(['user' => 'Esta persona ya creó su contraseña.']);
 
     Notification::assertNothingSent();
     expect(Password::broker('invitations')->getRepository()->recentlyCreatedToken($member))->toBeFalse();

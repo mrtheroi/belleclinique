@@ -41,7 +41,7 @@ it('rejects a permission that is not in the catalog', function (string $permissi
     $this->actingAs(userWithRole(Role::Administrator))
         ->putJson('/api/roles/'.assistantRoleId().'/permissions/'.$permission)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['permission' => 'Ese permiso no existe.']);
+        ->assertJsonApiValidationErrors(['permission' => 'Ese permiso no existe.']);
 
     expect(RoleModel::findByName(Role::Assistant->value, 'web')->permissions)->toBeEmpty();
 })->with(['users.view', 'roles.update', 'reports.create', 'clients.export']);
@@ -52,7 +52,7 @@ it('does not let anyone edit the Administración role', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))
         ->putJson('/api/roles/'.$administrator->id.'/permissions/clients.view')
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['role' => 'Administración siempre tiene acceso completo.']);
+        ->assertJsonApiValidationErrors(['role' => 'Administración siempre tiene acceso completo.']);
 
     expect($administrator->fresh()?->permissions)->toBeEmpty();
 });

@@ -60,7 +60,7 @@ it('explains what to fix in the invitation form', function (array $input, string
             'role' => 'Asistente',
         ], $input))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors([$field => $message]);
+        ->assertJsonApiValidationErrors([$field => $message]);
 
     expect(User::query()->where('email', 'paola@belleclinique.test')->exists())->toBeFalse();
     Notification::assertNothingSent();

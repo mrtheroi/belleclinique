@@ -1,0 +1,38 @@
+# JSON:API contract
+Objective: every API response, request body and error follows the JSON:API spec. Branch: feat/foundation. Delivery: work-unit commits (push/PR is the user's call). Runners: Pest (backend), Vitest (frontend).
+
+## Specs
+
+- **S1 — Resource documents.** "para el resource y los contratos con el front end tiene que se por medio json api spec" / "migra todo a JSON:API incluidos los errores porfavor".
+  - Responses use `{ data: { type, id (string), attributes, relationships, links } }` with `Content-Type: application/vnd.api+json` (Laravel 13 `JsonApiResource`).
+  - Types: `users`, `roles`, `permission-modules`.
+  - Assumption: `/me` and login return the current `users` resource (attributes `name`, `email`, `permissions`).
+- **S2 — Relationships.** "el relationship esta bien": a user's role is the `role` relationship (`{ data: { type: 'roles', id } }`); clients ask for the role with `?include=role` and get it in `included`.
+- **S3 — Pagination meta.** "tambien agrega el meta para la paginacion porfvaor": the users list is paginated with `page[number]` and `page[size]`; `meta.page` has `currentPage`, `perPage`, `from`, `to`, `total`, `lastPage`; top-level `links` has `first`, `last`, `prev`, `next`.
+  - Assumption: default page size 25, max 100; `meta.active` counts users with access (the header «N activos de M»).
+- **S4 — Self links.** "al igual que el link self si eres tan amable": every document has top-level `links.self` (the requested URL); `users` and `roles` objects have `links.self` to their own endpoint.
+  - Assumption: `GET /api/users/{user}` and `GET /api/roles/{role}` are added (admin only) so those self links resolve. Catalog entries have no self link (no endpoint per module).
+- **S5 — Errors.** Every error response is `{ errors: [{ status, title, detail, source? }] }` with `application/vnd.api+json`: 401, 403, 404, 405, 422, 429, 500.
+  - Validation errors: one object per message, `source.pointer` `/data/attributes/{field}` for body fields and `source.parameter` for route/query parameters.
+  - Messages stay the same Spanish texts as today.
+- **S6 — Request documents.** Assumption from "migra todo": POST/PATCH bodies are `{ data: { type, attributes } }` (PATCH also `id`), sent with `Content-Type: application/vnd.api+json`.
+  - Login uses type `sessions`; accepting an invitation uses type `invitations`.
+- **S7 — Frontend.** The frontend sends and parses JSON:API documents (Zod), reads errors by `source.pointer`, asks for `?include=role`, and shows a pager below the users table when there is more than one page. Every current screen keeps its behavior and messages.
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|---|---|---|---|---|
+| T1 | S5 | inline | done (pest 133/133, larastan 0) | see L4 |
+| T2 | S6 | inline | pending | — |
+| T3 | S1, S2, S4 | inline | pending | — |
+| T4 | S3 | inline | pending | — |
+| T5 | S7 | inline | pending | — |
+| T6 | all + foundation T6 | independent verifier (Risk item 2: auth/permissions contract) | pending | — |
+
+## Log
+
+- **L1 (2026-12-23, user):** "tengo una pregunta que no te hice y que creo que es mi culpa por si tienes que hacer muchos cambios y es que para el resource y los contratos con el front end tiene que se por medio json api spec, porfvaor me comentas si estamos usando eso en el contrato porfvaor o hay que hacer cambios en ello"
+- **L2 (2026-12-23, user):** "migra todo a JSON:API incluidos los errores porfavor pero recuerda que \n\nel relationship esta bien, tambien agrega el meta para la paginacion porfvaor, al igual que el link self si eres tan amable" (the sentence after "recuerda que" looks cut; asked the user).
+- **L3:** Laravel 13.49 ships `Illuminate\Http\Resources\JsonApi\JsonApiResource` (relationships only with `?include=`, sets the media type); it does not format errors. The foundation T6 verifier was paused until this migration lands.
+- **L4:** T1 TDD: `App\Http\JsonApi\ErrorDocument` rendered for `api/*` in `bootstrap/app.php`: 401, 403 (AuthorizationException and Spatie/HTTP 403), 404 (missing model or route), 405, 429 with `Retry-After` (login lockout now throws `ThrottleRequestsException`), 500 always «Server Error» (no internal message), 422 one object per message with `source.pointer` or `source.parameter` (route parameter names). Tests use a new `assertJsonApiValidationErrors` macro (tests/Pest.php). Frontend still parses the old error format until T5.

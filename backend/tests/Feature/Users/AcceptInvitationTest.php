@@ -39,7 +39,7 @@ it('refuses a link that no longer works', function (Closure $arrange): void {
 
     $this->postJson('/api/invitations/accept', $input)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
+        ->assertJsonApiValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 })->with([
     'wrong token' => [fn (): array => acceptInvitation(['token' => 'not-the-token'])],
     'expired after 7 days' => [function (): array {
@@ -62,7 +62,7 @@ it('does not turn an invitation link into a password reset for an account that h
 
     $this->postJson('/api/invitations/accept', acceptInvitation(['email' => 'claudia@belleclinique.test', 'token' => $token]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
+        ->assertJsonApiValidationErrors(['token' => 'Este enlace ya no sirve. Pide a Administración que te reenvíe la invitación.']);
 
     expect(Hash::check('password', (string) $member->fresh()?->password))->toBeTrue();
 });
@@ -70,7 +70,7 @@ it('does not turn an invitation link into a password reset for an account that h
 it('explains what the new password needs', function (array $input, string $message): void {
     $this->postJson('/api/invitations/accept', acceptInvitation($input))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['password' => $message]);
+        ->assertJsonApiValidationErrors(['password' => $message]);
 
     expect($this->invited->fresh()?->password)->toBeNull();
 })->with([

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Services;
 
 use App\Models\User;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -18,6 +19,7 @@ final class AuthService
 
     /**
      * @throws ValidationException
+     * @throws ThrottleRequestsException
      */
     public function login(string $email, string $password, string $ip): User
     {
@@ -25,9 +27,9 @@ final class AuthService
         $lockoutKey = 'login-lockout|'.Str::transliterate(Str::lower($email).'|'.$ip);
 
         if (RateLimiter::tooManyAttempts($lockoutKey, 1)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($lockoutKey)]),
-            ])->status(429);
+            $seconds = RateLimiter::availableIn($lockoutKey);
+
+            throw new ThrottleRequestsException(__('auth.throttle', ['seconds' => $seconds]), headers: ['Retry-After' => $seconds]);
         }
 
         if (! Auth::guard('web')->attempt(['email' => $email, 'password' => $password, 'is_active' => true])) {

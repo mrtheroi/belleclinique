@@ -43,7 +43,7 @@ it('does not let anyone revoke from the Administración role', function (): void
     $this->actingAs(userWithRole(Role::Administrator))
         ->deleteJson('/api/roles/'.$administrator->id.'/permissions/clients.view')
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['role' => 'Administración siempre tiene acceso completo.']);
+        ->assertJsonApiValidationErrors(['role' => 'Administración siempre tiene acceso completo.']);
 });
 
 it('rejects revoking a permission that is not in the catalog', function (string $permission): void {
@@ -52,7 +52,7 @@ it('rejects revoking a permission that is not in the catalog', function (string 
     $this->actingAs(userWithRole(Role::Administrator))
         ->deleteJson('/api/roles/'.$role->id.'/permissions/'.$permission)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['permission' => 'Ese permiso no existe.']);
+        ->assertJsonApiValidationErrors(['permission' => 'Ese permiso no existe.']);
 
     expect($role->fresh()?->permissions->pluck('name')->all())->toBe(['clients.view']);
 })->with(['users.view', 'clients', 'clients.export']);

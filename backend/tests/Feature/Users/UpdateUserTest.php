@@ -41,7 +41,7 @@ it('does not let anyone remove their own access or change their own role', funct
     $this->actingAs($this->admin)
         ->patchJson("/api/users/{$this->admin->id}", $input)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors([$field => 'Nadie puede quitarse el acceso a sí mismo.']);
+        ->assertJsonApiValidationErrors([$field => 'Nadie puede quitarse el acceso a sí mismo.']);
 
     $admin = $this->admin->fresh();
     expect($admin?->is_active)->toBeTrue()
@@ -55,7 +55,7 @@ it('explains an invalid change', function (array $input, string $field, string $
     $this->actingAs($this->admin)
         ->patchJson("/api/users/{$this->assistant->id}", $input)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors([$field => $message]);
+        ->assertJsonApiValidationErrors([$field => $message]);
 
     expect($this->assistant->fresh()?->getRoleNames()->all())->toBe(['Asistente']);
 })->with([

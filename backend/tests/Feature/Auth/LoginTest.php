@@ -51,7 +51,7 @@ it('rejects an invited user who has not created a password yet', function (): vo
         'email' => 'invited@bellaclinique.test',
         'password' => 'anything',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ->assertJsonApiValidationErrors(['email' => 'These credentials do not match our records.']);
     $this->assertGuest();
 });
 
@@ -64,7 +64,7 @@ it('rejects invalid credentials with a validation error', function (): void {
     ]);
 
     $response->assertUnprocessable()
-        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ->assertJsonApiValidationErrors(['email' => 'These credentials do not match our records.']);
     $this->assertGuest();
 });
 
@@ -77,7 +77,7 @@ it('rejects a deactivated user even with valid credentials', function (): void {
     ]);
 
     $response->assertUnprocessable()
-        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ->assertJsonApiValidationErrors(['email' => 'These credentials do not match our records.']);
     $this->assertGuest();
 });
 
@@ -86,7 +86,7 @@ it('rejects an unknown email with the same generic message', function (): void {
         'email' => 'nobody@bellaclinique.test',
         'password' => 'password',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['email' => 'These credentials do not match our records.']);
+        ->assertJsonApiValidationErrors(['email' => 'These credentials do not match our records.']);
 
     $this->assertGuest();
 });
