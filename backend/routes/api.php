@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Auth\Http\Controllers\AuthController;
+use App\Modules\Clients\Http\Controllers\ClientController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Users\Enums\Role;
@@ -16,6 +17,8 @@ Route::post('/invitations/accept', [InvitationController::class, 'accept']);
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::post('/clients', [ClientController::class, 'store'])->middleware('can:clients.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
