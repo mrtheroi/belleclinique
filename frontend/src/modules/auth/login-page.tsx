@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api-client'
 import { currentUserQuery, login } from '@/modules/auth/auth-api'
 import { LoginForm } from '@/modules/auth/login-form'
 
-export function LoginPage() {
+export function LoginPage({ passwordCreated = false }: { passwordCreated?: boolean }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const signIn = useMutation({
@@ -22,6 +22,7 @@ export function LoginPage() {
       isSubmitting={signIn.isPending}
       error={credentialsError(signIn.error)}
       systemError={systemError(signIn.error)}
+      notice={passwordCreated ? 'Tu contraseña está lista. Ya puedes entrar.' : undefined}
     />
   )
 }

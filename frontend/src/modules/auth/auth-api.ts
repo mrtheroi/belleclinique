@@ -43,3 +43,15 @@ export async function login(credentials: Credentials): Promise<User> {
 export async function logout(): Promise<void> {
   await apiRequest('/api/logout', { method: 'POST' })
 }
+
+export type InvitationAcceptance = {
+  email: string
+  token: string
+  password: string
+  password_confirmation: string
+}
+
+export async function acceptInvitation(acceptance: InvitationAcceptance): Promise<void> {
+  await apiRequest('/sanctum/csrf-cookie')
+  await apiRequest('/api/invitations/accept', { method: 'POST', body: JSON.stringify(acceptance) })
+}
