@@ -18,7 +18,7 @@ export function ClientsTable({ clients, showAllergies, onOpenClient }: ClientsTa
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-6">Cliente</TableHead>
+            <TableHead className="pl-6">Paciente</TableHead>
             <TableHead>Teléfono</TableHead>
             {showAllergies && <TableHead>Alergias</TableHead>}
             <TableHead>Cita de hoy</TableHead>

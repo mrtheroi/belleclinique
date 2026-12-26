@@ -54,7 +54,7 @@ describe('roles screen', () => {
     expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual([
       'InicioResumen del día',
       'AgendaCitas y su estado',
-      'ClientesDatos de contacto',
+      'PacientesDatos de contacto',
       'ExpedientesHistoria clínica, sesiones, fotos, consentimientos',
       'InventarioExistencias y movimientos',
       'Ventas y cajaCobros y corte',
@@ -63,8 +63,8 @@ describe('roles screen', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Inicio: ver' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Inicio: ver' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: ver' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: ver' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Ventas y caja: crear' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Agenda: eliminar' })).toBeEnabled()
     expect(within(rows[6] as HTMLElement).getAllByText('No aplica')).toHaveLength(3)
@@ -83,10 +83,10 @@ describe('roles screen', () => {
     const user = userEvent.setup()
     renderApp('/roles')
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Pacientes: crear' }))
 
     expect(await screen.findByText('Permiso actualizado')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).toBeChecked()
     expect(
       fetchMock.mock.calls.filter(
         ([input, init]) => String(input) === '/api/roles/2/permissions/clients.create' && init?.method === 'PUT',
@@ -133,10 +133,10 @@ describe('roles screen', () => {
     const user = userEvent.setup()
     renderApp('/roles')
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Pacientes: crear' }))
 
     expect(await screen.findByText('No pudimos guardar el cambio. Inténtalo de nuevo.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).not.toBeChecked()
   })
 
   it('tells an assistant that the screen is not available to them', async () => {
@@ -177,14 +177,14 @@ describe('roles screen', () => {
     const user = userEvent.setup()
     renderApp('/roles')
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Pacientes: crear' }))
 
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).toBeChecked()
     expect(screen.queryByText('Permiso actualizado')).not.toBeInTheDocument()
 
     release()
     expect(await screen.findByText('Permiso actualizado')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).toBeChecked()
   })
 
   it('keeps every box the user clicked and sends the changes one after another', async () => {
@@ -210,19 +210,19 @@ describe('roles screen', () => {
     const user = userEvent.setup()
     renderApp('/roles')
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Clientes: crear' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Clientes: editar' }))
-    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
+    await user.click(await screen.findByRole('checkbox', { name: 'Pacientes: crear' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Pacientes: editar' }))
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: editar' })).toBeChecked()
     await waitFor(() => expect(pending.size).toBe(1))
 
     pending.get('/api/roles/2/permissions/clients.create')?.()
     await screen.findByText('Permiso actualizado')
-    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: editar' })).toBeChecked()
 
     await waitFor(() => expect(pending.size).toBe(2))
     pending.get('/api/roles/2/permissions/clients.update')?.()
     await waitFor(() => expect(screen.getAllByText('Permiso actualizado').length).toBeGreaterThan(0))
-    expect(screen.getByRole('checkbox', { name: 'Clientes: crear' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Clientes: editar' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Pacientes: editar' })).toBeChecked()
   })
 })

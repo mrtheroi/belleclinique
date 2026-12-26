@@ -132,7 +132,7 @@ class CreateClientRequest extends DocumentRequest
             ->exists();
 
         if ($taken) {
-            $fail('Ya hay un cliente con ese nombre.');
+            $fail('Ya hay un paciente con ese nombre.');
         }
     }
 }

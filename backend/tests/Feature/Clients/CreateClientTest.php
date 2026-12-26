@@ -103,7 +103,7 @@ it('refuses a second client with the same name, ignoring accents, capitals and s
 
     $this->actingAs(userWithRole(Role::Administrator))
         ->postJson('/api/clients', document('clients', clientAttributes(['name' => '  lucia  FERNANDEZ ortiz '])))
-        ->assertJsonApiValidationErrors(['name' => 'Ya hay un cliente con ese nombre.']);
+        ->assertJsonApiValidationErrors(['name' => 'Ya hay un paciente con ese nombre.']);
 
     expect(Client::query()->count())->toBe(1);
 });

@@ -136,8 +136,8 @@ final class SaveClinicalHistoryRequest extends DocumentRequest
 
         return [
             ...$missing->all(),
-            'signature.required' => 'Falta la firma del cliente.',
-            'confirmed.accepted' => 'Confirma que el cliente leyó el resumen.',
+            'signature.required' => 'Falta la firma del paciente.',
+            'confirmed.accepted' => 'Confirma que el paciente leyó el resumen.',
         ];
     }
 

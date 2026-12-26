@@ -20,9 +20,9 @@ import { Route as AppReportesRouteImport } from './routes/_app/reportes'
 import { Route as AppRolesRouteImport } from './routes/_app/roles'
 import { Route as AppUsuariosRouteImport } from './routes/_app/usuarios'
 import { Route as AppVentasRouteImport } from './routes/_app/ventas'
-import { Route as AppClientesIndexRouteImport } from './routes/_app/clientes.index'
-import { Route as AppClientesClientIdIndexRouteImport } from './routes/_app/clientes.$clientId.index'
-import { Route as AppClientesClientIdHistoriaRouteImport } from './routes/_app/clientes.$clientId.historia'
+import { Route as AppPacientesIndexRouteImport } from './routes/_app/pacientes.index'
+import { Route as AppPacientesClientIdIndexRouteImport } from './routes/_app/pacientes.$clientId.index'
+import { Route as AppPacientesClientIdHistoriaRouteImport } from './routes/_app/pacientes.$clientId.historia'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -78,21 +78,21 @@ const AppVentasRoute = AppVentasRouteImport.update({
   path: '/ventas',
   getParentRoute: () => AppRoute,
 } as any)
-const AppClientesIndexRoute = AppClientesIndexRouteImport.update({
-  id: '/clientes/',
-  path: '/clientes/',
+const AppPacientesIndexRoute = AppPacientesIndexRouteImport.update({
+  id: '/pacientes/',
+  path: '/pacientes/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppClientesClientIdIndexRoute =
-  AppClientesClientIdIndexRouteImport.update({
-    id: '/clientes/$clientId/',
-    path: '/clientes/$clientId/',
+const AppPacientesClientIdIndexRoute =
+  AppPacientesClientIdIndexRouteImport.update({
+    id: '/pacientes/$clientId/',
+    path: '/pacientes/$clientId/',
     getParentRoute: () => AppRoute,
   } as any)
-const AppClientesClientIdHistoriaRoute =
-  AppClientesClientIdHistoriaRouteImport.update({
-    id: '/clientes/$clientId/historia',
-    path: '/clientes/$clientId/historia',
+const AppPacientesClientIdHistoriaRoute =
+  AppPacientesClientIdHistoriaRouteImport.update({
+    id: '/pacientes/$clientId/historia',
+    path: '/pacientes/$clientId/historia',
     getParentRoute: () => AppRoute,
   } as any)
 
@@ -107,9 +107,9 @@ export interface FileRoutesByFullPath {
   '/roles': typeof AppRolesRoute
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
-  '/clientes/': typeof AppClientesIndexRoute
-  '/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
-  '/clientes/$clientId/': typeof AppClientesClientIdIndexRoute
+  '/pacientes/': typeof AppPacientesIndexRoute
+  '/pacientes/$clientId/historia': typeof AppPacientesClientIdHistoriaRoute
+  '/pacientes/$clientId/': typeof AppPacientesClientIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/invitacion': typeof InvitacionRoute
@@ -122,9 +122,9 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
   '/': typeof AppIndexRoute
-  '/clientes': typeof AppClientesIndexRoute
-  '/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
-  '/clientes/$clientId': typeof AppClientesClientIdIndexRoute
+  '/pacientes': typeof AppPacientesIndexRoute
+  '/pacientes/$clientId/historia': typeof AppPacientesClientIdHistoriaRoute
+  '/pacientes/$clientId': typeof AppPacientesClientIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,9 +139,9 @@ export interface FileRoutesById {
   '/_app/usuarios': typeof AppUsuariosRoute
   '/_app/ventas': typeof AppVentasRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/clientes/': typeof AppClientesIndexRoute
-  '/_app/clientes/$clientId/historia': typeof AppClientesClientIdHistoriaRoute
-  '/_app/clientes/$clientId/': typeof AppClientesClientIdIndexRoute
+  '/_app/pacientes/': typeof AppPacientesIndexRoute
+  '/_app/pacientes/$clientId/historia': typeof AppPacientesClientIdHistoriaRoute
+  '/_app/pacientes/$clientId/': typeof AppPacientesClientIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,9 +156,9 @@ export interface FileRouteTypes {
     | '/roles'
     | '/usuarios'
     | '/ventas'
-    | '/clientes/'
-    | '/clientes/$clientId/historia'
-    | '/clientes/$clientId/'
+    | '/pacientes/'
+    | '/pacientes/$clientId/historia'
+    | '/pacientes/$clientId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/invitacion'
@@ -171,9 +171,9 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/ventas'
     | '/'
-    | '/clientes'
-    | '/clientes/$clientId/historia'
-    | '/clientes/$clientId'
+    | '/pacientes'
+    | '/pacientes/$clientId/historia'
+    | '/pacientes/$clientId'
   id:
     | '__root__'
     | '/_app'
@@ -187,9 +187,9 @@ export interface FileRouteTypes {
     | '/_app/usuarios'
     | '/_app/ventas'
     | '/_app/'
-    | '/_app/clientes/'
-    | '/_app/clientes/$clientId/historia'
-    | '/_app/clientes/$clientId/'
+    | '/_app/pacientes/'
+    | '/_app/pacientes/$clientId/historia'
+    | '/_app/pacientes/$clientId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -277,25 +277,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppVentasRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/clientes/': {
-      id: '/_app/clientes/'
-      path: '/clientes'
-      fullPath: '/clientes/'
-      preLoaderRoute: typeof AppClientesIndexRouteImport
+    '/_app/pacientes/': {
+      id: '/_app/pacientes/'
+      path: '/pacientes'
+      fullPath: '/pacientes/'
+      preLoaderRoute: typeof AppPacientesIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/clientes/$clientId/': {
-      id: '/_app/clientes/$clientId/'
-      path: '/clientes/$clientId'
-      fullPath: '/clientes/$clientId/'
-      preLoaderRoute: typeof AppClientesClientIdIndexRouteImport
+    '/_app/pacientes/$clientId/': {
+      id: '/_app/pacientes/$clientId/'
+      path: '/pacientes/$clientId'
+      fullPath: '/pacientes/$clientId/'
+      preLoaderRoute: typeof AppPacientesClientIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/clientes/$clientId/historia': {
-      id: '/_app/clientes/$clientId/historia'
-      path: '/clientes/$clientId/historia'
-      fullPath: '/clientes/$clientId/historia'
-      preLoaderRoute: typeof AppClientesClientIdHistoriaRouteImport
+    '/_app/pacientes/$clientId/historia': {
+      id: '/_app/pacientes/$clientId/historia'
+      path: '/pacientes/$clientId/historia'
+      fullPath: '/pacientes/$clientId/historia'
+      preLoaderRoute: typeof AppPacientesClientIdHistoriaRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -310,9 +310,9 @@ interface AppRouteChildren {
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppVentasRoute: typeof AppVentasRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppClientesIndexRoute: typeof AppClientesIndexRoute
-  AppClientesClientIdHistoriaRoute: typeof AppClientesClientIdHistoriaRoute
-  AppClientesClientIdIndexRoute: typeof AppClientesClientIdIndexRoute
+  AppPacientesIndexRoute: typeof AppPacientesIndexRoute
+  AppPacientesClientIdHistoriaRoute: typeof AppPacientesClientIdHistoriaRoute
+  AppPacientesClientIdIndexRoute: typeof AppPacientesClientIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -324,9 +324,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppUsuariosRoute: AppUsuariosRoute,
   AppVentasRoute: AppVentasRoute,
   AppIndexRoute: AppIndexRoute,
-  AppClientesIndexRoute: AppClientesIndexRoute,
-  AppClientesClientIdHistoriaRoute: AppClientesClientIdHistoriaRoute,
-  AppClientesClientIdIndexRoute: AppClientesClientIdIndexRoute,
+  AppPacientesIndexRoute: AppPacientesIndexRoute,
+  AppPacientesClientIdHistoriaRoute: AppPacientesClientIdHistoriaRoute,
+  AppPacientesClientIdIndexRoute: AppPacientesClientIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

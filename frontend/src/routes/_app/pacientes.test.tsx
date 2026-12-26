@@ -50,16 +50,16 @@ afterEach(() => {
 describe('clients screen', () => {
   it('lists the clients with the columns of the design', async () => {
     const fetchMock = mockClientsApi()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    expect(await screen.findByRole('heading', { name: 'Clientes' })).toBeInTheDocument()
-    expect(await screen.findByText('2 clientes registrados')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pacientes' })).toBeInTheDocument()
+    expect(await screen.findByText('2 pacientes registrados')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Cliente', 'Teléfono', 'Alergias', 'Cita de hoy', 'Última visita', 'Visitas'])
+    ).toEqual(['Paciente', 'Teléfono', 'Alergias', 'Cita de hoy', 'Última visita', 'Visitas'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -87,7 +87,7 @@ describe('clients screen', () => {
           }
         : undefined,
     )
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     const row = (await screen.findAllByRole('row'))[1] as HTMLElement
     expect(within(row).getByText('Sin preguntar')).toBeInTheDocument()
@@ -101,14 +101,14 @@ describe('clients screen', () => {
       if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument(clients) }
       return undefined
     })
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     const table = await screen.findByRole('table')
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Cliente', 'Teléfono', 'Cita de hoy', 'Última visita', 'Visitas'])
+    ).toEqual(['Paciente', 'Teléfono', 'Cita de hoy', 'Última visita', 'Visitas'])
     expect(within(table).queryByText('Penicilina')).not.toBeInTheDocument()
   })
 
@@ -120,13 +120,13 @@ describe('clients screen', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     const search = await screen.findByRole('searchbox', { name: 'Buscar por nombre o teléfono' })
     await user.type(search, 'lucia')
     await waitFor(() => expect(screen.queryByText('Ana López')).not.toBeInTheDocument())
     expect(screen.getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
-    expect(screen.getByText('2 clientes registrados')).toBeInTheDocument()
+    expect(screen.getByText('2 pacientes registrados')).toBeInTheDocument()
 
     await user.clear(search)
     await user.type(search, 'zoe')
@@ -147,9 +147,9 @@ describe('clients screen', () => {
         ? { status: 200, body: clientsDocument([clients[0] as ClientFixture]) }
         : undefined,
     )
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    expect(await screen.findByText('1 cliente registrado')).toBeInTheDocument()
+    expect(await screen.findByText('1 paciente registrado')).toBeInTheDocument()
   })
 
   it('registers a new client with the personal data of the clinical history', async () => {
@@ -160,10 +160,10 @@ describe('clients screen', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo paciente' })
     const form = within(dialog)
     expect(
       form.getByText('Nombre, sexo y teléfono son obligatorios. Lo demás se puede completar en su visita.'),
@@ -188,9 +188,9 @@ describe('clients screen', () => {
     const allergyQuestion = form.getByRole('radiogroup', { name: '¿Tiene alguna alergia?' })
     await user.click(within(allergyQuestion).getByRole('radio', { name: 'Sí' }))
     await user.type(form.getByLabelText('A qué'), 'Penicilina')
-    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
+    await user.click(form.getByRole('button', { name: 'Guardar paciente' }))
 
-    expect(await screen.findByText('Mariana Ruiz Soto se agregó a clientes')).toBeInTheDocument()
+    expect(await screen.findByText('Mariana Ruiz Soto se agregó a pacientes')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const posts = fetchMock.mock.calls.filter(
       ([input, init]) => pathOf(String(input)) === '/api/clients' && init?.method === 'POST',
@@ -221,10 +221,10 @@ describe('clients screen', () => {
   it('agrees the marital status with the sex', async () => {
     mockClientsApi()
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo paciente' }))
     const options = async () => {
       await user.click(form.getByRole('combobox', { name: 'Estado civil' }))
       const labels = (await screen.findAllByRole('option')).map((option) => option.textContent)
@@ -244,16 +244,16 @@ describe('clients screen', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo paciente' }))
     await user.type(form.getByLabelText('Nombre completo'), 'Jorge Peña')
     await user.click(form.getByRole('radio', { name: 'Hombre' }))
     await user.type(form.getByLabelText('Teléfono'), '5511112222')
-    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
+    await user.click(form.getByRole('button', { name: 'Guardar paciente' }))
 
-    expect(await screen.findByText('Jorge Peña se agregó a clientes')).toBeInTheDocument()
+    expect(await screen.findByText('Jorge Peña se agregó a pacientes')).toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
     expect(sentDocument(post?.[1])).toEqual({
       data: {
@@ -289,17 +289,17 @@ describe('clients screen', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo paciente' }))
     expect(form.queryByRole('radiogroup', { name: '¿Tiene alguna alergia?' })).not.toBeInTheDocument()
     await user.type(form.getByLabelText('Nombre completo'), 'Jorge Peña')
     await user.click(form.getByRole('radio', { name: 'Hombre' }))
     await user.type(form.getByLabelText('Teléfono'), '5511112222')
-    await user.click(form.getByRole('button', { name: 'Guardar cliente' }))
+    await user.click(form.getByRole('button', { name: 'Guardar paciente' }))
 
-    await screen.findByText('Jorge Peña se agregó a clientes')
+    await screen.findByText('Jorge Peña se agregó a pacientes')
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
     const sent = sentDocument(post?.[1]) as { data: { attributes: Record<string, unknown> } }
     expect(sent.data.attributes).not.toHaveProperty('has_allergies')
@@ -319,11 +319,11 @@ describe('clients screen', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo paciente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar paciente' }))
 
     expect(await within(dialog).findByText('Escribe nombre y apellido.')).toBeInTheDocument()
     expect(within(dialog).getByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
@@ -336,10 +336,10 @@ describe('clients screen', () => {
         ? { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view'] }) }
         : undefined,
     )
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    expect(await screen.findByText('2 clientes registrados')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Nuevo cliente' })).not.toBeInTheDocument()
+    expect(await screen.findByText('2 pacientes registrados')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nuevo paciente' })).not.toBeInTheDocument()
   })
 
   it('says so inside the form when the client cannot be saved', async () => {
@@ -347,13 +347,13 @@ describe('clients screen', () => {
       pathOf(url) === '/api/clients' && init?.method === 'POST' ? { status: 500 } : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo paciente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar paciente' }))
 
-    expect(await within(dialog).findByText('No pudimos guardar al cliente. Inténtalo de nuevo.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('No pudimos guardar al paciente. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 
   it('moves between pages when there are more clients than fit in one', async () => {
@@ -372,22 +372,22 @@ describe('clients screen', () => {
         : { status: 200, body: clientsDocument(clients, { total: 26, last_page: 2 }) }
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(await screen.findByText('Zoe Vargas')).toBeInTheDocument()
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-    expect(screen.getByText('26 clientes registrados')).toBeInTheDocument()
+    expect(screen.getByText('26 pacientes registrados')).toBeInTheDocument()
   })
 
   it('takes at most 10 digits in the phone and shows them as a phone number', async () => {
     mockClientsApi()
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const phone = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' })).getByLabelText('Teléfono')
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const phone = within(await screen.findByRole('dialog', { name: 'Nuevo paciente' })).getByLabelText('Teléfono')
     await user.type(phone, '55a1234-5678999')
 
     expect(phone).toHaveValue('55 1234 5678')
@@ -400,12 +400,12 @@ describe('personal data dialog', () => {
   it('opens from the name with the personal data of the clinical history', async () => {
     mockClientsApi()
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
-    expect(within(dialog).getByText('Revísalos con el cliente en cada visita.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Revísalos con el paciente en cada visita.')).toBeInTheDocument()
     expect(within(dialog).getByText('Lucía Fernández Ortiz')).toBeInTheDocument()
     expect(within(dialog).getByText('0 visitas')).toBeInTheDocument()
     expect(within(dialog).getByText('Alergia: Penicilina')).toBeInTheDocument()
@@ -426,7 +426,7 @@ describe('personal data dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Editar datos' })).toBeInTheDocument()
     expect(await within(dialog).findByRole('link', { name: 'Capturar historia clínica' })).toHaveAttribute(
       'href',
-      '/clientes/2/historia',
+      '/pacientes/2/historia',
     )
   })
 
@@ -451,7 +451,7 @@ describe('personal data dialog', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Jorge Peña/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
@@ -493,7 +493,7 @@ describe('personal data dialog', () => {
       return undefined
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes')
+    const { router } = renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
@@ -501,7 +501,7 @@ describe('personal data dialog', () => {
     await user.click(await within(dialog).findByRole('link', { name: 'Abrir expediente' }))
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/clientes/2')
+    expect(router.state.location.pathname).toBe('/pacientes/2')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -514,7 +514,7 @@ describe('personal data dialog', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
 
@@ -538,7 +538,7 @@ describe('personal data dialog', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
@@ -563,7 +563,7 @@ describe('personal data dialog', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
@@ -614,7 +614,7 @@ describe('personal data dialog', () => {
         : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
@@ -634,7 +634,7 @@ describe('personal data dialog', () => {
       pathOf(url) === '/api/clients/2' && init?.method === 'PATCH' ? { status: 500, body: {} } : undefined,
     )
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
 
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
@@ -660,7 +660,7 @@ describe('personal data dialog', () => {
       return respond(input, init)
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández Ortiz/ }))
     await user.click(await screen.findByRole('button', { name: 'Editar datos' }))
     const dialog = await screen.findByRole('dialog', { name: 'Editar datos personales' })

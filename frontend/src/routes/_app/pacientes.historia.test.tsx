@@ -108,12 +108,12 @@ afterEach(() => {
 describe('clinical history capture', () => {
   it('S1/S8: shows the client, the sections of the form and starts on «Heredofamiliares»', async () => {
     api()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Historia clínica' })).toBeInTheDocument()
     expect(await screen.findByText('Lucía Fernández, Mujer, 55 1234 5678')).toBeInTheDocument()
     expect(screen.getByText('Alergia: penicilina')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Expediente' })).toHaveAttribute('href', '/clientes/7')
+    expect(screen.getByRole('link', { name: 'Expediente' })).toHaveAttribute('href', '/pacientes/7')
     const nav = within(screen.getByRole('navigation', { name: 'Secciones de la historia clínica' }))
     expect(nav.getAllByRole('button').map((button) => button.textContent)).toEqual([
       '1Heredofamiliares',
@@ -134,7 +134,7 @@ describe('clinical history capture', () => {
   it('S2: marks relatives per disease, «Nadie» alone, the cancer type, and does not go on with a disease unmarked', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     const diabetesMother = await screen.findByRole('checkbox', { name: 'Diabetes: Madre' })
 
     await user.click(diabetesMother)
@@ -160,10 +160,10 @@ describe('clinical history capture', () => {
   it('S3: asks each yes/no question, opens its detail on «Sí» and does not go on until it is answered', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /No patológicos/ }))
 
-    expect(screen.getByText('Hábitos del cliente.')).toBeInTheDocument()
+    expect(screen.getByText('Hábitos del paciente.')).toBeInTheDocument()
     const smoking = screen.getByRole('radiogroup', { name: '¿Fuma?' })
     expect(screen.getByRole('radiogroup', { name: '¿Convive con personas que fuman?' })).toBeInTheDocument()
     expect(screen.queryByLabelText('¿Cuántos por día?')).not.toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('clinical history capture', () => {
   it('S3: shows the light and skin items in two columns with their «Especifique»', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Luz y medicamentos/ }))
     for (const item of ['Fototerapia', 'Luces LED', 'Sulfonamida', 'Tetraciclina', 'Fenotiazina'])
       expect(screen.getByRole('radiogroup', { name: item })).toBeInTheDocument()
@@ -220,7 +220,7 @@ describe('clinical history capture', () => {
   it('S8: «Guardar y salir» keeps the progress as a draft and goes back to the file', async () => {
     const fetchMock = api()
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes/7/historia')
+    const { router } = renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('checkbox', { name: 'Diabetes: Madre' }))
     await user.click(screen.getByRole('button', { name: /No patológicos/ }))
     await user.click(within(screen.getByRole('radiogroup', { name: '¿Fuma?' })).getByRole('radio', { name: 'Sí' }))
@@ -229,7 +229,7 @@ describe('clinical history capture', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar y salir' }))
 
     expect(await screen.findByText('Avance guardado')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/clientes/7')
+    expect(router.state.location.pathname).toBe('/pacientes/7')
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(sentDocument(put?.[1])).toEqual({
       data: {
@@ -256,7 +256,7 @@ describe('clinical history capture', () => {
       }),
     )
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     expect(await screen.findByRole('checkbox', { name: 'Hipertensión: Nadie' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: /No patológicos/ }))
     expect(
@@ -274,17 +274,17 @@ describe('clinical history capture', () => {
       return undefined
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes/7/historia')
+    const { router } = renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: 'Guardar y salir' }))
 
     expect(await screen.findByText('No pudimos guardar la historia. Inténtalo de nuevo.')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/clientes/7/historia')
+    expect(router.state.location.pathname).toBe('/pacientes/7/historia')
   })
 
   it('S8: «Datos personales» shows the client data without leaving the history', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Datos personales' }))
     expect(dialog.getByText('Contadora')).toBeInTheDocument()
@@ -293,7 +293,7 @@ describe('clinical history capture', () => {
 
   it('S4: leaves the gynecological section out for a man', async () => {
     api({ data: null }, clientFixture({ id: 7, name: 'Iván Franco', sex: 'male' }))
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     const nav = within(await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' }))
     expect(nav.getAllByRole('button').map((button) => button.textContent)).toEqual([
       '1Heredofamiliares',
@@ -311,10 +311,10 @@ describe('clinical history capture', () => {
   it('S4: asks first whether the gynecological section is answered, and only then its data', async () => {
     const fetchMock = api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Ginecoobstétricos/ }))
     expect(
-      screen.getByText('Son preguntas íntimas: hazlas en privado. El cliente puede no contestarlas.'),
+      screen.getByText('Son preguntas íntimas: hazlas en privado. El paciente puede no contestarlas.'),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
@@ -363,7 +363,7 @@ describe('clinical history capture', () => {
   it('S3: asks the aesthetic treatments with product, month and zone, and the filler kind as a choice', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Médico estéticos/ }))
     expect(screen.getByText('Tratamientos estéticos que ya se haya hecho, aquí o en otro lugar.')).toBeInTheDocument()
     const fillers = screen.getByRole('radiogroup', { name: '¿Se ha aplicado rellenos?' })
@@ -383,9 +383,9 @@ describe('clinical history capture', () => {
   it('S5: needs the reason for the visit in the client words', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Motivo de consulta/ }))
-    expect(screen.getByText('Con las palabras del cliente.')).toBeInTheDocument()
+    expect(screen.getByText('Con las palabras del paciente.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByText('Completa este dato.')).toBeInTheDocument()
@@ -399,7 +399,7 @@ describe('clinical history capture', () => {
   it('S6: lets the assessment wait, and shows it done with diagnosis and plan', async () => {
     api()
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     const assessment = await screen.findByRole('button', { name: /Valoración médica/ })
     await user.click(assessment)
     expect(screen.getByText('La llena la médica. Puedes guardar la historia sin esta sección.')).toBeInTheDocument()
@@ -422,7 +422,7 @@ describe('clinical history capture', () => {
   it('S7: reviews the answers as the design summarizes them, and warns the specialist', async () => {
     api(pausedWith(answered))
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
     expect(screen.getByText('Lean el resumen con calma antes de firmar.')).toBeInTheDocument()
 
@@ -447,7 +447,7 @@ describe('clinical history capture', () => {
   it('S7: lists what is missing with a way to each section, and cannot be saved yet', async () => {
     api(pausedWith({ ...answered, reason: '', questions: { ...answered.questions, obesity: undefined } }))
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
 
     const missing = screen.getByText('Faltan datos').closest('[role="alert"]') as HTMLElement
@@ -469,11 +469,11 @@ describe('clinical history capture', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FIRMA')
     const fetchMock = api(pausedWith(answered))
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes/7/historia')
+    const { router } = renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
     const save = screen.getByRole('button', { name: 'Guardar historia clínica' })
     expect(save).toBeDisabled()
-    expect(screen.getByText('Firma del cliente')).toBeInTheDocument()
+    expect(screen.getByText('Firma del paciente')).toBeInTheDocument()
 
     const pad = screen.getByLabelText('Área de firma')
     pad.setPointerCapture = vi.fn()
@@ -482,7 +482,7 @@ describe('clinical history capture', () => {
     fireEvent.pointerUp(pad, { pointerId: 1 })
     expect(save).toBeDisabled()
     await user.click(
-      screen.getByRole('checkbox', { name: 'El cliente leyó el resumen y confirma que la información es correcta.' }),
+      screen.getByRole('checkbox', { name: 'El paciente leyó el resumen y confirma que la información es correcta.' }),
     )
     expect(save).toBeEnabled()
 
@@ -494,7 +494,7 @@ describe('clinical history capture', () => {
     await user.click(save)
 
     expect(await screen.findByText('Historia clínica guardada')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/clientes/7')
+    expect(router.state.location.pathname).toBe('/pacientes/7')
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
     expect(sentDocument(put?.[1])).toEqual({
       data: {
@@ -514,14 +514,14 @@ describe('clinical history capture', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FIRMA')
     api(pausedWith(answered))
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
     const pad = screen.getByLabelText('Área de firma')
     pad.setPointerCapture = vi.fn()
     fireEvent.pointerDown(pad, { clientX: 10, clientY: 10, pointerId: 1 })
     fireEvent.pointerMove(pad, { clientX: 40, clientY: 30, pointerId: 1 })
     fireEvent.pointerUp(pad, { pointerId: 1 })
-    await user.click(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ }))
+    await user.click(screen.getByRole('checkbox', { name: /El paciente leyó el resumen/ }))
 
     await user.click(screen.getByRole('button', { name: 'Anterior' }))
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
@@ -538,20 +538,20 @@ describe('clinical history capture', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FIRMA')
     api(pausedWith(answered))
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
     const pad = screen.getByLabelText('Área de firma')
     pad.setPointerCapture = vi.fn()
     fireEvent.pointerDown(pad, { clientX: 10, clientY: 10, pointerId: 1 })
     fireEvent.pointerMove(pad, { clientX: 40, clientY: 30, pointerId: 1 })
     fireEvent.pointerUp(pad, { pointerId: 1 })
-    await user.click(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ }))
+    await user.click(screen.getByRole('checkbox', { name: /El paciente leyó el resumen/ }))
     expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: /Motivo de consulta/ }))
     await user.click(screen.getByRole('button', { name: /Revisión y firma/ }))
     expect(screen.getByRole('button', { name: 'Guardar historia clínica' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /El paciente leyó el resumen/ })).not.toBeChecked()
   })
 
   it('S8: reopens a paused history whose cleared fields the API stored as null', async () => {
@@ -564,7 +564,7 @@ describe('clinical history capture', () => {
       }),
     )
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /No patológicos/ }))
     expect(screen.getByLabelText('Años de consumo o exposición')).toHaveValue(5)
     await user.click(screen.getByRole('button', { name: /Revisión y firma/ }))
@@ -590,14 +590,14 @@ describe('clinical history capture', () => {
       return respond(input, init)
     })
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: /Revisión y firma/ }))
     const pad = screen.getByLabelText('Área de firma')
     pad.setPointerCapture = vi.fn()
     fireEvent.pointerDown(pad, { clientX: 10, clientY: 10, pointerId: 1 })
     fireEvent.pointerMove(pad, { clientX: 40, clientY: 30, pointerId: 1 })
     fireEvent.pointerUp(pad, { pointerId: 1 })
-    await user.click(screen.getByRole('checkbox', { name: /El cliente leyó el resumen/ }))
+    await user.click(screen.getByRole('checkbox', { name: /El paciente leyó el resumen/ }))
 
     await user.click(screen.getByRole('button', { name: 'Guardar historia clínica' }))
     expect(screen.getByRole('button', { name: 'Guardar y salir' })).toBeDisabled()
@@ -613,20 +613,20 @@ describe('clinical history capture', () => {
       fails && pathOf(String(input)) === historyUrl ? new Response(null, { status: 500 }) : respond(input, init),
     )
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes/7/historia')
+    const { router } = renderApp('/pacientes/7/historia')
 
     expect(await screen.findByText('No pudimos cargar la historia clínica. Inténtalo de nuevo.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver al expediente' })).toHaveAttribute('href', '/clientes/7')
+    expect(screen.getByRole('link', { name: 'Volver al expediente' })).toHaveAttribute('href', '/pacientes/7')
     fails = false
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('button', { name: /Revisión y firma/ })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/clientes/7/historia')
+    expect(router.state.location.pathname).toBe('/pacientes/7/historia')
   })
 
   it('stops every text answer at the length the server keeps', async () => {
     api(pausedWith(answered))
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
 
     const limits: Record<string, string> = {}
@@ -654,7 +654,7 @@ describe('clinical history capture', () => {
         : respond(input, init),
     )
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     await user.click(await screen.findByRole('button', { name: 'Guardar y salir' }))
 
     expect(await screen.findByText('El plan de tratamiento es demasiado largo.')).toBeInTheDocument()
@@ -673,7 +673,7 @@ describe('clinical history capture', () => {
       return respond(input, init)
     })
     const user = userEvent.setup()
-    renderApp('/clientes/7/historia')
+    renderApp('/pacientes/7/historia')
     const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
     await user.click(within(nav).getByRole('button', { name: /Motivo de consulta/ }))
     await user.click(screen.getByRole('button', { name: 'Guardar y salir' }))
@@ -694,12 +694,12 @@ describe('clinical history capture', () => {
         : respond(input, init),
     )
     const user = userEvent.setup()
-    const { router } = renderApp('/clientes/7')
+    const { router } = renderApp('/pacientes/7')
     await screen.findByRole('region', { name: 'Historia clínica' })
 
     // Someone else saves this history meanwhile.
     stored = pausedWith({ ...answered, reason: 'Acné en la frente' })
-    await router.navigate({ to: '/clientes/$clientId/historia', params: { clientId: '7' } })
+    await router.navigate({ to: '/pacientes/$clientId/historia', params: { clientId: '7' } })
     const nav = await screen.findByRole('navigation', { name: 'Secciones de la historia clínica' })
     await user.click(within(nav).getByRole('button', { name: /Motivo de consulta/ }))
 

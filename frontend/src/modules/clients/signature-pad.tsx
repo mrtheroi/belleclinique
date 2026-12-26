@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 const WIDTH = 600
 const HEIGHT = 150
 
-/** «Firma del cliente»: drawn with the finger, a pen or the mouse; hands over the drawing as a PNG. */
+/** «Firma del paciente»: drawn with the finger, a pen or the mouse; hands over the drawing as a PNG. */
 export function SignaturePad({ onChange }: { onChange: (signature: string | null) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
@@ -22,7 +22,7 @@ export function SignaturePad({ onChange }: { onChange: (signature: string | null
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-medium">Firma del cliente</span>
+        <span className="text-sm font-medium">Firma del paciente</span>
         <Button
           type="button"
           size="sm"

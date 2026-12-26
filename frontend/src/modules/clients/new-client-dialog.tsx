@@ -61,12 +61,12 @@ export function NewClientDialog({ open, onOpenChange, ...formProps }: NewClientD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Nuevo cliente</DialogTitle>
+          <DialogTitle>Nuevo paciente</DialogTitle>
           <DialogDescription>
             Nombre, sexo y teléfono son obligatorios. Lo demás se puede completar en su visita.
           </DialogDescription>
         </DialogHeader>
-        {open && <ClientForm submitLabel="Guardar cliente" onCancel={() => onOpenChange(false)} {...formProps} />}
+        {open && <ClientForm submitLabel="Guardar paciente" onCancel={() => onOpenChange(false)} {...formProps} />}
       </DialogContent>
     </Dialog>
   )

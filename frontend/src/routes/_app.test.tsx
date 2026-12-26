@@ -22,7 +22,7 @@ describe('app shell', () => {
 
     const menu = await screen.findByRole('navigation', { name: 'Módulos' })
     const groups = {
-      Operación: ['Inicio', 'Agenda', 'Clientes', 'Expedientes'],
+      Operación: ['Inicio', 'Agenda', 'Pacientes', 'Expedientes'],
       Negocio: ['Ventas y caja', 'Inventario', 'Reportes'],
       Configuración: ['Usuarios', 'Roles y permisos'],
     }
@@ -195,7 +195,7 @@ describe('app shell', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Inicio', 'Clientes', 'Reportes'])
+    ).toEqual(['Inicio', 'Pacientes', 'Reportes'])
     expect(within(nav).queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
   })
 

@@ -31,7 +31,7 @@ export function ClientHistoryCard({ client, history, canCapture, canUpdate }: Cl
         {(captured ? canUpdate : canCapture) && (
           <CardAction>
             <Button asChild size="sm" variant={captured ? 'outline' : 'default'}>
-              <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }}>
+              <Link to="/pacientes/$clientId/historia" params={{ clientId: client.id }}>
                 <ClipboardPlus />
                 {captured ? 'Actualizar' : history !== null ? 'Continuar' : 'Capturar'}
               </Link>

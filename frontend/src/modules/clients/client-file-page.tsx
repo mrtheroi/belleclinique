@@ -36,7 +36,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   const queryClient = useQueryClient()
 
   if (error !== null) {
-    return <ScreenLoadError title="Clientes" error={error} />
+    return <ScreenLoadError title="Pacientes" error={error} />
   }
   if (client === undefined) {
     return null
@@ -47,9 +47,9 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   return (
     <>
       <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit font-normal text-muted-foreground">
-        <Link to="/clientes">
+        <Link to="/pacientes">
           <ChevronLeft />
-          Clientes
+          Pacientes
         </Link>
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-4">

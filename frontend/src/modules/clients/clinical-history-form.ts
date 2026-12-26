@@ -7,7 +7,7 @@ import type { Answered, HistoryAnswers } from './clinical-history-api'
 
 export const SECTIONS = [
   { title: 'Heredofamiliares', description: 'Marca qué familiares la han tenido. Si nadie, marca «Nadie».' },
-  { title: 'No patológicos', description: 'Hábitos del cliente.' },
+  { title: 'No patológicos', description: 'Hábitos del paciente.' },
   { title: 'Patológicos', description: 'Pregunta una por una. Si contesta que sí, anota el detalle.' },
   {
     title: 'Luz y medicamentos',
@@ -16,10 +16,10 @@ export const SECTIONS = [
   { title: 'Enfermedades de la piel', description: '¿Tiene o ha tenido alguna?' },
   {
     title: 'Ginecoobstétricos',
-    description: 'Son preguntas íntimas: hazlas en privado. El cliente puede no contestarlas.',
+    description: 'Son preguntas íntimas: hazlas en privado. El paciente puede no contestarlas.',
   },
   { title: 'Médico estéticos', description: 'Tratamientos estéticos que ya se haya hecho, aquí o en otro lugar.' },
-  { title: 'Motivo de consulta', description: 'Con las palabras del cliente.' },
+  { title: 'Motivo de consulta', description: 'Con las palabras del paciente.' },
   { title: 'Valoración médica', description: 'La llena la médica. Puedes guardar la historia sin esta sección.' },
   { title: 'Revisión y firma', description: 'Lean el resumen con calma antes de firmar.' },
 ] as const

@@ -96,10 +96,10 @@ it('name uniqueness ignores accents, case and spaces; own name allowed when corr
     $other = Client::factory()->create(['name' => 'Ana López']);
 
     $this->postJson('/api/clients', document('clients', clientAttributes(['name' => '  lucia   FERNANDEZ ortiz '])))
-        ->assertJsonApiValidationErrors(['name' => 'Ya hay un cliente con ese nombre.']);
+        ->assertJsonApiValidationErrors(['name' => 'Ya hay un paciente con ese nombre.']);
     $this->patchJson('/api/clients/'.$lucia->id, document('clients', clientAttributes(['name' => 'LUCÍA fernández ortiz']), $lucia->id))->assertOk();
     $this->patchJson('/api/clients/'.$lucia->id, document('clients', clientAttributes(['name' => 'ana lopez']), $lucia->id))
-        ->assertJsonApiValidationErrors(['name' => 'Ya hay un cliente con ese nombre.']);
+        ->assertJsonApiValidationErrors(['name' => 'Ya hay un paciente con ese nombre.']);
     $r = $this->postJson('/api/clients', document('clients', clientAttributes(['name' => 'Ana'])));
     expect(collect($r->json('errors'))->pluck('detail')->all())->toBe(['Escribe nombre y apellido.']);
 });
