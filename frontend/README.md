@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.5.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.5.1** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
