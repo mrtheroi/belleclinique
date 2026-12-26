@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Services;
 
 use App\Models\Client;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -31,12 +32,12 @@ final class ClientService
     /**
      * @return LengthAwarePaginator<int, Client>
      */
-    public function list(int $pageNumber, int $pageSize, string $search = ''): LengthAwarePaginator
+    public function list(User $viewer, int $pageNumber, int $pageSize, string $search = ''): LengthAwarePaginator
     {
         $isPhone = $search !== '' && preg_match('/^[\d\s\-().+]+$/', $search) === 1;
         $digits = preg_replace('/\D/', '', $search) ?? '';
 
-        return Client::query()->with('specialist')
+        return Client::query()->visibleTo($viewer)->with('specialist')
             ->when($isPhone, fn (Builder $query) => $query->whereRaw("phone like ? escape '\\'", [self::escapeLike($digits).'%']))
             ->when($search !== '' && ! $isPhone, fn (Builder $query) => $query->whereRaw(
                 "search_name like ? escape '\\'", ['%'.self::escapeLike(Client::searchable($search)).'%']

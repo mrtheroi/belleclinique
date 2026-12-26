@@ -6,8 +6,11 @@ namespace App\Models;
 
 use App\Modules\Clients\Enums\MaritalStatus;
 use App\Modules\Clients\Enums\Sex;
+use App\Modules\Users\Enums\Role;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -113,5 +116,33 @@ class Client extends Model
     public function specialist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'specialist_id');
+    }
+
+    /**
+     * The patients this person may see: a specialist only those in her charge, everyone else all of them.
+     *
+     * @param  Builder<Client>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $viewer): void
+    {
+        if ($viewer->hasRole(Role::Specialist->value)) {
+            $query->where('specialist_id', $viewer->id);
+        }
+    }
+
+    /**
+     * A patient in a route is found only among those the signed-in person may see, so any other answers 404.
+     *
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    #[\Override]
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        $viewer = auth()->user();
+        $query = self::query()->where($field ?? $this->getRouteKeyName(), $value);
+
+        return $viewer instanceof User ? $query->visibleTo($viewer)->first() : $query->first();
     }
 }

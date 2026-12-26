@@ -278,6 +278,8 @@ Respuesta de `GET /api/roles/2`:
 | `GET` | `/api/clients/{client}/notes` | `records.view` |
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
 
+Quien tiene el rol Especialista solo ve a las pacientes que tiene a cargo: la lista solo las trae a ellas y cualquier otra responde 404.
+
 Cada paciente trae `specialist: { "id": "3", "name": "Dra. Mariana Ortega" }`, o `null` si nadie la tiene a cargo.
 
 `POST /api/clients` (solo `name`, `sex` y `phone` son obligatorios; las alergias solo con `records.view`):
