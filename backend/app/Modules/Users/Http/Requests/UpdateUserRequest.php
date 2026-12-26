@@ -6,7 +6,7 @@ namespace App\Modules\Users\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
-use App\Modules\Specialists\Enums\Area;
+use App\Modules\Specialists\Http\Requests\ValidatesSpecialistProfile;
 use App\Modules\Specialists\Services\SpecialistService;
 use App\Modules\Users\Enums\Role;
 use Closure;
@@ -16,6 +16,8 @@ use Illuminate\Validation\Validator;
 
 final class UpdateUserRequest extends DocumentRequest
 {
+    use ValidatesSpecialistProfile;
+
     protected function resourceType(): string
     {
         return 'users';
@@ -36,10 +38,7 @@ final class UpdateUserRequest extends DocumentRequest
         return [
             'role' => ['sometimes', Rule::enum(Role::class)],
             'is_active' => ['sometimes', 'boolean'],
-            'specialist' => ['sometimes', 'nullable', 'array:areas,room'],
-            'specialist.areas' => [Rule::requiredIf($this->givesProfile(...)), 'array'],
-            'specialist.areas.*' => [Rule::enum(Area::class)],
-            'specialist.room' => [Rule::requiredIf($this->givesProfile(...)), 'string', 'max:100'],
+            ...$this->specialistProfileRules($this->givesProfile(...)),
             'hand_over_to' => ['bail', 'nullable', 'string', function (string $attribute, string $value, Closure $fail): void {
                 $to = app(SpecialistService::class)->find($value);
                 if ($to === null || $to->is($this->target())) {
@@ -92,10 +91,7 @@ final class UpdateUserRequest extends DocumentRequest
         return [
             'role.enum' => 'Elige un rol.',
             'is_active.boolean' => 'Indica si tiene acceso.',
-            'specialist.areas.required' => 'Elige al menos un área.',
-            'specialist.areas.*' => 'Elige facial, inyectables o corporales.',
-            'specialist.room.required' => 'Escribe su cabina o consultorio.',
-            'specialist.room.max' => 'Escribe una cabina más corta.',
+            ...$this->specialistProfileMessages(),
         ];
     }
 
@@ -115,32 +111,10 @@ final class UpdateUserRequest extends DocumentRequest
     }
 
     /** Whether the request gives her a profile, even an empty one, rather than removing it. */
-    private function givesProfile(): bool
-    {
-        return $this->has('specialist') && $this->input('specialist') !== null;
-    }
-
     /** Whether the request says anything about her specialist profile. */
     public function touchesSpecialist(): bool
     {
         return $this->has('specialist');
-    }
-
-    /**
-     * @return array{areas: list<string>, room: string}|null
-     */
-    public function specialist(): ?array
-    {
-        $profile = $this->validated('specialist');
-        if (! is_array($profile)) {
-            return null;
-        }
-        /** @var list<string> $areas */
-        $areas = array_values(array_filter((array) ($profile['areas'] ?? []), 'is_string'));
-
-        $room = $profile['room'] ?? '';
-
-        return ['areas' => $areas, 'room' => is_string($room) ? trim($room) : ''];
     }
 
     public function role(): ?Role
