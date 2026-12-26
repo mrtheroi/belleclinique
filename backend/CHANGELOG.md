@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.1] - 2026-12-26
+
+### Corregido
+
+- **Cambiar especialista**: Un `specialist_id` que no es texto responde «Elige a la especialista.» en lugar de un error 500
+- **Historial de cambios**: Dos cambios casi al mismo tiempo quedan registrados uno después del otro; el cambio lee a la especialista actual del paciente con un bloqueo de fila
+
+---
+
 ## [0.5.0] - 2026-12-26
 
 ### Agregado

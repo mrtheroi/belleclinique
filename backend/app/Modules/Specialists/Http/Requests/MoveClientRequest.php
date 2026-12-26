@@ -24,7 +24,7 @@ final class MoveClientRequest extends DocumentRequest
     public function rules(): array
     {
         return [
-            'specialist_id' => ['present', 'nullable', 'string', function (string $attribute, string $value, Closure $fail): void {
+            'specialist_id' => ['bail', 'present', 'nullable', 'string', function (string $attribute, string $value, Closure $fail): void {
                 if ($this->specialists()->find($value) === null) {
                     $fail('Elige a alguien que sea especialista.');
                 }

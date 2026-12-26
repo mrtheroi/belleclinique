@@ -18,6 +18,9 @@ final class ClientSpecialistService
     public function move(Client $client, User $actor, ?User $specialist): ClientSpecialistChange
     {
         return DB::transaction(function () use ($client, $actor, $specialist): ClientSpecialistChange {
+            // Read who has her now, locked, so two moves at once record one after the other.
+            $client = Client::query()->lockForUpdate()->findOrFail($client->id);
+
             $change = new ClientSpecialistChange;
             $change->client_id = $client->id;
             $change->from_id = $client->specialist_id;

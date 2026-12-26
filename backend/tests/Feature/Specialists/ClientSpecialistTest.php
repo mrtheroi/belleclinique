@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Client;
+use App\Modules\Specialists\Services\ClientSpecialistService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -118,4 +119,30 @@ it('lets an assistant who can only see patients read the moves but not move them
     $this->getJson('/api/clients/'.$client->id.'/specialist-changes')->assertOk();
     $this->getJson('/api/specialists')->assertOk();
     $this->postJson('/api/clients/'.$client->id.'/specialist-changes', document('specialist-changes', ['specialist_id' => null]))->assertForbidden();
+});
+
+it('answers a specialist that is not a text with a validation error', function (): void {
+    $client = Client::factory()->create();
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->postJson('/api/clients/'.$client->id.'/specialist-changes', document('specialist-changes', ['specialist_id' => ['3']]))
+        ->assertJsonApiValidationErrors(['specialist_id' => 'Elige a la especialista.']);
+});
+
+it('records the move from whoever has the patient now, even if another move just happened', function (): void {
+    $mariana = userWithRole(Role::Specialist, ['name' => 'Dra. Mariana Ortega']);
+    $paola = userWithRole(Role::Specialist, ['name' => 'Paola Ríos']);
+    $karla = userWithRole(Role::Specialist, ['name' => 'Karla Medina']);
+    $secretary = userWithRole(Role::Administrator);
+    $client = Client::factory()->create();
+    $client->specialist_id = $mariana->id;
+    $client->save();
+    $seenBeforeTheOtherMove = Client::query()->findOrFail($client->id);
+
+    $moves = app(ClientSpecialistService::class);
+    $moves->move(Client::query()->findOrFail($client->id), $secretary, $paola);
+    $change = $moves->move($seenBeforeTheOtherMove, $secretary, $karla);
+
+    expect($change->from?->name)->toBe('Paola Ríos')
+        ->and($client->fresh()?->specialist_id)->toBe($karla->id);
 });
