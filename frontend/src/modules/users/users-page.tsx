@@ -9,11 +9,23 @@ import { Button } from '@/components/ui/button'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
-import { SpecialistDialog, type SpecialistProfile } from '@/modules/specialists/specialist-dialog'
+import {
+  SpecialistDialog,
+  type SpecialistProfile,
+  type SpecialistRemoval,
+} from '@/modules/specialists/specialist-dialog'
 import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
 import { UsersTable } from './users-table'
-import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
+import {
+  type UserChanges,
+  type UserListItem,
+  inviteUser,
+  resendInvitation,
+  roleSchema,
+  updateUser,
+  usersQuery,
+} from './users-api'
 
 /** How the count of users with access changes when a user is replaced by its updated version. */
 function activeDelta(users: UserListItem[], updated: UserListItem): number {
@@ -82,6 +94,29 @@ export function UsersPage() {
     },
   })
 
+  const removeSpecialist = useMutation({
+    mutationFn: ({ user, removal }: { user: UserListItem; removal: SpecialistRemoval }) =>
+      updateUser(user.id, {
+        specialist: null,
+        ...(removal.handOverTo === undefined ? {} : { hand_over_to: removal.handOverTo }),
+        ...(removal.role === undefined ? {} : { role: roleSchema.parse(removal.role) }),
+      }),
+    onSuccess: (updated, { user }) => {
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : {
+              ...current,
+              users: current.users.map((each) => (each.id === updated.id ? updated : each)),
+              specialists: current.specialists - 1,
+            },
+      )
+      void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
+      setSpecialistOf(null)
+      notify(`${user.name} ya no es especialista`)
+    },
+  })
+
   const resend = useMutation({
     mutationFn: (user: UserListItem) => resendInvitation(user.id),
     onSuccess: (_result, user) => notify(`Invitación reenviada a ${user.name}`),
@@ -100,6 +135,10 @@ export function UsersPage() {
   }
   const specialistFailed =
     saveSpecialist.isError && specialistFieldErrors.areas === undefined && specialistFieldErrors.room === undefined
+  const removalServerErrors = validationErrors(removeSpecialist.error)
+  const removalErrors = { handOverTo: removalServerErrors.hand_over_to, role: removalServerErrors.role }
+  const removalFailed =
+    removeSpecialist.isError && removalErrors.handOverTo === undefined && removalErrors.role === undefined
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
   const specialists = page?.specialists ?? 0
@@ -136,6 +175,7 @@ export function UsersPage() {
           onResendInvitation={(user) => resend.mutate(user)}
           onSpecialistEdit={(user) => {
             saveSpecialist.reset()
+            removeSpecialist.reset()
             setSpecialistOf(user)
           }}
           onAccessChange={(user, isActive) =>
@@ -160,9 +200,11 @@ export function UsersPage() {
         others={(roomsInUse ?? []).filter((each) => each.id !== specialistOf?.id)}
         onClose={() => setSpecialistOf(null)}
         onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
+        onRemove={(removal) => specialistOf !== null && removeSpecialist.mutate({ user: specialistOf, removal })}
         errors={specialistFieldErrors}
-        formError={specialistFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
-        isSubmitting={saveSpecialist.isPending}
+        removalErrors={removalErrors}
+        formError={specialistFailed || removalFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
+        isSubmitting={saveSpecialist.isPending || removeSpecialist.isPending}
       />
       <InviteUserDialog
         open={inviteOpen}

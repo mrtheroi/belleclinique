@@ -18,7 +18,7 @@ const userResourceSchema = resourceSchema('users', {
   /** Access on its own: a pending invitation can be suspended too. */
   is_active: z.boolean(),
   last_login_at: z.string().nullable(),
-  specialist: z.object({ areas: z.array(areaSchema), room: z.string() }).nullable(),
+  specialist: z.object({ areas: z.array(areaSchema), room: z.string(), patients: z.number() }).nullable(),
 })
 
 const roleResourceSchema = resourceSchema('roles', {
@@ -97,6 +97,8 @@ export type UserChanges = {
   role?: Role
   is_active?: boolean
   specialist?: { areas: Area[]; room: string } | null
+  /** Who keeps her patients when her profile is removed; `null` leaves them without one. */
+  hand_over_to?: string | null
 }
 
 export async function updateUser(id: string, changes: UserChanges): Promise<UserListItem> {
