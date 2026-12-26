@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-26
+
+### Agregado
+
+- **Especialista a cargo**: Cada paciente tiene a lo sumo una especialista a cargo
+  - `GET /api/clients` y `GET /api/clients/{client}` muestran `specialist: {id, name}` (o `null`); la lista la carga en una sola consulta
+  - La especialista se identifica por su usuario, así su historial se conserva aunque se le quite el perfil
+- **Cambiar especialista**: `POST /api/clients/{client}/specialist-changes` (`clients.update`) con `specialist_id` o `null` para dejarla sin nadie
+  - Solo acepta a alguien con perfil de especialista y acceso activo
+- **Historial de cambios**: `GET /api/clients/{client}/specialist-changes` (`clients.view`): de quién a quién, quién lo movió y cuándo, del más reciente al más antiguo
+- **Especialistas**: `GET /api/specialists` (`clients.view`): quienes tienen perfil y acceso activo, con sus áreas y su cabina, por nombre
+- **Migración**: Columna `clients.specialist_id` y tabla `client_specialist_changes` (requiere `php artisan migrate`)
+
+---
+
 ## [0.4.1] - 2026-12-26
 
 ### Cambiado
