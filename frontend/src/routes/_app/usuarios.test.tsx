@@ -74,13 +74,13 @@ describe('users screen', () => {
     renderApp('/usuarios')
 
     expect(await screen.findByRole('heading', { name: 'Usuarios' })).toBeInTheDocument()
-    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    expect(await screen.findByText('3 activos de 4, 0 especialistas')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Usuario', 'Rol', 'Último acceso', 'Estado', 'Acceso'])
+    ).toEqual(['Usuario', 'Rol', 'Especialista', 'Estado', 'Acceso'])
 
     const rows = within(table).getAllByRole('row').slice(1)
     const own = rows[0] as HTMLElement
@@ -274,7 +274,7 @@ describe('users screen', () => {
     expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Invitar usuario' })).not.toBeInTheDocument()
     expect(await screen.findByText('sofia@belleclinique.test')).toBeInTheDocument()
-    expect(screen.getByText('4 activos de 5')).toBeInTheDocument()
+    expect(screen.getByText('4 activos de 5, 0 especialistas')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/users', 'POST')).toEqual([
       {
         data: {
@@ -396,7 +396,7 @@ describe('users screen', () => {
     renderApp('/usuarios')
 
     expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
-    expect(screen.getByText('25 activos de 26')).toBeInTheDocument()
+    expect(screen.getByText('25 activos de 26, 0 especialistas')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
 
@@ -417,7 +417,34 @@ describe('users screen', () => {
     mockUsersApi()
     renderApp('/usuarios')
 
-    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    expect(await screen.findByText('3 activos de 4, 0 especialistas')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument()
+  })
+})
+
+describe('specialists on the users screen', () => {
+  it('shows who is a specialist, with her areas and room, and offers it to the rest', async () => {
+    const listed: UserListFixture[] = [
+      users[0]!,
+      { ...users[1]!, specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } },
+      users[2]!,
+      users[3]!,
+    ]
+    mockUsersApi(undefined, listed)
+    renderApp('/usuarios')
+
+    const claudia = await screen.findByRole('row', { name: /Claudia Mena/ })
+    expect(within(claudia).getByText('Faciales')).toBeInTheDocument()
+    expect(within(claudia).getByText('Inyectables')).toBeInTheDocument()
+    expect(within(claudia).getByText('Cabina 2')).toBeInTheDocument()
+    expect(within(claudia).getByRole('button', { name: 'Editar especialista: Claudia Mena' })).toBeInTheDocument()
+
+    const paola = screen.getByRole('row', { name: /Paola Ríos/ })
+    expect(within(paola).getByRole('button', { name: 'Marcar como especialista a Paola Ríos' })).toBeInTheDocument()
+    const jorge = screen.getByRole('row', { name: /Jorge Pineda/ })
+    expect(within(jorge).getByText('No')).toBeInTheDocument()
+    expect(within(jorge).queryByRole('button', { name: /especialista/ })).not.toBeInTheDocument()
+
+    expect(screen.getByText('3 activos de 4, 1 especialista')).toBeInTheDocument()
   })
 })

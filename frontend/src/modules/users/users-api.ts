@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
 import { relatedIdentifiers, requestDocument, resourceSchema } from '@/lib/json-api'
+import { areaSchema } from '@/modules/specialists/areas'
 
 export const ROLES = ['Administración', 'Asistente', 'Especialista'] as const
 
@@ -17,6 +18,7 @@ const userResourceSchema = resourceSchema('users', {
   /** Access on its own: a pending invitation can be suspended too. */
   is_active: z.boolean(),
   last_login_at: z.string().nullable(),
+  specialist: z.object({ areas: z.array(areaSchema), room: z.string() }).nullable(),
 })
 
 const roleResourceSchema = resourceSchema('roles', {

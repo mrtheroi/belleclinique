@@ -72,7 +72,11 @@ export function UsersPage() {
   const inviteErrors: InviteErrors = validationErrors(invite.error)
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
-  const subtitle = page === undefined ? undefined : `${page.active} activos de ${page.total}`
+  const specialists = page?.users.filter((user) => user.specialist !== null).length ?? 0
+  const subtitle =
+    page === undefined
+      ? undefined
+      : `${page.active} activos de ${page.total}, ${specialists} ${specialists === 1 ? 'especialista' : 'especialistas'}`
 
   return (
     <>
@@ -100,6 +104,7 @@ export function UsersPage() {
             })
           }
           onResendInvitation={(user) => resend.mutate(user)}
+          onSpecialistEdit={() => undefined}
           onAccessChange={(user, isActive) =>
             update.mutate({
               user,

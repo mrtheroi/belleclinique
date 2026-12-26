@@ -32,6 +32,7 @@ export type UserListFixture = {
   /** Defaults to what the status implies; a pending invitation can be suspended too. */
   is_active?: boolean
   last_login_at: string | null
+  specialist?: { areas: ('facial' | 'injectable' | 'body')[]; room: string } | null
 }
 
 const roleIds = { Administración: '1', Asistente: '2', Especialista: '3' } as const
@@ -55,6 +56,7 @@ function userObject(user: UserListFixture) {
       status: user.status,
       is_active: user.is_active ?? user.status !== 'inactive',
       last_login_at: user.last_login_at,
+      specialist: user.specialist ?? null,
     },
     relationships: { roles: { data: [{ id: roleIds[user.role], type: 'roles' }] } },
     links: { self: `http://localhost:8000/api/users/${user.id}` },

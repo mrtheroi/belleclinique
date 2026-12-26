@@ -9,7 +9,8 @@
                     "email": "admin@x.test",
                     "status": "active",
                     "is_active": true,
-                    "last_login_at": null
+                    "last_login_at": null,
+                    "specialist": null
                 },
                 "relationships": {
                     "roles": {
@@ -33,7 +34,8 @@
                     "email": "xstokes@example.org",
                     "status": "invited",
                     "is_active": true,
-                    "last_login_at": null
+                    "last_login_at": null,
+                    "specialist": null
                 },
                 "relationships": {
                     "roles": {
@@ -126,7 +128,8 @@
                 "email": "xstokes@example.org",
                 "status": "invited",
                 "is_active": true,
-                "last_login_at": null
+                "last_login_at": null,
+                "specialist": null
             },
             "relationships": {
                 "roles": {
@@ -191,7 +194,8 @@
                 "email": "bea@x.test",
                 "status": "invited",
                 "is_active": true,
-                "last_login_at": null
+                "last_login_at": null,
+                "specialist": null
             },
             "relationships": {
                 "roles": {
