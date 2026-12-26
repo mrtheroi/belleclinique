@@ -26,7 +26,7 @@ final class UserController
     public function index(ListUsersRequest $request): AnonymousResourceCollection
     {
         return UserListItemResource::collection($this->users->list($request->pageNumber(), $request->pageSize()))
-            ->additional(['meta' => ['active' => $this->users->activeCount()]]);
+            ->additional(['meta' => ['active' => $this->users->activeCount(), 'specialists' => $this->specialists->count()]]);
     }
 
     public function show(User $user): UserListItemResource

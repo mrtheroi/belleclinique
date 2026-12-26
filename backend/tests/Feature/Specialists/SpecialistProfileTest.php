@@ -65,3 +65,17 @@ it('does not take an empty profile, nor wipe the one she has', function (mixed $
     'an empty object' => [new stdClass],
     'an empty list' => [[]],
 ]);
+
+it('counts every specialist in the users list, not only the ones on the page', function (): void {
+    $admin = userWithRole(Role::Administrator);
+    foreach (range(1, 3) as $i) {
+        userWithRole(Role::Specialist)->specialist()->create(['areas' => ['facial'], 'room' => "Cabina $i"]);
+    }
+    userWithRole(Role::Assistant);
+
+    $this->actingAs($admin)
+        ->getJson('/api/users?page[size]=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.specialists', 3);
+});

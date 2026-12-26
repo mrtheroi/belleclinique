@@ -38,6 +38,8 @@ export type UsersPage = {
   lastPage: number
   total: number
   active: number
+  /** Everyone with a specialist profile, on every page. */
+  specialists: number
 }
 
 const usersDocumentSchema = z.object({
@@ -46,6 +48,7 @@ const usersDocumentSchema = z.object({
   meta: z.object({
     page: z.object({ current_page: z.number(), last_page: z.number(), total: z.number() }),
     active: z.number(),
+    specialists: z.number(),
   }),
 })
 
@@ -84,6 +87,7 @@ export function usersQuery(pageNumber: number) {
         lastPage: meta.page.last_page,
         total: meta.page.total,
         active: meta.active,
+        specialists: meta.specialists,
       }
     },
   })

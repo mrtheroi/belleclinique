@@ -1,4 +1,6 @@
+import { TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -29,10 +31,19 @@ type SpecialistDialogProps = {
   onClose: () => void
   onSubmit: (profile: SpecialistProfile) => void
   errors: SpecialistErrors
+  formError?: string | undefined
   isSubmitting: boolean
 }
 
-export function SpecialistDialog({ user, others, onClose, onSubmit, errors, isSubmitting }: SpecialistDialogProps) {
+export function SpecialistDialog({
+  user,
+  others,
+  onClose,
+  onSubmit,
+  errors,
+  formError,
+  isSubmitting,
+}: SpecialistDialogProps) {
   return (
     <Dialog open={user !== null} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -52,6 +63,7 @@ export function SpecialistDialog({ user, others, onClose, onSubmit, errors, isSu
               onCancel={onClose}
               onSubmit={onSubmit}
               errors={errors}
+              formError={formError}
               isSubmitting={isSubmitting}
             />
           </>
@@ -66,7 +78,7 @@ type SpecialistFormProps = Omit<SpecialistDialogProps, 'user' | 'onClose'> & {
   onCancel: () => void
 }
 
-function SpecialistForm({ user, others, onCancel, onSubmit, errors, isSubmitting }: SpecialistFormProps) {
+function SpecialistForm({ user, others, onCancel, onSubmit, errors, formError, isSubmitting }: SpecialistFormProps) {
   const [profile, setProfile] = useState<SpecialistProfile>(user.specialist ?? { areas: [], room: '' })
 
   const typedRoom = profile.room.trim().toLowerCase()
@@ -86,6 +98,12 @@ function SpecialistForm({ user, others, onCancel, onSubmit, errors, isSubmitting
 
   return (
     <form className="grid gap-5" noValidate onSubmit={handleSubmit}>
+      {formError !== undefined && (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
+      )}
       <fieldset disabled={isSubmitting} className="grid gap-5">
         <div>
           <span id="specialist-areas" className="mb-2 block text-sm font-medium">

@@ -68,7 +68,8 @@
                 "total": 2,
                 "last_page": 1
             },
-            "active": 2
+            "active": 2,
+            "specialists": 0
         },
         "included": [
             {

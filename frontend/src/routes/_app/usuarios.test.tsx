@@ -474,6 +474,7 @@ describe('specialists on the users screen', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya es especialista')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('3 activos de 4, 1 especialista')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
       {
         data: {
@@ -541,13 +542,24 @@ describe('specialists on the users screen', () => {
     expect(within(dialog).getByLabelText('Cabina o consultorio')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('says who else uses the room she types', async () => {
-    const paola: UserListFixture = {
-      ...users[2]!,
-      status: 'active',
-      specialist: { areas: ['facial'], room: 'Cabina 2' },
-    }
-    mockUsersApi(undefined, [users[0]!, users[1]!, paola])
+  it('says who else uses the room she types, even if she is on another page', async () => {
+    mockUsersApi((url) =>
+      url === '/api/specialists'
+        ? {
+            status: 200,
+            body: {
+              data: [
+                {
+                  type: 'specialists',
+                  id: '9',
+                  attributes: { name: 'Paola Ríos', areas: ['facial'], room: 'Cabina 2' },
+                },
+              ],
+              links: { self: 'http://localhost:8000/api/specialists' },
+            },
+          }
+        : undefined,
+    )
     const user = userEvent.setup()
     renderApp('/usuarios')
 
@@ -556,5 +568,33 @@ describe('specialists on the users screen', () => {
     await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'cabina 2 ')
 
     expect(within(dialog).getByText('También la usa Paola Ríos.')).toBeInTheDocument()
+  })
+
+  it('counts the specialists of every page, not only the one shown', async () => {
+    mockApi((url) => {
+      if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+      if (pathOf(url) === '/api/users')
+        return { status: 200, body: usersDocument(users, { total: 30, active: 28, specialists: 3 }) }
+      return undefined
+    })
+    renderApp('/usuarios')
+
+    expect(await screen.findByText('28 activos de 30, 3 especialistas')).toBeInTheDocument()
+  })
+
+  it('tells when the profile could not be saved for another reason', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH' ? { status: 500, body: { errors: [] } } : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 })

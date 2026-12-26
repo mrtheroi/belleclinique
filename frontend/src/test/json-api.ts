@@ -73,7 +73,14 @@ export function userDocument(user: UserListFixture) {
 
 export function usersDocument(
   users: UserListFixture[],
-  page: { current_page?: number; per_page?: number; total?: number; last_page?: number; active?: number } = {},
+  page: {
+    current_page?: number
+    per_page?: number
+    total?: number
+    last_page?: number
+    active?: number
+    specialists?: number
+  } = {},
 ) {
   const perPage = page.per_page ?? 25
   const currentPage = page.current_page ?? 1
@@ -93,6 +100,7 @@ export function usersDocument(
         last_page: page.last_page ?? 1,
       },
       active: page.active ?? users.filter((user) => user.status !== 'inactive').length,
+      specialists: page.specialists ?? users.filter((user) => user.specialist != null).length,
     },
   }
 }

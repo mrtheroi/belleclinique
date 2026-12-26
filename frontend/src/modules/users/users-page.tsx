@@ -10,6 +10,7 @@ import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { SpecialistDialog, type SpecialistProfile } from '@/modules/specialists/specialist-dialog'
+import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
 import { UsersTable } from './users-table'
 import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
@@ -61,6 +62,7 @@ export function UsersPage() {
   })
 
   const [specialistOf, setSpecialistOf] = useState<UserListItem | null>(null)
+  const { data: roomsInUse } = useQuery({ ...specialistsQuery, enabled: specialistOf !== null })
   const saveSpecialist = useMutation({
     mutationFn: ({ user, profile }: { user: UserListItem; profile: SpecialistProfile }) =>
       updateUser(user.id, { specialist: profile }),
@@ -68,8 +70,13 @@ export function UsersPage() {
       queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
         current === undefined
           ? current
-          : { ...current, users: current.users.map((each) => (each.id === updated.id ? updated : each)) },
+          : {
+              ...current,
+              users: current.users.map((each) => (each.id === updated.id ? updated : each)),
+              specialists: current.specialists + Number(user.specialist === null && updated.specialist !== null),
+            },
       )
+      void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
       setSpecialistOf(null)
       notify(user.specialist === null ? `${user.name} ya es especialista` : `Datos de ${user.name} actualizados`)
     },
@@ -87,9 +94,10 @@ export function UsersPage() {
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
   const specialistErrors = validationErrors(saveSpecialist.error)
+  const specialistFailed = saveSpecialist.isError && Object.keys(specialistErrors).length === 0
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
-  const specialists = page?.users.filter((user) => user.specialist !== null).length ?? 0
+  const specialists = page?.specialists ?? 0
   const subtitle =
     page === undefined
       ? undefined
@@ -144,14 +152,11 @@ export function UsersPage() {
       )}
       <SpecialistDialog
         user={specialistOf}
-        others={(page?.users ?? []).flatMap((each) =>
-          each.specialist === null || each.id === specialistOf?.id
-            ? []
-            : [{ name: each.name, room: each.specialist.room }],
-        )}
+        others={(roomsInUse ?? []).filter((each) => each.id !== specialistOf?.id)}
         onClose={() => setSpecialistOf(null)}
         onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
         errors={{ areas: specialistErrors['specialist/areas'], room: specialistErrors['specialist/room'] }}
+        formError={specialistFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
         isSubmitting={saveSpecialist.isPending}
       />
       <InviteUserDialog
