@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.7.1] - 2026-12-26
+
+### Agregado
+
+- **CORS para el frontend desplegado**: `config/cors.php` permite solo el origen de `FRONTEND_URL`, con credenciales, en `api/*` y `sanctum/csrf-cookie`
+
+---
+
 ## [0.7.0] - 2026-12-26
 
 ### Agregado

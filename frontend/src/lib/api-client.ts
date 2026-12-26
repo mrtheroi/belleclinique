@@ -17,6 +17,11 @@ function readCookie(name: string): string | undefined {
   return entry === undefined ? undefined : decodeURIComponent(entry.slice(name.length + 1))
 }
 
+/** The backend's address in a deployed build; empty in development, where Vite proxies `/api` and `/sanctum`. */
+function apiBaseUrl(): string {
+  return (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+}
+
 export async function apiRequest(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers)
   headers.set('Accept', JSON_API_MEDIA_TYPE)
@@ -29,7 +34,7 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
     headers.set('X-XSRF-TOKEN', xsrfToken)
   }
 
-  const response = await fetch(path, { ...init, headers, credentials: 'include' })
+  const response = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers, credentials: 'include' })
   const text = await response.text()
   const body: unknown = text === '' ? null : JSON.parse(text)
 
