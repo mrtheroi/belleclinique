@@ -42,7 +42,7 @@ it('lists the notes of a client, newest first', function (): void {
     $author = userWithRole(Role::Administrator, ['name' => 'Paola Ríos']);
     $older = ClientNote::factory()->for($client)->for($author, 'author')->create(['body' => 'Primera', 'created_at' => '2026-11-24 18:00:00']);
     $newer = ClientNote::factory()->for($client)->for($author, 'author')->create(['body' => 'Segunda', 'created_at' => '2026-12-22 18:00:00']);
-    ClientNote::factory()->create(['body' => 'De otro cliente']);
+    ClientNote::factory()->create(['body' => 'De otro paciente']);
 
     $this->actingAs($author)->getJson("/api/clients/{$client->id}/notes")
         ->assertOk()

@@ -11,6 +11,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 - **Pacientes**: Los mensajes de error dicen «paciente» en lugar de «cliente»
   - «Ya hay un paciente con ese nombre.», «Falta la firma del paciente.» y «Confirma que el paciente leyó el resumen.»
+  - El módulo de permisos se llama «Pacientes» en `GET /api/permissions` (`config/permissions.php`)
   - La API no cambia: los recursos siguen siendo `clients`
 
 ---

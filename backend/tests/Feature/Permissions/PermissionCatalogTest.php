@@ -13,7 +13,7 @@ it('lists every grantable module with its permissions for the administrator', fu
         ->assertHeader('Content-Type', 'application/vnd.api+json')
         ->assertExactJson(['links' => ['self' => url('/api/permissions')], 'data' => [
             ['type' => 'permission-modules', 'id' => 'appointments', 'attributes' => ['label' => 'Agenda', 'description' => 'Citas y su estado', 'actions' => $all]],
-            ['type' => 'permission-modules', 'id' => 'clients', 'attributes' => ['label' => 'Clientes', 'description' => 'Datos de contacto', 'actions' => $all]],
+            ['type' => 'permission-modules', 'id' => 'clients', 'attributes' => ['label' => 'Pacientes', 'description' => 'Datos de contacto', 'actions' => $all]],
             ['type' => 'permission-modules', 'id' => 'records', 'attributes' => ['label' => 'Expedientes', 'description' => 'Historia clínica, sesiones, fotos, consentimientos', 'actions' => $all]],
             ['type' => 'permission-modules', 'id' => 'inventory', 'attributes' => ['label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => $all]],
             ['type' => 'permission-modules', 'id' => 'sales', 'attributes' => ['label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => $all]],

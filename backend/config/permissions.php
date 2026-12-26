@@ -9,7 +9,7 @@ declare(strict_types=1);
 return [
     'modules' => [
         ['module' => 'appointments', 'label' => 'Agenda', 'description' => 'Citas y su estado', 'actions' => ['view', 'create', 'update', 'delete']],
-        ['module' => 'clients', 'label' => 'Clientes', 'description' => 'Datos de contacto', 'actions' => ['view', 'create', 'update', 'delete']],
+        ['module' => 'clients', 'label' => 'Pacientes', 'description' => 'Datos de contacto', 'actions' => ['view', 'create', 'update', 'delete']],
         ['module' => 'records', 'label' => 'Expedientes', 'description' => 'Historia clínica, sesiones, fotos, consentimientos', 'actions' => ['view', 'create', 'update', 'delete']],
         ['module' => 'inventory', 'label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => ['view', 'create', 'update', 'delete']],
         ['module' => 'sales', 'label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => ['view', 'create', 'update', 'delete']],
