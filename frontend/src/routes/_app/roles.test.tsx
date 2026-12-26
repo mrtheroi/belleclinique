@@ -225,4 +225,25 @@ describe('roles screen', () => {
     expect(screen.getByRole('checkbox', { name: 'Pacientes: crear' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Pacientes: editar' })).toBeChecked()
   })
+
+  it('explains that a specialist only sees what is hers', async () => {
+    const specialist: RoleFixture = { id: 3, name: 'Especialista', permissions: ['clients.view'], users_count: 1 }
+    const user = userEvent.setup()
+    mockRolesApi((url) =>
+      url === '/api/roles' ? { status: 200, body: rolesDocument([administrator, assistant, specialist]) } : undefined,
+    )
+    renderApp('/roles')
+
+    await user.click(await screen.findByRole('tab', { name: 'Especialista (1)' }))
+
+    expect(await screen.findByText('Una especialista solo ve lo suyo')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'En Agenda ve sus propias citas; en Pacientes y Expedientes, solo a quien tiene a su cargo. Si atiende a alguien más, ve su expediente el día de la cita, hasta que termina. Estos permisos deciden qué puede hacer ahí.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Administración siempre tiene acceso completo')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Asistente (2)' }))
+    expect(screen.queryByText('Una especialista solo ve lo suyo')).not.toBeInTheDocument()
+  })
 })

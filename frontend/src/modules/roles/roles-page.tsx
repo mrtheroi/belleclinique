@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ShieldCheck } from 'lucide-react'
+import { ShieldCheck, Stethoscope } from 'lucide-react'
 import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { PageHeader } from '@/components/page-header'
@@ -79,6 +79,17 @@ export function RolesPage() {
           <ShieldCheck />
           <AlertTitle>Administración siempre tiene acceso completo</AlertTitle>
           <AlertDescription>Así nadie puede quedarse sin forma de entrar a esta pantalla.</AlertDescription>
+        </Alert>
+      )}
+      {selected?.name === 'Especialista' && (
+        <Alert>
+          <Stethoscope />
+          <AlertTitle>Una especialista solo ve lo suyo</AlertTitle>
+          <AlertDescription>
+            En Agenda ve sus propias citas; en Pacientes y Expedientes, solo a quien tiene a su cargo. Si atiende a
+            alguien más, ve su expediente el día de la cita, hasta que termina. Estos permisos deciden qué puede hacer
+            ahí.
+          </AlertDescription>
         </Alert>
       )}
       {selected !== undefined && modules !== undefined && (
