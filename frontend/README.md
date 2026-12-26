@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.4.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.4.1** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -51,9 +51,9 @@ El backend revisa el permiso de cada petición; la tabla dice dónde aparece el 
 | `/` | Inicio | sesión |
 | `/usuarios` | Usuarios e invitaciones | Administración |
 | `/roles` | Roles y permisos | Administración |
-| `/clientes` | Lista y alta de clientes | `clients.view` |
-| `/clientes/$clientId` | Expediente: historia clínica y notas de evolución | `clients.view` (historia y notas con `records.view`) |
-| `/clientes/$clientId/historia` | Captura de la historia clínica | `records.create` |
+| `/pacientes` | Lista y alta de pacientes | `clients.view` |
+| `/pacientes/$clientId` | Expediente: historia clínica y notas de evolución | `clients.view` (historia y notas con `records.view`) |
+| `/pacientes/$clientId/historia` | Captura de la historia clínica | `records.create` |
 | `/agenda`, `/ventas`, `/inventario`, `/expedientes`, `/reportes` | Próximamente | el permiso `.view` del módulo |
 
 ## Arquitectura
@@ -79,17 +79,17 @@ src/
 │   │   └── login-page.tsx               # Página de acceso y sus mensajes
 │   ├── clients/
 │   │   ├── client-data-dialog.tsx       # Diálogo de datos personales y su edición
-│   │   ├── client-file-page.tsx         # Expediente del cliente
+│   │   ├── client-file-page.tsx         # Expediente del paciente
 │   │   ├── client-history-card.tsx      # Tarjeta de la historia en el expediente
 │   │   ├── client-notes-card.tsx        # Notas de evolución
-│   │   ├── clients-api.ts               # API de clientes y notas
+│   │   ├── clients-api.ts               # API de pacientes y notas
 │   │   ├── clients-page.tsx             # Lista, búsqueda y alta
-│   │   ├── clients-table.tsx            # Tabla de clientes
+│   │   ├── clients-table.tsx            # Tabla de pacientes
 │   │   ├── clinical-history-api.ts      # API de la historia clínica
 │   │   ├── clinical-history-form.ts     # Secciones, preguntas, límites y avisos
 │   │   ├── clinical-history-page.tsx    # Captura sección por sección
 │   │   ├── clinical-history-summary.tsx # Resumen para la revisión
-│   │   ├── new-client-dialog.tsx        # Formulario de cliente (alta y edición)
+│   │   ├── new-client-dialog.tsx        # Formulario de paciente (alta y edición)
 │   │   └── signature-pad.tsx            # Área de firma
 │   ├── roles/
 │   │   ├── permissions-table.tsx        # Tabla de permisos por módulo
