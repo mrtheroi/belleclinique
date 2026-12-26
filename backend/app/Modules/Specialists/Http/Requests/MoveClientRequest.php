@@ -6,6 +6,8 @@ namespace App\Modules\Specialists\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
+use App\Modules\Specialists\Services\SpecialistService;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 final class MoveClientRequest extends DocumentRequest
@@ -22,7 +24,11 @@ final class MoveClientRequest extends DocumentRequest
     public function rules(): array
     {
         return [
-            'specialist_id' => ['present', 'nullable', 'string', 'exists:specialists,user_id'],
+            'specialist_id' => ['present', 'nullable', 'string', function (string $attribute, string $value, Closure $fail): void {
+                if ($this->specialists()->find($value) === null) {
+                    $fail('Elige a alguien que sea especialista.');
+                }
+            }],
         ];
     }
 
@@ -35,7 +41,6 @@ final class MoveClientRequest extends DocumentRequest
         return [
             'specialist_id.present' => 'Elige a la especialista.',
             'specialist_id.string' => 'Elige a la especialista.',
-            'specialist_id.exists' => 'Elige a alguien que sea especialista.',
         ];
     }
 
@@ -50,6 +55,11 @@ final class MoveClientRequest extends DocumentRequest
     {
         $id = $this->validated('specialist_id');
 
-        return is_string($id) ? User::query()->findOrFail((int) $id) : null;
+        return is_string($id) ? $this->specialists()->find($id) : null;
+    }
+
+    private function specialists(): SpecialistService
+    {
+        return app(SpecialistService::class);
     }
 }

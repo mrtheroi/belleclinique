@@ -7,6 +7,7 @@ namespace App\Modules\Specialists\Services;
 use App\Models\Client;
 use App\Models\ClientSpecialistChange;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class ClientSpecialistService
@@ -29,5 +30,16 @@ final class ClientSpecialistService
 
             return $change->load(['from', 'to', 'movedBy']);
         });
+    }
+
+    /**
+     * Every move of the client, the latest first.
+     *
+     * @return Collection<int, ClientSpecialistChange>
+     */
+    public function changesOf(Client $client): Collection
+    {
+        return ClientSpecialistChange::query()->where('client_id', $client->id)
+            ->with(['from', 'to', 'movedBy'])->latest()->orderByDesc('id')->get();
     }
 }
