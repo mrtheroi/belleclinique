@@ -33,7 +33,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     modules: [
       { title: 'Inicio', to: '/', icon: House, access: { kind: 'everyone' } },
       { title: 'Agenda', to: '/agenda', icon: CalendarDays, access: { kind: 'permission', module: 'appointments' } },
-      { title: 'Clientes', to: '/clientes', icon: Users, access: { kind: 'permission', module: 'clients' } },
+      { title: 'Pacientes', to: '/pacientes', icon: Users, access: { kind: 'permission', module: 'clients' } },
       {
         title: 'Expedientes',
         to: '/expedientes',

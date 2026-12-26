@@ -60,7 +60,7 @@ describe('client file', () => {
   it('opens the personal data from the file, without a link back to the file', async () => {
     mockClientApi()
     const user = userEvent.setup()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
 
@@ -72,14 +72,14 @@ describe('client file', () => {
 
   it('warns about the allergies at the top of the file', async () => {
     mockClientApi()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     expect(await screen.findByText('Alergia: Penicilina')).toBeInTheDocument()
   })
 
   it('shows no allergy warning when she has none', async () => {
     mockClientApi({ ...lucia, has_allergies: false, allergies: null })
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(screen.queryByText(/^Alergia:/)).not.toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('client file', () => {
   it('leads to the clinical history from the file', async () => {
     mockClientApi()
     const user = userEvent.setup()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     await user.click(await screen.findByRole('link', { name: 'Capturar' }))
 
@@ -99,7 +99,7 @@ describe('client file', () => {
   it('lays the file out as in the design: header, tabs and the clinical history card', async () => {
     mockClientApi()
     const user = userEvent.setup()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(screen.getByText('55 1234 5678, lucia@example.com')).toBeInTheDocument()
@@ -114,7 +114,7 @@ describe('client file', () => {
 
     const history = await screen.findByRole('region', { name: 'Historia clínica' })
     expect(within(history).getByText('Todavía no se captura')).toBeInTheDocument()
-    expect(within(history).getByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/clientes/2/historia')
+    expect(within(history).getByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/pacientes/2/historia')
     const today = screen.getByRole('region', { name: 'Cita de hoy' })
     expect(within(today).getByText('No tiene cita hoy.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Datos personales' })).not.toBeInTheDocument()
@@ -129,7 +129,7 @@ describe('client file', () => {
 
   it('shows the evolution notes, newest first, with their date and author', async () => {
     mockClientApi()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     const card = await screen.findByRole('region', { name: 'Notas de evolución' })
     expect(await within(card).findByText('Sin irritación. Valorar labios.')).toBeInTheDocument()
@@ -161,7 +161,7 @@ describe('client file', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     const card = await screen.findByRole('region', { name: 'Notas de evolución' })
     const save = within(card).getByRole('button', { name: 'Guardar nota' })
@@ -184,7 +184,7 @@ describe('client file', () => {
   it('shows the notes only with records.view and the form only with records.create', async () => {
     const assistant = { ...me, role: 'Asistente' as const, permissions: ['clients.view'] }
     const fetchMock = mockClientApi(lucia, assistant)
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Notas de evolución' })).not.toBeInTheDocument()
@@ -192,7 +192,7 @@ describe('client file', () => {
     cleanup()
 
     mockClientApi(lucia, { ...assistant, permissions: ['clients.view', 'records.view'] })
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     const card = await screen.findByRole('region', { name: 'Notas de evolución' })
     expect(await within(card).findByText('Piel hidratada.')).toBeInTheDocument()
@@ -209,7 +209,7 @@ describe('client file', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
 
     const card = await screen.findByRole('region', { name: 'Notas de evolución' })
     const field = within(card).getByRole('textbox', { name: 'Nueva nota' })
@@ -232,7 +232,7 @@ describe('client file', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp(`/clientes/${lucia.id}`)
+    renderApp(`/pacientes/${lucia.id}`)
     const card = within(await screen.findByRole('region', { name: 'Notas de evolución' }))
 
     expect(await card.findByText('No pudimos cargar las notas.')).toBeInTheDocument()
@@ -260,7 +260,7 @@ describe('client file', () => {
       return respond(input, init)
     })
     const user = userEvent.setup()
-    renderApp(`/clientes/${lucia.id}`)
+    renderApp(`/pacientes/${lucia.id}`)
     const card = within(await screen.findByRole('region', { name: 'Notas de evolución' }))
     const field = card.getByRole('textbox', { name: 'Nueva nota' })
     await user.type(field, 'Labios sin inflamación.')

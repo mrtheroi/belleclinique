@@ -141,8 +141,8 @@ it('does not complete a history with sections left to answer', function (): void
             'answers/questions/smoking/details' => 'Completa este dato.',
             'answers/gyneco/answered' => 'Completa este dato.',
             'answers/reason' => 'Completa este dato.',
-            'signature' => 'Falta la firma del cliente.',
-            'confirmed' => 'Confirma que el cliente leyó el resumen.',
+            'signature' => 'Falta la firma del paciente.',
+            'confirmed' => 'Confirma que el paciente leyó el resumen.',
         ]);
 
     expect($client->clinicalHistory()->exists())->toBeFalse();

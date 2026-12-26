@@ -55,9 +55,9 @@ app/
 │       ├── Resource.php                     # Recurso JSON:API con links.self
 │       └── ResourceCollection.php           # Colección con meta.page y links de paginación
 ├── Models/
-│   ├── Client.php                           # Cliente y sus datos personales
+│   ├── Client.php                           # Paciente y sus datos personales
 │   ├── ClientNote.php                       # Nota de evolución
-│   ├── ClinicalHistory.php                  # Historia clínica de un cliente
+│   ├── ClinicalHistory.php                  # Historia clínica de un paciente
 │   ├── Specialist.php                       # Perfil de quien atiende pacientes: áreas y cabina
 │   └── User.php                             # Persona del personal de la clínica
 └── Modules/
@@ -80,7 +80,7 @@ app/
     │   │   └── Sex.php                      # Hombre o mujer
     │   ├── Http/
     │   │   ├── Controllers/
-    │   │   │   ├── ClientController.php     # Lista, alta, ficha y corrección de clientes
+    │   │   │   ├── ClientController.php     # Lista, alta, ficha y corrección de pacientes
     │   │   │   ├── ClientNoteController.php # Notas de evolución
     │   │   │   └── ClinicalHistoryController.php # Leer y guardar la historia clínica
     │   │   ├── Requests/
@@ -91,11 +91,11 @@ app/
     │   │   │   └── UpdateClientRequest.php        # Valida la corrección de datos
     │   │   └── Resources/
     │   │       ├── ClientNoteResource.php         # Nota como recurso JSON:API
-    │   │       ├── ClientResource.php             # Cliente como recurso JSON:API
+    │   │       ├── ClientResource.php             # Paciente como recurso JSON:API
     │   │       └── ClinicalHistoryResource.php    # Historia sin la imagen de la firma
     │   └── Services/
     │       ├── ClientNoteService.php        # Escribe y lista notas
-    │       ├── ClientService.php            # Reglas de clientes
+    │       ├── ClientService.php            # Reglas de pacientes
     │       └── ClinicalHistoryService.php   # Guarda el avance o completa la historia
     ├── Permissions/
     │   ├── Http/
@@ -256,7 +256,7 @@ Respuesta de `GET /api/roles/2`:
 }
 ```
 
-### Clientes
+### Pacientes
 
 | Método | Ruta | Permiso |
 |--------|------|---------|
@@ -352,4 +352,4 @@ Respuesta `200` (sin historia, `GET` responde `{ "data": null }`):
 ## Flujos
 
 - **Invitación**: Administración invita → llega un correo con un enlace a `/invitacion` → la persona crea su contraseña con `POST /api/invitations/accept` → ya puede iniciar sesión.
-- **Historia clínica**: se captura sección por sección y se guarda como avance → en la revisión, el cliente lee el resumen, firma y confirma → se guarda completa.
+- **Historia clínica**: se captura sección por sección y se guarda como avance → en la revisión, el paciente lee el resumen, firma y confirma → se guarda completa.

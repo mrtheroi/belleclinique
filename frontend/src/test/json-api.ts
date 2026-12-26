@@ -147,7 +147,7 @@ const ALL_ACTIONS = ['view', 'create', 'update', 'delete']
 export const catalogDocument = {
   data: [
     ['appointments', 'Agenda', 'Citas y su estado', ALL_ACTIONS],
-    ['clients', 'Clientes', 'Datos de contacto', ALL_ACTIONS],
+    ['clients', 'Pacientes', 'Datos de contacto', ALL_ACTIONS],
     ['records', 'Expedientes', 'Historia clínica, sesiones, fotos, consentimientos', ALL_ACTIONS],
     ['inventory', 'Inventario', 'Existencias y movimientos', ALL_ACTIONS],
     ['sales', 'Ventas y caja', 'Cobros y corte', ALL_ACTIONS],
@@ -191,7 +191,7 @@ export function clientFixture(overrides: Partial<ClientFixture> & Pick<ClientFix
     has_allergies: false,
     allergies: null,
     phone: '5512345678',
-    email: 'clienta@example.com',
+    email: 'paciente@example.com',
     age: 36,
     registered_on: '2026-12-23',
     ...overrides,

@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.1] - 2026-12-26
+
+### Cambiado
+
+- **Pacientes**: Los mensajes de error dicen «paciente» en lugar de «cliente»
+  - «Ya hay un paciente con ese nombre.», «Falta la firma del paciente.» y «Confirma que el paciente leyó el resumen.»
+  - El módulo de permisos se llama «Pacientes» en `GET /api/permissions` (`config/permissions.php`)
+  - La API no cambia: los recursos siguen siendo `clients`
+
+---
+
 ## [0.4.0] - 2026-12-26
 
 ### Agregado

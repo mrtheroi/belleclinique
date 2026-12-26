@@ -136,7 +136,7 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
           <>
             <DialogHeader>
               <DialogTitle>Datos personales</DialogTitle>
-              <DialogDescription>Revísalos con el cliente en cada visita.</DialogDescription>
+              <DialogDescription>Revísalos con el paciente en cada visita.</DialogDescription>
             </DialogHeader>
             <div className="flex min-w-0 items-center gap-3">
               <Avatar className="size-10">
@@ -182,14 +182,14 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
                 history !== undefined &&
                 (history?.status !== 'complete' && can(me, 'records.create') ? (
                   <Button asChild>
-                    <Link to="/clientes/$clientId/historia" params={{ clientId: client.id }} onClick={close}>
+                    <Link to="/pacientes/$clientId/historia" params={{ clientId: client.id }} onClick={close}>
                       <ClipboardPlus />
                       {history === null ? 'Capturar' : 'Continuar'} historia clínica
                     </Link>
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link to="/clientes/$clientId" params={{ clientId: client.id }} onClick={close}>
+                    <Link to="/pacientes/$clientId" params={{ clientId: client.id }} onClick={close}>
                       <ClipboardList />
                       Abrir expediente
                     </Link>

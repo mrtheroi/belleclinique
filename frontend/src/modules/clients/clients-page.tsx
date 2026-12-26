@@ -37,12 +37,12 @@ export function ClientsPage() {
     onSuccess: (client) => {
       void queryClient.invalidateQueries({ queryKey: ['clients'] })
       setNewClientOpen(false)
-      notify(`${client.name} se agregó a clientes`)
+      notify(`${client.name} se agregó a pacientes`)
     },
   })
 
   if (error !== null) {
-    return <ScreenLoadError title="Clientes" error={error} />
+    return <ScreenLoadError title="Pacientes" error={error} />
   }
 
   const newClientErrors: NewClientErrors = validationErrors(register.error)
@@ -52,12 +52,12 @@ export function ClientsPage() {
     everyone === undefined
       ? undefined
       : everyone.total === 1
-        ? '1 cliente registrado'
-        : `${everyone.total} clientes registrados`
+        ? '1 paciente registrado'
+        : `${everyone.total} pacientes registrados`
 
   return (
     <>
-      <PageHeader title="Clientes" {...(subtitle === undefined ? {} : { subtitle })}>
+      <PageHeader title="Pacientes" {...(subtitle === undefined ? {} : { subtitle })}>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -80,7 +80,7 @@ export function ClientsPage() {
             }}
           >
             <UserPlus />
-            Nuevo cliente
+            Nuevo paciente
           </Button>
         )}
       </PageHeader>
@@ -94,7 +94,7 @@ export function ClientsPage() {
         ))}
       {page !== undefined && (
         <ListPager
-          label="Páginas de clientes"
+          label="Páginas de pacientes"
           currentPage={page.currentPage}
           lastPage={page.lastPage}
           onPageChange={setPageNumber}
@@ -106,7 +106,7 @@ export function ClientsPage() {
         onOpenChange={setNewClientOpen}
         onSubmit={(client) => register.mutate(client)}
         errors={newClientErrors}
-        formError={newClientFailed ? 'No pudimos guardar al cliente. Inténtalo de nuevo.' : undefined}
+        formError={newClientFailed ? 'No pudimos guardar al paciente. Inténtalo de nuevo.' : undefined}
         isSubmitting={register.isPending}
         asksAllergies={can(me, 'records.view')}
       />

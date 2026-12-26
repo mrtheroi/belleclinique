@@ -53,10 +53,10 @@ afterEach(() => {
 describe('clinical history on the client file', () => {
   it('S9: invites to capture it before the first visit', async () => {
     api({ data: null })
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     const card = await historyCard()
     expect(await card.findByText('Todavía no se captura')).toBeInTheDocument()
-    expect(card.getByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/clientes/7/historia')
+    expect(card.getByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/pacientes/7/historia')
     expect(
       card.getByText(
         'Captúrala antes de su primera atención. Son las secciones del formato en papel y puedes guardar y seguir después.',
@@ -66,7 +66,7 @@ describe('clinical history on the client file', () => {
 
   it('S9: a paused history is continued and already summarized', async () => {
     api(paused)
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     const card = await historyCard()
     expect(await card.findByText('Captura en pausa')).toBeInTheDocument()
     expect(card.getByRole('link', { name: 'Continuar' })).toBeInTheDocument()
@@ -76,7 +76,7 @@ describe('clinical history on the client file', () => {
 
   it('S9/S10: a captured history says who captured it, and only records.update can update it', async () => {
     api(captured)
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     let card = await historyCard()
     expect(await card.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
     expect(card.getByRole('link', { name: 'Actualizar' })).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe('clinical history on the client file', () => {
     cleanup()
     vi.unstubAllGlobals()
     api(captured, { ...admin, role: 'Asistente', permissions: ['clients.view', 'records.view', 'records.create'] })
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     card = await historyCard()
     expect(await card.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
     expect(card.queryByRole('link', { name: 'Actualizar' })).not.toBeInTheDocument()
@@ -92,7 +92,7 @@ describe('clinical history on the client file', () => {
 
   it('S10: a role without clinical records does not see the history', async () => {
     const fetchMock = api(captured, { ...admin, role: 'Asistente', permissions: ['clients.view'] })
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     expect(
       await screen.findByText('Tu rol no incluye el expediente clínico. Pide acceso a administración si lo necesitas.'),
     ).toBeInTheDocument()
@@ -102,14 +102,14 @@ describe('clinical history on the client file', () => {
 
   it('S9: warns the specialist about the flagged answers, after the allergy if there is one', async () => {
     api(captured)
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     const warning = (await screen.findByText('Avisa a la especialista antes de atender')).closest('[role="alert"]')
     expect(warning).toHaveTextContent('Enfermedades autoinmunes (Lupus).')
 
     cleanup()
     vi.unstubAllGlobals()
     api(captured, admin, { ...lucia, has_allergies: true, allergies: 'Penicilina' })
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     expect(
       await screen.findByText('Avisa a la especialista antes de atender. También: enfermedades autoinmunes (lupus).'),
     ).toBeInTheDocument()
@@ -118,27 +118,27 @@ describe('clinical history on the client file', () => {
   it('S9: the personal data dialog continues a paused history and opens the file of a captured one', async () => {
     api(paused)
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández/ }))
     let dialog = within(await screen.findByRole('dialog', { name: 'Datos personales' }))
     expect(await dialog.findByRole('link', { name: 'Continuar historia clínica' })).toHaveAttribute(
       'href',
-      '/clientes/7/historia',
+      '/pacientes/7/historia',
     )
 
     cleanup()
     vi.unstubAllGlobals()
     api(captured)
-    renderApp('/clientes')
+    renderApp('/pacientes')
     await user.click(await screen.findByRole('button', { name: /Lucía Fernández/ }))
     dialog = within(await screen.findByRole('dialog', { name: 'Datos personales' }))
-    expect(await dialog.findByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/clientes/7')
+    expect(await dialog.findByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/pacientes/7')
     expect(dialog.queryByRole('link', { name: /historia clínica/ })).not.toBeInTheDocument()
   })
 
   it('S10: «Actualizar» needs both records.update and records.create, as saving does', async () => {
     api(captured, { ...admin, role: 'Asistente', permissions: ['clients.view', 'records.view', 'records.update'] })
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     const card = await historyCard()
     expect(await card.findByText('Capturada por Claudia Mena')).toBeInTheDocument()
     expect(card.queryByRole('link', { name: 'Actualizar' })).not.toBeInTheDocument()
@@ -155,7 +155,7 @@ describe('clinical history on the client file', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes/7')
+    renderApp('/pacientes/7')
     const card = await historyCard()
 
     expect(

@@ -77,7 +77,7 @@ export function ClinicalHistoryPage({ clientId }: { clientId: string }) {
             Reintentar
           </Button>
           <Button size="sm" variant="outline" asChild>
-            <Link to="/clientes/$clientId" params={{ clientId }}>
+            <Link to="/pacientes/$clientId" params={{ clientId }}>
               Volver al expediente
             </Link>
           </Button>
@@ -107,7 +107,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
     onSuccess: (saved) => {
       queryClient.setQueryData(clinicalHistoryQuery(clientId).queryKey, saved)
       notify('Avance guardado')
-      void navigate({ to: '/clientes/$clientId', params: { clientId } })
+      void navigate({ to: '/pacientes/$clientId', params: { clientId } })
     },
     onMutate: () => setRejected({}),
     onError: (error) => refused(error),
@@ -118,7 +118,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
     onSuccess: (saved) => {
       queryClient.setQueryData(clinicalHistoryQuery(clientId).queryKey, saved)
       notify('Historia clínica guardada')
-      void navigate({ to: '/clientes/$clientId', params: { clientId } })
+      void navigate({ to: '/pacientes/$clientId', params: { clientId } })
     },
     onMutate: () => setRejected({}),
     onError: (error) => refused(error),
@@ -211,7 +211,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
   return (
     <>
       <Button asChild variant="ghost" size="sm" className="-mb-3 -ml-2 w-fit text-muted-foreground">
-        <Link to="/clientes/$clientId" params={{ clientId }}>
+        <Link to="/pacientes/$clientId" params={{ clientId }}>
           <ArrowLeft />
           Expediente
         </Link>
@@ -512,7 +512,7 @@ function HistoryCapture({ client, history }: { client: Client; history: Clinical
                     checked={confirmed}
                     onCheckedChange={(checked) => setConfirmed(checked === true)}
                   />
-                  El cliente leyó el resumen y confirma que la información es correcta.
+                  El paciente leyó el resumen y confirma que la información es correcta.
                 </label>
               </>
             )}

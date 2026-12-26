@@ -99,11 +99,11 @@ describe('screens with real documents', () => {
       if (path === '/api/clients/4/clinical-history') return { status: 200, body: { data: null } }
       return undefined
     })
-    renderApp('/clientes/4')
+    renderApp('/pacientes/4')
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández' })).toBeInTheDocument()
     expect(screen.getByText('55 1234 5678, l@example.com')).toBeInTheDocument()
     expect(screen.queryByText(/Alergia:/)).not.toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/clientes/4/historia')
+    expect(await screen.findByRole('link', { name: 'Capturar' })).toHaveAttribute('href', '/pacientes/4/historia')
   })
 
   it('new client dialog shows the real 422 messages next to their fields', async () => {
@@ -115,17 +115,17 @@ describe('screens with real documents', () => {
       if (path === '/api/clients') return { status: 200, body: real('list') }
       return undefined
     })
-    renderApp('/clientes')
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Nuevo cliente' })
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar cliente' }))
+    renderApp('/pacientes')
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo paciente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar paciente' }))
     expect(await within(dialog).findByText('Escribe nombre y apellido.')).toBeInTheDocument()
     expect(within(dialog).getByText('El teléfono debe tener 10 dígitos.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Teléfono')).toHaveAttribute('aria-invalid', 'true')
-    expect(within(dialog).queryByText('No pudimos guardar al cliente. Inténtalo de nuevo.')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('No pudimos guardar al paciente. Inténtalo de nuevo.')).not.toBeInTheDocument()
   })
 
-  it('menu hides Clientes from an Asistente without clients.view and shows it with it', async () => {
+  it('menu hides Pacientes from an Asistente without clients.view and shows it with it', async () => {
     mockApi((url) =>
       url.split('?')[0] === '/api/me'
         ? { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: [] }) }
@@ -133,16 +133,16 @@ describe('screens with real documents', () => {
     )
     renderApp('/')
     expect(await screen.findByText('Adriana Belmonte')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Clientes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Pacientes' })).not.toBeInTheDocument()
   })
 })
 
-it('menu shows Clientes once the Asistente has clients.view', async () => {
+it('menu shows Pacientes once the Asistente has clients.view', async () => {
   mockApi((url) =>
     url.split('?')[0] === '/api/me'
       ? { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view'] }) }
       : undefined,
   )
   renderApp('/')
-  expect(await screen.findByRole('link', { name: 'Clientes' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Pacientes' })).toBeInTheDocument()
 })

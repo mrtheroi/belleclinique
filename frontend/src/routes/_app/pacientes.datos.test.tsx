@@ -24,9 +24,9 @@ describe('client form and data, as the verifier checked them', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
-    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
-    const form = within(await screen.findByRole('dialog', { name: 'Nuevo cliente' }))
+    renderApp('/pacientes')
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const form = within(await screen.findByRole('dialog', { name: 'Nuevo paciente' }))
     const input = form.getByLabelText(/^Fecha de nacimiento/)
     await user.type(input, '1990-05-14')
     expect(form.getByText('Fecha de nacimiento (36 años)')).toBeInTheDocument()
@@ -48,7 +48,7 @@ describe('client form and data, as the verifier checked them', () => {
       return undefined
     })
     const user = userEvent.setup()
-    renderApp('/clientes')
+    renderApp('/pacientes')
     expect(await screen.findByText('Sin preguntar')).toBeInTheDocument()
     expect(screen.getByText('Sin correo')).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: /Paola Ríos/ }))
@@ -84,7 +84,7 @@ describe('client form and data, as the verifier checked them', () => {
       if (pathOf(url) === '/api/clients/2') return { status: 200, body: clientDocument(leaked) }
       return { status: 403, body: { errors: [] } }
     })
-    renderApp('/clientes/2')
+    renderApp('/pacientes/2')
     expect(await screen.findByRole('heading', { name: 'Lucía Fernández Ortiz' })).toBeInTheDocument()
     expect(screen.queryByText(/Alergia:/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Penicilina/)).not.toBeInTheDocument()
