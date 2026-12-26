@@ -225,7 +225,7 @@ Respuesta de `GET /api/users`:
       "links": { "self": "http://localhost:8000/api/users/2" }
     }
   ],
-  "meta": { "page": { "current_page": 1, "per_page": 25, "from": 1, "to": 1, "total": 1, "last_page": 1 }, "active": 1 },
+  "meta": { "page": { "current_page": 1, "per_page": 25, "from": 1, "to": 1, "total": 1, "last_page": 1 }, "active": 1, "specialists": 0 },
   "links": { "first": "…", "last": "…", "prev": null, "next": null }
 }
 ```
