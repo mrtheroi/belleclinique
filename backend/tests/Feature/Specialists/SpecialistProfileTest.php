@@ -24,7 +24,7 @@ it('stops someone being a specialist', function (): void {
     $mariana->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 2']);
 
     $this->actingAs(userWithRole(Role::Administrator))
-        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => null], (string) $mariana->id))
+        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => null, 'role' => 'Asistente'], (string) $mariana->id))
         ->assertOk()
         ->assertJsonPath('data.attributes.specialist', null);
 

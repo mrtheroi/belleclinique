@@ -14,6 +14,7 @@ use App\Modules\Users\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 final class UserController
 {
@@ -42,10 +43,17 @@ final class UserController
 
     public function update(UpdateUserRequest $request, User $user): UserListItemResource
     {
-        $updated = $this->users->update($request->actor(), $user, $request->role(), $request->isActive());
-        if ($request->touchesSpecialist()) {
-            $this->specialists->assign($updated, $request->specialist());
-        }
+        $updated = DB::transaction(function () use ($request, $user): User {
+            $updated = $this->users->update($request->actor(), $user, $request->role(), $request->isActive());
+            if ($request->touchesSpecialist()) {
+                $profile = $request->specialist();
+                $profile === null
+                    ? $this->specialists->stop($updated, $request->actor(), $request->handOverTo())
+                    : $this->specialists->assign($updated, $profile);
+            }
+
+            return $updated;
+        });
 
         return UserListItemResource::make($updated->load('specialist'));
     }

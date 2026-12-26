@@ -7,9 +7,12 @@ namespace App\Modules\Users\Http\Requests;
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
 use App\Modules\Specialists\Enums\Area;
+use App\Modules\Specialists\Services\SpecialistService;
 use App\Modules\Users\Enums\Role;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 final class UpdateUserRequest extends DocumentRequest
 {
@@ -26,7 +29,7 @@ final class UpdateUserRequest extends DocumentRequest
     }
 
     /**
-     * @return array<string, list<string|ValidationRule|\Stringable>>
+     * @return array<string, list<string|ValidationRule|\Stringable|Closure>>
      */
     public function rules(): array
     {
@@ -37,7 +40,48 @@ final class UpdateUserRequest extends DocumentRequest
             'specialist.areas' => [Rule::requiredIf($this->givesProfile(...)), 'array'],
             'specialist.areas.*' => [Rule::enum(Area::class)],
             'specialist.room' => [Rule::requiredIf($this->givesProfile(...)), 'string', 'max:100'],
+            'hand_over_to' => ['bail', 'nullable', 'string', function (string $attribute, string $value, Closure $fail): void {
+                $to = app(SpecialistService::class)->find($value);
+                if ($to === null || $to->is($this->target())) {
+                    $fail('Elige a otra especialista.');
+                }
+            }],
         ];
+    }
+
+    /**
+     * @return array<int, Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($this->removesProfile() && ! $this->has('hand_over_to') && $this->target()->patientsInCharge()->exists()) {
+                $validator->errors()->add('hand_over_to', 'Elige quién se queda con sus pacientes.');
+            }
+            $staysSpecialistRole = $this->input('role', $this->target()->getRoleNames()->first()) === Role::Specialist->value;
+            if ($this->removesProfile() && $staysSpecialistRole) {
+                $validator->errors()->add('role', 'Elige su nuevo rol.');
+            }
+        }];
+    }
+
+    /** The specialist who takes her patients, or null to leave them with nobody. */
+    public function handOverTo(): ?User
+    {
+        $id = $this->validated('hand_over_to');
+
+        return is_string($id) ? app(SpecialistService::class)->find($id) : null;
+    }
+
+    private function removesProfile(): bool
+    {
+        return $this->has('specialist') && $this->input('specialist') === null;
+    }
+
+    private function target(): User
+    {
+        /** @var User */
+        return $this->route('user');
     }
 
     /**
