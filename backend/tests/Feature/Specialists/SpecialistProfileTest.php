@@ -51,3 +51,17 @@ it('asks for at least one known area and a room', function (array $profile, stri
     'unknown area' => [['areas' => ['nails'], 'room' => 'Cabina 2'], 'specialist/areas/0', 'Elige facial, inyectables o corporales.'],
     'no room' => [['areas' => ['facial']], 'specialist/room', 'Escribe su cabina o consultorio.'],
 ]);
+
+it('does not take an empty profile, nor wipe the one she has', function (mixed $profile): void {
+    $mariana = userWithRole(Role::Specialist);
+    $mariana->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 2']);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => $profile], (string) $mariana->id))
+        ->assertJsonApiValidationErrors(['specialist/areas' => 'Marca al menos un área.', 'specialist/room' => 'Escribe su cabina o consultorio.']);
+
+    expect($mariana->specialist()->first()?->only(['areas', 'room']))->toBe(['areas' => ['facial'], 'room' => 'Cabina 2']);
+})->with([
+    'an empty object' => [new stdClass],
+    'an empty list' => [[]],
+]);

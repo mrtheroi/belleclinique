@@ -34,9 +34,9 @@ final class UpdateUserRequest extends DocumentRequest
             'role' => ['sometimes', Rule::enum(Role::class)],
             'is_active' => ['sometimes', 'boolean'],
             'specialist' => ['sometimes', 'nullable', 'array:areas,room'],
-            'specialist.areas' => ['required_with:specialist', 'array'],
+            'specialist.areas' => [Rule::requiredIf($this->givesProfile(...)), 'array'],
             'specialist.areas.*' => [Rule::enum(Area::class)],
-            'specialist.room' => ['required_with:specialist', 'string', 'max:100'],
+            'specialist.room' => [Rule::requiredIf($this->givesProfile(...)), 'string', 'max:100'],
         ];
     }
 
@@ -48,9 +48,9 @@ final class UpdateUserRequest extends DocumentRequest
         return [
             'role.enum' => 'Elige un rol.',
             'is_active.boolean' => 'Indica si tiene acceso.',
-            'specialist.areas.required_with' => 'Marca al menos un área.',
+            'specialist.areas.required' => 'Marca al menos un área.',
             'specialist.areas.*' => 'Elige facial, inyectables o corporales.',
-            'specialist.room.required_with' => 'Escribe su cabina o consultorio.',
+            'specialist.room.required' => 'Escribe su cabina o consultorio.',
             'specialist.room.max' => 'Escribe una cabina más corta.',
         ];
     }
@@ -68,6 +68,12 @@ final class UpdateUserRequest extends DocumentRequest
     public function isActive(): ?bool
     {
         return $this->has('is_active') ? $this->boolean('is_active') : null;
+    }
+
+    /** Whether the request gives her a profile, even an empty one, rather than removing it. */
+    private function givesProfile(): bool
+    {
+        return $this->has('specialist') && $this->input('specialist') !== null;
     }
 
     /** Whether the request says anything about her specialist profile. */
