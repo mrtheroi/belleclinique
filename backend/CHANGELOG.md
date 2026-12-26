@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-26
+
+### Seguridad
+
+- **Pacientes de cada especialista**: Quien tiene el rol «Especialista» solo ve a las pacientes que tiene a cargo
+  - `GET /api/clients` (también al buscar) solo las trae a ellas, y `meta.page.total` solo las cuenta a ellas
+  - Cualquier ruta `/api/clients/{client}` de otra paciente responde 404: expediente, corrección, notas, historia clínica y cambios de especialista
+  - Administración y Asistente siguen viendo a todas, aunque tengan perfil de especialista
+
+---
+
 ## [0.5.1] - 2026-12-26
 
 ### Corregido
