@@ -23,6 +23,7 @@ it('lists each role with its permissions, the administrator with all of them and
             'data' => [
                 ['type' => 'roles', 'id' => (string) $admin = RoleModel::findByName('Administración', 'web')->id, 'attributes' => ['name' => 'Administración', 'editable' => false, 'permissions' => $everything, 'users_count' => 1], 'links' => ['self' => url('/api/roles/'.$admin)]],
                 ['type' => 'roles', 'id' => (string) $assistant = RoleModel::findByName('Asistente', 'web')->id, 'attributes' => ['name' => 'Asistente', 'editable' => true, 'permissions' => [], 'users_count' => 0], 'links' => ['self' => url('/api/roles/'.$assistant)]],
+                ['type' => 'roles', 'id' => (string) $specialist = RoleModel::findByName('Especialista', 'web')->id, 'attributes' => ['name' => 'Especialista', 'editable' => true, 'permissions' => [], 'users_count' => 0], 'links' => ['self' => url('/api/roles/'.$specialist)]],
             ],
             'links' => ['self' => url('/api/roles')],
         ]);

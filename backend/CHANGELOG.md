@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-26
+
+### Agregado
+
+- **Rol «Especialista»**: Nuevo rol junto a Administración y Asistente, para quien atiende pacientes con su propia cuenta
+  - Empieza sin permisos; Administración se los asigna desde Roles
+  - Migración `create_specialist_role` (requiere `php artisan migrate`)
+- **Perfil de especialista**: Cualquier usuario, también de Administración, puede atender pacientes con sus áreas y su cabina
+  - `PATCH /api/users/{user}` acepta `specialist: {areas, room}` para asignarlo o `specialist: null` para quitarlo
+  - Áreas: `facial`, `injectable`, `body` (una o varias); cabina de hasta 100 caracteres
+  - `GET /api/users` y la respuesta de `PATCH` muestran `specialist` (o `null`)
+  - Migración: tabla `specialists` (requiere `php artisan migrate`)
+
+---
+
 ## [0.3.0] - 2026-12-24
 
 ### Agregado

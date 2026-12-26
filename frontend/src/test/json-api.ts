@@ -4,7 +4,7 @@ type UserFixture = {
   id: number
   name: string
   email: string
-  role?: 'Administración' | 'Asistente'
+  role?: 'Administración' | 'Asistente' | 'Especialista'
   permissions?: string[]
 }
 
@@ -27,14 +27,14 @@ export type UserListFixture = {
   id: number
   name: string
   email: string
-  role: 'Administración' | 'Asistente'
+  role: 'Administración' | 'Asistente' | 'Especialista'
   status: 'active' | 'invited' | 'inactive'
   /** Defaults to what the status implies; a pending invitation can be suspended too. */
   is_active?: boolean
   last_login_at: string | null
 }
 
-const roleIds = { Administración: '1', Asistente: '2' } as const
+const roleIds = { Administración: '1', Asistente: '2', Especialista: '3' } as const
 
 function roleObject(name: UserListFixture['role']) {
   return {

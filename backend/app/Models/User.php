@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -16,6 +17,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property Carbon|null $last_login_at
+ * @property-read Specialist|null $specialist
  */
 #[Fillable(['name', 'email', 'password', 'is_active', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
@@ -37,5 +39,15 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Her specialist profile, when she attends clients.
+     *
+     * @return HasOne<Specialist, $this>
+     */
+    public function specialist(): HasOne
+    {
+        return $this->hasOne(Specialist::class);
     }
 }

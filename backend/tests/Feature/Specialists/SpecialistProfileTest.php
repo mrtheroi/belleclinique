@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Users\Enums\Role;
+
+it('makes someone a specialist with the areas she attends and her room', function (): void {
+    $mariana = userWithRole(Role::Specialist);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/users/'.$mariana->id, document('users', [
+            'specialist' => ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1'],
+        ], (string) $mariana->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1']);
+
+    $this->getJson('/api/users')
+        ->assertJsonPath('data.0.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1'])
+        ->assertJsonPath('data.1.attributes.specialist', null);
+});
+
+it('stops someone being a specialist', function (): void {
+    $mariana = userWithRole(Role::Specialist);
+    $mariana->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 2']);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => null], (string) $mariana->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.specialist', null);
+
+    expect($mariana->specialist()->exists())->toBeFalse();
+});
+
+it('lets the administrator be a specialist herself', function (): void {
+    $owner = userWithRole(Role::Administrator);
+
+    $this->actingAs($owner)
+        ->patchJson('/api/users/'.$owner->id, document('users', ['specialist' => ['areas' => ['injectable'], 'room' => 'Consultorio 1']], (string) $owner->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.specialist.areas', ['injectable']);
+});
+
+it('asks for at least one known area and a room', function (array $profile, string $field, string $message): void {
+    $mariana = userWithRole(Role::Specialist);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => $profile], (string) $mariana->id))
+        ->assertJsonApiValidationErrors([$field => $message]);
+})->with([
+    'no area' => [['areas' => [], 'room' => 'Cabina 2'], 'specialist/areas', 'Marca al menos un área.'],
+    'unknown area' => [['areas' => ['nails'], 'room' => 'Cabina 2'], 'specialist/areas/0', 'Elige facial, inyectables o corporales.'],
+    'no room' => [['areas' => ['facial']], 'specialist/room', 'Escribe su cabina o consultorio.'],
+]);
+
+it('does not take an empty profile, nor wipe the one she has', function (mixed $profile): void {
+    $mariana = userWithRole(Role::Specialist);
+    $mariana->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 2']);
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => $profile], (string) $mariana->id))
+        ->assertJsonApiValidationErrors(['specialist/areas' => 'Marca al menos un área.', 'specialist/room' => 'Escribe su cabina o consultorio.']);
+
+    expect($mariana->specialist()->first()?->only(['areas', 'room']))->toBe(['areas' => ['facial'], 'room' => 'Cabina 2']);
+})->with([
+    'an empty object' => [new stdClass],
+    'an empty list' => [[]],
+]);

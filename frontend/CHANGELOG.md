@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-26
+
+### Agregado
+
+- **Rol «Especialista»**: Se puede elegir en Usuarios y aparece en Roles para darle permisos
+
+---
+
 ## [0.3.0] - 2026-12-24
 
 ### Agregado

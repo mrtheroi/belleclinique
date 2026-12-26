@@ -121,6 +121,29 @@ describe('users screen', () => {
     ])
   })
 
+  it('shows and gives the role «Especialista»', async () => {
+    const specialist: UserListFixture = { ...users[3]!, role: 'Especialista' }
+    const fetchMock = mockUsersApi(
+      (url, init) =>
+        url === '/api/users/2' && init?.method === 'PATCH'
+          ? { status: 200, body: userDocument({ ...users[1]!, role: 'Especialista' }) }
+          : undefined,
+      [users[0]!, users[1]!, users[2]!, specialist],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    const row = (await screen.findByText(specialist.email)).closest('tr')!
+    expect(within(row).getByRole('combobox', { name: `Rol de ${specialist.name}` })).toHaveTextContent('Especialista')
+    await user.click(screen.getByRole('combobox', { name: 'Rol de Claudia Mena' }))
+    await user.click(await screen.findByRole('option', { name: 'Especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ahora es Especialista')
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { role: 'Especialista' } } },
+    ])
+  })
+
   it('suspends and restores access with the switch', async () => {
     const fetchMock = mockUsersApi((url, init) => {
       if (init?.method !== 'PATCH') return undefined

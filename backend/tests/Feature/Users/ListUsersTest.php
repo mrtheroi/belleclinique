@@ -30,7 +30,7 @@ it('lists every user with role, status and last access for the administrator', f
     $item = fn (User $user, string $status, ?string $lastLogin, int $role): array => [
         'id' => (string) $user->id,
         'type' => 'users',
-        'attributes' => ['name' => $user->name, 'email' => $user->email, 'status' => $status, 'is_active' => $user->is_active, 'last_login_at' => $lastLogin],
+        'attributes' => ['name' => $user->name, 'email' => $user->email, 'status' => $status, 'is_active' => $user->is_active, 'last_login_at' => $lastLogin, 'specialist' => null],
         'relationships' => ['roles' => ['data' => [['id' => (string) $role, 'type' => 'roles']]]],
         'links' => ['self' => url('/api/users/'.$user->id)],
     ];

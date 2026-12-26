@@ -28,7 +28,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 
 ```bash
 composer install
-php artisan migrate             # incluye los roles Administración y Asistente
+php artisan migrate             # incluye los roles Administración, Asistente y Especialista
 php artisan db:seed            # crea el administrador inicial con CLINIC_ADMIN_*
 php artisan serve              # http://localhost:8000
 ```
@@ -58,6 +58,7 @@ app/
 │   ├── Client.php                           # Cliente y sus datos personales
 │   ├── ClientNote.php                       # Nota de evolución
 │   ├── ClinicalHistory.php                  # Historia clínica de un cliente
+│   ├── Specialist.php                       # Perfil de quien atiende pacientes: áreas y cabina
 │   └── User.php                             # Persona del personal de la clínica
 └── Modules/
     ├── Auth/
@@ -107,9 +108,14 @@ app/
     │   └── Services/
     │       ├── PermissionCatalog.php        # Módulos y sus cuatro acciones
     │       └── RolePermissionService.php    # Da y quita permisos a un rol
+    ├── Specialists/
+    │   ├── Enums/
+    │   │   └── Area.php                     # Áreas: facial, inyectable, corporal
+    │   └── Services/
+    │       └── SpecialistService.php        # Asigna o quita el perfil de especialista
     └── Users/
         ├── Enums/
-        │   └── Role.php                     # Administración o Asistente
+        │   └── Role.php                     # Administración, Asistente o Especialista
         ├── Http/
         │   ├── Controllers/
         │   │   ├── InvitationController.php # Acepta la invitación
@@ -203,7 +209,7 @@ Respuesta de `GET /api/users`:
     {
       "type": "users",
       "id": "2",
-      "attributes": { "name": "Claudia Mena", "email": "claudia@belleclinique.mx", "status": "invited", "is_active": true, "last_login_at": null },
+      "attributes": { "name": "Claudia Mena", "email": "claudia@belleclinique.mx", "status": "invited", "is_active": true, "last_login_at": null, "specialist": null },
       "relationships": { "roles": { "data": [{ "type": "roles", "id": "2" }] } },
       "links": { "self": "http://localhost:8000/api/users/2" }
     }
@@ -218,6 +224,14 @@ Respuesta de `GET /api/users`:
 ```json
 { "data": { "type": "users", "id": "2", "attributes": { "role": "Administración", "is_active": false } } }
 ```
+
+Para que alguien atienda pacientes, con sus áreas y su cabina:
+
+```json
+{ "data": { "type": "users", "id": "3", "attributes": { "specialist": { "areas": ["facial", "injectable"], "room": "Consultorio 1" } } } }
+```
+
+`"specialist": null` le quita el perfil. Las áreas son `facial`, `injectable` y `body` (una o varias) y la cabina admite hasta 100 caracteres.
 
 ### Roles y permisos (solo Administración)
 

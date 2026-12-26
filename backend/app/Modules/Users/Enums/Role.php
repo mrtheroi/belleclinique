@@ -8,4 +8,5 @@ enum Role: string
 {
     case Administrator = 'Administración';
     case Assistant = 'Asistente';
+    case Specialist = 'Especialista';
 }

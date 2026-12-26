@@ -29,7 +29,7 @@ it('invites a user who will create their own password', function (): void {
             'data' => [
                 'type' => 'users',
                 'id' => (string) $invited->id,
-                'attributes' => ['name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'status' => 'invited', 'is_active' => true, 'last_login_at' => null],
+                'attributes' => ['name' => 'Paola Ríos', 'email' => 'paola@belleclinique.test', 'status' => 'invited', 'is_active' => true, 'last_login_at' => null, 'specialist' => null],
                 'links' => ['self' => url('/api/users/'.$invited->id)],
             ],
             'links' => ['self' => url('/api/users')],

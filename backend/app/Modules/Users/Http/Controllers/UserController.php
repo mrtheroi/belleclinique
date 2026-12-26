@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Users\Http\Controllers;
 
 use App\Models\User;
+use App\Modules\Specialists\Services\SpecialistService;
 use App\Modules\Users\Http\Requests\InviteUserRequest;
 use App\Modules\Users\Http\Requests\ListUsersRequest;
 use App\Modules\Users\Http\Requests\UpdateUserRequest;
@@ -16,7 +17,10 @@ use Illuminate\Http\Response;
 
 final class UserController
 {
-    public function __construct(private readonly UserService $users) {}
+    public function __construct(
+        private readonly UserService $users,
+        private readonly SpecialistService $specialists,
+    ) {}
 
     public function index(ListUsersRequest $request): AnonymousResourceCollection
     {
@@ -38,7 +42,12 @@ final class UserController
 
     public function update(UpdateUserRequest $request, User $user): UserListItemResource
     {
-        return UserListItemResource::make($this->users->update($request->actor(), $user, $request->role(), $request->isActive()));
+        $updated = $this->users->update($request->actor(), $user, $request->role(), $request->isActive());
+        if ($request->touchesSpecialist()) {
+            $this->specialists->assign($updated, $request->specialist());
+        }
+
+        return UserListItemResource::make($updated->load('specialist'));
     }
 
     public function resendInvitation(User $user): Response
