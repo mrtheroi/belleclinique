@@ -242,7 +242,13 @@ Para que alguien atienda pacientes, con sus áreas y su cabina:
 { "data": { "type": "users", "id": "3", "attributes": { "specialist": { "areas": ["facial", "injectable"], "room": "Consultorio 1" } } } }
 ```
 
-`"specialist": null` le quita el perfil. Las áreas son `facial`, `injectable` y `body` (una o varias) y la cabina admite hasta 100 caracteres.
+Para quitarle el perfil:
+
+```json
+{ "data": { "type": "users", "id": "3", "attributes": { "specialist": null, "hand_over_to": "4", "role": "Asistente" } } }
+```
+
+`hand_over_to` es obligatorio si tiene pacientes a cargo (`null` las deja sin nadie); `role` es obligatorio si su rol es Especialista. Las áreas son `facial`, `injectable` y `body` (una o varias) y la cabina admite hasta 100 caracteres.
 
 ### Roles y permisos (solo Administración)
 
