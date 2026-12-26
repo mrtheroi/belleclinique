@@ -17,7 +17,8 @@
                 "phone": "5512345678",
                 "email": "l@example.com",
                 "age": 36,
-                "registered_on": "2026-12-23"
+                "registered_on": "2026-12-23",
+                "specialist": null
             },
             "links": {
                 "self": "http://localhost:8000/api/clients/4"
@@ -45,7 +46,8 @@
                 "phone": "5512345678",
                 "email": "l@example.com",
                 "age": 36,
-                "registered_on": "2026-12-23"
+                "registered_on": "2026-12-23",
+                "specialist": null
             },
             "links": {
                 "self": "http://localhost:8000/api/clients/4"
@@ -74,7 +76,8 @@
                     "phone": "5515716951",
                     "email": "jettie.hermiston@example.com",
                     "age": 44,
-                    "registered_on": "2026-12-23"
+                    "registered_on": "2026-12-23",
+                    "specialist": null
                 },
                 "links": {
                     "self": "http://localhost:8000/api/clients/1"
@@ -97,7 +100,8 @@
                     "phone": "5574405546",
                     "email": "cormier.nelle@example.org",
                     "age": 46,
-                    "registered_on": "2026-12-23"
+                    "registered_on": "2026-12-23",
+                    "specialist": null
                 },
                 "links": {
                     "self": "http://localhost:8000/api/clients/2"

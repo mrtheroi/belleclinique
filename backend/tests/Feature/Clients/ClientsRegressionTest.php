@@ -166,7 +166,7 @@ it('show document: media type, string id, self links, exact attribute keys', fun
     $r = $this->actingAs(userWithRole(Role::Administrator))->getJson('/api/clients/'.$c->id)
         ->assertOk()->assertHeader('Content-Type', 'application/vnd.api+json')
         ->assertJsonPath('data.id', (string) $c->id)->assertJsonPath('links.self', url('/api/clients/'.$c->id));
-    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'sex', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'has_allergies', 'allergies', 'phone', 'email', 'age', 'registered_on']);
+    expect(array_keys($r->json('data.attributes')))->toBe(['name', 'sex', 'birth_date', 'marital_status', 'occupation', 'language', 'religion', 'address', 'has_allergies', 'allergies', 'phone', 'email', 'age', 'registered_on', 'specialist']);
     expect($r->json('data.attributes'))->not->toHaveKey('search_name');
 });
 

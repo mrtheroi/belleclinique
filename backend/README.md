@@ -57,6 +57,7 @@ app/
 ├── Models/
 │   ├── Client.php                           # Paciente y sus datos personales
 │   ├── ClientNote.php                       # Nota de evolución
+│   ├── ClientSpecialistChange.php           # Un cambio de especialista de un paciente
 │   ├── ClinicalHistory.php                  # Historia clínica de un paciente
 │   ├── Specialist.php                       # Perfil de quien atiende pacientes: áreas y cabina
 │   └── User.php                             # Persona del personal de la clínica
@@ -111,8 +112,18 @@ app/
     ├── Specialists/
     │   ├── Enums/
     │   │   └── Area.php                     # Áreas: facial, inyectable, corporal
+    │   ├── Http/
+    │   │   ├── Controllers/
+    │   │   │   ├── ClientSpecialistController.php # Cambia la especialista de un paciente y muestra el historial
+    │   │   │   └── SpecialistController.php # Lista de especialistas
+    │   │   ├── Requests/
+    │   │   │   └── MoveClientRequest.php    # Valida a la nueva especialista
+    │   │   └── Resources/
+    │   │       ├── SpecialistChangeResource.php # Un cambio como recurso JSON:API
+    │   │       └── SpecialistResource.php   # Especialista con áreas y cabina
     │   └── Services/
-    │       └── SpecialistService.php        # Asigna o quita el perfil de especialista
+    │       ├── ClientSpecialistService.php  # Mueve al paciente y registra el cambio
+    │       └── SpecialistService.php        # Asigna o quita el perfil y lista a las especialistas
     └── Users/
         ├── Enums/
         │   └── Role.php                     # Administración, Asistente o Especialista
@@ -267,6 +278,8 @@ Respuesta de `GET /api/roles/2`:
 | `GET` | `/api/clients/{client}/notes` | `records.view` |
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
 
+Cada paciente trae `specialist: { "id": "3", "name": "Dra. Mariana Ortega" }`, o `null` si nadie la tiene a cargo.
+
 `POST /api/clients` (solo `name`, `sex` y `phone` son obligatorios; las alergias solo con `records.view`):
 
 ```json
@@ -312,6 +325,35 @@ Respuesta `201`:
 ```
 
 Respuesta `201`: `{ "data": { "type": "client-notes", "id": "9", "attributes": { "body": "…", "author_name": "Adriana Belmonte", "written_on": "2026-12-24" } } }`
+
+### Especialistas
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/specialists` | `clients.view` |
+| `GET` | `/api/clients/{client}/specialist-changes` | `clients.view` |
+| `POST` | `/api/clients/{client}/specialist-changes` | `clients.update` |
+
+La lista trae a quienes tienen perfil de especialista y acceso activo, por nombre. El id de una especialista es el de su usuario.
+
+`POST /api/clients/{client}/specialist-changes` (`"specialist_id": null` la deja sin nadie a cargo):
+
+```json
+{ "data": { "type": "specialist-changes", "attributes": { "specialist_id": "3" } } }
+```
+
+Respuesta `201` (el historial devuelve una lista de estos, del más reciente al más antiguo):
+
+```json
+{
+  "data": {
+    "type": "specialist-changes",
+    "id": "1",
+    "attributes": { "from_name": null, "to_name": "Dra. Mariana Ortega", "moved_by_name": "Ana Torres", "moved_at": "2026-12-26T10:00:00+00:00" }
+  },
+  "links": { "self": "http://localhost:8000/api/clients/4/specialist-changes" }
+}
+```
 
 ### Historia clínica
 
