@@ -114,3 +114,18 @@ it('counts the patients of every specialist on the list without a query per row'
 
     expect($queriesFor())->toBe($withOne);
 });
+
+it('gives the role «Especialista» and her profile in one change', function (): void {
+    $admin = userWithRole(Role::Administrator);
+    $assistant = userWithRole(Role::Assistant);
+
+    $this->actingAs($admin)
+        ->patchJson("/api/users/{$assistant->id}", document('users', [
+            'role' => 'Especialista',
+            'specialist' => ['areas' => ['facial'], 'room' => 'Cabina 2'],
+        ], (string) $assistant->id))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial'], 'room' => 'Cabina 2', 'patients' => 0]);
+
+    expect($assistant->fresh()->hasRole(Role::Specialist->value))->toBeTrue();
+});

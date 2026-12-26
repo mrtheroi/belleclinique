@@ -138,9 +138,26 @@ describe('users screen', () => {
     await user.click(screen.getByRole('combobox', { name: 'Rol de Claudia Mena' }))
     await user.click(await screen.findByRole('option', { name: 'Especialista' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ahora es Especialista')
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([])
+    expect(
+      within(dialog).getByText(
+        'Claudia Mena tendrá su columna en la Agenda y podrá tener pacientes a su cargo. Su rol será Especialista.',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya es especialista')
     expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
-      { data: { type: 'users', id: '2', attributes: { role: 'Especialista' } } },
+      {
+        data: {
+          type: 'users',
+          id: '2',
+          attributes: { role: 'Especialista', specialist: { areas: ['facial'], room: 'Cabina 2' } },
+        },
+      },
     ])
   })
 

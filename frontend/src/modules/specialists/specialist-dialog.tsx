@@ -24,6 +24,8 @@ export type SpecialistErrors = { areas?: string | undefined; room?: string | und
 export type SpecialistDialogUser = {
   name: string
   role: string
+  /** The role she gets along with the profile, when the dialog opened from choosing it. */
+  newRole?: string
   specialist: (SpecialistProfile & { patients: number }) | null
 }
 
@@ -102,7 +104,7 @@ function SpecialistDialogBody({
         <DialogTitle>{user.specialist === null ? 'Marcar como especialista' : 'Editar especialista'}</DialogTitle>
         <DialogDescription>
           {user.specialist === null
-            ? `${user.name} tendrá su columna en la Agenda y podrá tener pacientes a su cargo. Su rol sigue siendo ${user.role}.`
+            ? `${user.name} tendrá su columna en la Agenda y podrá tener pacientes a su cargo. ${roleSentence(user)}`
             : 'Las áreas deciden qué citas puede recibir.'}
         </DialogDescription>
       </DialogHeader>
@@ -317,4 +319,8 @@ function RemovalForm({ user, patients, others, onBack, onRemove, errors, formErr
       </DialogFooter>
     </form>
   )
+}
+
+function roleSentence(user: SpecialistDialogUser): string {
+  return user.newRole === undefined ? `Su rol sigue siendo ${user.role}.` : `Su rol será ${user.newRole}.`
 }
