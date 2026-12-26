@@ -36,7 +36,7 @@ final class ClientService
         $isPhone = $search !== '' && preg_match('/^[\d\s\-().+]+$/', $search) === 1;
         $digits = preg_replace('/\D/', '', $search) ?? '';
 
-        return Client::query()
+        return Client::query()->with('specialist')
             ->when($isPhone, fn (Builder $query) => $query->whereRaw("phone like ? escape '\\'", [self::escapeLike($digits).'%']))
             ->when($search !== '' && ! $isPhone, fn (Builder $query) => $query->whereRaw(
                 "search_name like ? escape '\\'", ['%'.self::escapeLike(Client::searchable($search)).'%']

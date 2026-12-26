@@ -128,7 +128,7 @@ it('the captured fixture show/invalid documents match the backend', function ():
     $fixture = json_decode((string) file_get_contents(base_path('../frontend/src/test/captured-client-documents.json')), true);
     $this->actingAs(userWithRole(Role::Administrator));
     $attrs = $fixture['show']['data']['attributes'];
-    $created = $this->postJson('/api/clients', document('clients', collect($attrs)->except(['age', 'registered_on'])->all()))->assertCreated();
+    $created = $this->postJson('/api/clients', document('clients', collect($attrs)->except(['age', 'registered_on', 'specialist'])->all()))->assertCreated();
     $show = $this->getJson('/api/clients/'.$created->json('data.id'))->json('data.attributes');
     expect($show)->toBe($attrs);
     expect(array_keys($fixture['list']['data'][0]['attributes']))->toBe(array_keys($show));

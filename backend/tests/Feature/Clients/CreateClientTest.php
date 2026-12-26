@@ -24,6 +24,7 @@ it('registers a client with the personal data of the clinical history', function
                     ...clientAttributes(),
                     'age' => 36,
                     'registered_on' => '2026-12-23',
+                    'specialist' => null,
                 ],
                 'links' => ['self' => url('/api/clients/'.$client->id)],
             ],
