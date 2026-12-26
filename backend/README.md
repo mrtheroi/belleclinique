@@ -15,7 +15,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 |----------|----------------|
 | `APP_KEY` | Llave de cifrado (`php artisan key:generate`) |
 | `APP_URL` | URL del backend, por ejemplo `http://localhost:8000` |
-| `FRONTEND_URL` | URL del frontend; se usa en el enlace de las invitaciones |
+| `FRONTEND_URL` | URL del frontend; se usa en el enlace de las invitaciones y es el único origen que CORS acepta con credenciales |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexión a PostgreSQL |
 | `SANCTUM_STATEFUL_DOMAINS` | Dominio del frontend, por ejemplo `localhost:5173` (no lo dejes vacío) |
 | `SESSION_DOMAIN` | Dominio de la cookie de sesión |
