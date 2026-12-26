@@ -14,7 +14,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Diálogo con «Áreas que atiende» y «Cabina o consultorio»; avisa «También la usa …» si otra especialista tiene esa cabina
   - El subtítulo cuenta a las especialistas de todas las páginas: «3 activos de 4, 1 especialista»
   - El aviso de cabina compartida revisa a todas las especialistas, no solo las de la página
-  - Si guardar falla por otra razón, el diálogo avisa «No pudimos guardar los datos. Inténtalo de nuevo.»
+  - Si guardar falla por algo que el formulario no puede señalar en un campo, el diálogo avisa «No pudimos guardar los datos. Inténtalo de nuevo.»
 
 ### Cambiado
 

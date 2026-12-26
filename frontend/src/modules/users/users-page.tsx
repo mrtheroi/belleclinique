@@ -94,7 +94,12 @@ export function UsersPage() {
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
   const specialistErrors = validationErrors(saveSpecialist.error)
-  const specialistFailed = saveSpecialist.isError && Object.keys(specialistErrors).length === 0
+  const specialistFieldErrors = {
+    areas: specialistErrors['specialist/areas'],
+    room: specialistErrors['specialist/room'],
+  }
+  const specialistFailed =
+    saveSpecialist.isError && specialistFieldErrors.areas === undefined && specialistFieldErrors.room === undefined
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
   const specialists = page?.specialists ?? 0
@@ -155,7 +160,7 @@ export function UsersPage() {
         others={(roomsInUse ?? []).filter((each) => each.id !== specialistOf?.id)}
         onClose={() => setSpecialistOf(null)}
         onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
-        errors={{ areas: specialistErrors['specialist/areas'], room: specialistErrors['specialist/room'] }}
+        errors={specialistFieldErrors}
         formError={specialistFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
         isSubmitting={saveSpecialist.isPending}
       />

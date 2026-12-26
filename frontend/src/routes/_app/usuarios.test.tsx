@@ -597,4 +597,22 @@ describe('specialists on the users screen', () => {
 
     expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
   })
+
+  it('tells when the server rejects the profile for something the form does not show', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? { status: 422, body: validationErrorDocument({ specialist: 'El perfil no es válido.' }) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
 })
