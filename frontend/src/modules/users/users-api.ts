@@ -109,7 +109,12 @@ export async function updateUser(id: string, changes: UserChanges): Promise<User
   return parseUser(body)
 }
 
-export async function inviteUser(values: { name: string; email: string; role: Role }): Promise<UserListItem> {
+export async function inviteUser(values: {
+  name: string
+  email: string
+  role: Role
+  specialist?: { areas: Area[]; room: string }
+}): Promise<UserListItem> {
   const body = await apiRequest('/api/users?include=roles', { method: 'POST', body: requestDocument('users', values) })
   return parseUser(body)
 }
