@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\Client;
 use App\Modules\Users\Enums\Role;
+use Illuminate\Support\Facades\DB;
 
 it('makes someone a specialist with the areas she attends and her room', function (): void {
     $mariana = userWithRole(Role::Specialist);
@@ -12,10 +14,10 @@ it('makes someone a specialist with the areas she attends and her room', functio
             'specialist' => ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1'],
         ], (string) $mariana->id))
         ->assertOk()
-        ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1']);
+        ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1', 'patients' => 0]);
 
     $this->getJson('/api/users')
-        ->assertJsonPath('data.0.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1'])
+        ->assertJsonPath('data.0.attributes.specialist', ['areas' => ['facial', 'injectable', 'body'], 'room' => 'Consultorio 1', 'patients' => 0])
         ->assertJsonPath('data.1.attributes.specialist', null);
 });
 
@@ -78,4 +80,37 @@ it('counts every specialist in the users list, not only the ones on the page', f
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('meta.specialists', 3);
+});
+
+it('says how many patients each specialist has in her charge', function (): void {
+    $admin = userWithRole(Role::Administrator);
+    $specialist = userWithRole(Role::Specialist, ['name' => 'Paola Ríos']);
+    $specialist->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 1']);
+    Client::factory()->count(2)->create(['specialist_id' => $specialist->id]);
+    Client::factory()->create();
+
+    $users = collect($this->actingAs($admin)->getJson('/api/users')->assertOk()->json('data'));
+
+    expect($users->firstWhere('id', (string) $specialist->id)['attributes']['specialist'])
+        ->toBe(['areas' => ['facial'], 'room' => 'Cabina 1', 'patients' => 2]);
+});
+
+it('counts the patients of every specialist on the list without a query per row', function (): void {
+    $admin = userWithRole(Role::Administrator);
+    $queriesFor = function () use ($admin): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($admin)->getJson('/api/users')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    userWithRole(Role::Specialist)->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 1']);
+    $queriesFor();
+    $withOne = $queriesFor();
+
+    foreach (range(2, 4) as $i) {
+        userWithRole(Role::Specialist)->specialist()->create(['areas' => ['facial'], 'room' => "Cabina $i"]);
+    }
+
+    expect($queriesFor())->toBe($withOne);
 });
