@@ -447,4 +447,114 @@ describe('specialists on the users screen', () => {
 
     expect(screen.getByText('3 activos de 4, 1 especialista')).toBeInTheDocument()
   })
+
+  it('makes someone a specialist with the areas she attends and her room', async () => {
+    const fetchMock = mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? {
+            status: 200,
+            body: userDocument({ ...users[1]!, specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    expect(
+      within(dialog).getByText(
+        'Claudia Mena tendrá su columna en la Agenda y podrá tener pacientes a su cargo. Su rol sigue siendo Asistente.',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Inyectables' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), ' Cabina 2 ')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya es especialista')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      {
+        data: {
+          type: 'users',
+          id: '2',
+          attributes: { specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } },
+        },
+      },
+    ])
+    const claudia = screen.getByRole('row', { name: /Claudia Mena/ })
+    expect(within(claudia).getByRole('button', { name: 'Editar especialista: Claudia Mena' })).toBeInTheDocument()
+  })
+
+  it('edits the areas and room of a specialist', async () => {
+    const claudia: UserListFixture = { ...users[1]!, specialist: { areas: ['facial'], room: 'Cabina 2' } }
+    const fetchMock = mockUsersApi(
+      (url, init) =>
+        url === '/api/users/2' && init?.method === 'PATCH'
+          ? {
+              status: 200,
+              body: userDocument({ ...claudia, specialist: { areas: ['facial', 'body'], room: 'Cabina 3' } }),
+            }
+          : undefined,
+      [users[0]!, claudia],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Editar especialista: Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar especialista' })
+    expect(within(dialog).getByRole('checkbox', { name: 'Faciales' })).toBeChecked()
+    expect(within(dialog).getByLabelText('Cabina o consultorio')).toHaveValue('Cabina 2')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Corporales' }))
+    await user.clear(within(dialog).getByLabelText('Cabina o consultorio'))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 3')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Datos de Claudia Mena actualizados')
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { specialist: { areas: ['facial', 'body'], room: 'Cabina 3' } } } },
+    ])
+  })
+
+  it('keeps the dialog open with what to fix when the profile is incomplete', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? {
+            status: 422,
+            body: validationErrorDocument({
+              'specialist/areas': 'Elige al menos un área.',
+              'specialist/room': 'Escribe su cabina o consultorio.',
+            }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('Elige al menos un área.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Escribe su cabina o consultorio.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Cabina o consultorio')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('says who else uses the room she types', async () => {
+    const paola: UserListFixture = {
+      ...users[2]!,
+      status: 'active',
+      specialist: { areas: ['facial'], room: 'Cabina 2' },
+    }
+    mockUsersApi(undefined, [users[0]!, users[1]!, paola])
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'cabina 2 ')
+
+    expect(within(dialog).getByText('También la usa Paola Ríos.')).toBeInTheDocument()
+  })
 })

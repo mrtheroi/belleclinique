@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
+import { SpecialistDialog, type SpecialistProfile } from '@/modules/specialists/specialist-dialog'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
 import { UsersTable } from './users-table'
 import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
@@ -59,6 +60,21 @@ export function UsersPage() {
     },
   })
 
+  const [specialistOf, setSpecialistOf] = useState<UserListItem | null>(null)
+  const saveSpecialist = useMutation({
+    mutationFn: ({ user, profile }: { user: UserListItem; profile: SpecialistProfile }) =>
+      updateUser(user.id, { specialist: profile }),
+    onSuccess: (updated, { user }) => {
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : { ...current, users: current.users.map((each) => (each.id === updated.id ? updated : each)) },
+      )
+      setSpecialistOf(null)
+      notify(user.specialist === null ? `${user.name} ya es especialista` : `Datos de ${user.name} actualizados`)
+    },
+  })
+
   const resend = useMutation({
     mutationFn: (user: UserListItem) => resendInvitation(user.id),
     onSuccess: (_result, user) => notify(`Invitación reenviada a ${user.name}`),
@@ -70,6 +86,7 @@ export function UsersPage() {
   }
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
+  const specialistErrors = validationErrors(saveSpecialist.error)
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
   const specialists = page?.users.filter((user) => user.specialist !== null).length ?? 0
@@ -104,7 +121,10 @@ export function UsersPage() {
             })
           }
           onResendInvitation={(user) => resend.mutate(user)}
-          onSpecialistEdit={() => undefined}
+          onSpecialistEdit={(user) => {
+            saveSpecialist.reset()
+            setSpecialistOf(user)
+          }}
           onAccessChange={(user, isActive) =>
             update.mutate({
               user,
@@ -122,6 +142,18 @@ export function UsersPage() {
           onPageChange={setPageNumber}
         />
       )}
+      <SpecialistDialog
+        user={specialistOf}
+        others={(page?.users ?? []).flatMap((each) =>
+          each.specialist === null || each.id === specialistOf?.id
+            ? []
+            : [{ name: each.name, room: each.specialist.room }],
+        )}
+        onClose={() => setSpecialistOf(null)}
+        onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
+        errors={{ areas: specialistErrors['specialist/areas'], room: specialistErrors['specialist/room'] }}
+        isSubmitting={saveSpecialist.isPending}
+      />
       <InviteUserDialog
         open={inviteOpen}
         onOpenChange={setInviteOpen}

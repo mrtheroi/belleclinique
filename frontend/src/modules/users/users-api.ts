@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
 import { relatedIdentifiers, requestDocument, resourceSchema } from '@/lib/json-api'
-import { areaSchema } from '@/modules/specialists/areas'
+import { type Area, areaSchema } from '@/modules/specialists/areas'
 
 export const ROLES = ['Administración', 'Asistente', 'Especialista'] as const
 
@@ -89,7 +89,11 @@ export function usersQuery(pageNumber: number) {
   })
 }
 
-export type UserChanges = { role?: Role; is_active?: boolean }
+export type UserChanges = {
+  role?: Role
+  is_active?: boolean
+  specialist?: { areas: Area[]; room: string } | null
+}
 
 export async function updateUser(id: string, changes: UserChanges): Promise<UserListItem> {
   const body = await apiRequest(`/api/users/${id}?include=roles`, {

@@ -47,7 +47,7 @@ it('asks for at least one known area and a room', function (array $profile, stri
         ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => $profile], (string) $mariana->id))
         ->assertJsonApiValidationErrors([$field => $message]);
 })->with([
-    'no area' => [['areas' => [], 'room' => 'Cabina 2'], 'specialist/areas', 'Marca al menos un área.'],
+    'no area' => [['areas' => [], 'room' => 'Cabina 2'], 'specialist/areas', 'Elige al menos un área.'],
     'unknown area' => [['areas' => ['nails'], 'room' => 'Cabina 2'], 'specialist/areas/0', 'Elige facial, inyectables o corporales.'],
     'no room' => [['areas' => ['facial']], 'specialist/room', 'Escribe su cabina o consultorio.'],
 ]);
@@ -58,7 +58,7 @@ it('does not take an empty profile, nor wipe the one she has', function (mixed $
 
     $this->actingAs(userWithRole(Role::Administrator))
         ->patchJson('/api/users/'.$mariana->id, document('users', ['specialist' => $profile], (string) $mariana->id))
-        ->assertJsonApiValidationErrors(['specialist/areas' => 'Marca al menos un área.', 'specialist/room' => 'Escribe su cabina o consultorio.']);
+        ->assertJsonApiValidationErrors(['specialist/areas' => 'Elige al menos un área.', 'specialist/room' => 'Escribe su cabina o consultorio.']);
 
     expect($mariana->specialist()->first()?->only(['areas', 'room']))->toBe(['areas' => ['facial'], 'room' => 'Cabina 2']);
 })->with([

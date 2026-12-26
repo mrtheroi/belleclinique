@@ -92,7 +92,7 @@ final class UpdateUserRequest extends DocumentRequest
         return [
             'role.enum' => 'Elige un rol.',
             'is_active.boolean' => 'Indica si tiene acceso.',
-            'specialist.areas.required' => 'Marca al menos un área.',
+            'specialist.areas.required' => 'Elige al menos un área.',
             'specialist.areas.*' => 'Elige facial, inyectables o corporales.',
             'specialist.room.required' => 'Escribe su cabina o consultorio.',
             'specialist.room.max' => 'Escribe una cabina más corta.',
