@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Http\Requests;
 
 use App\Http\JsonApi\PagedRequest;
+use App\Models\User;
 
 final class ListClientsRequest extends PagedRequest
 {
@@ -24,6 +25,12 @@ final class ListClientsRequest extends PagedRequest
     public function messages(): array
     {
         return [...parent::messages(), 'filter' => 'Busca con filter[search].', 'filter.search' => 'Busca con menos de 100 letras.'];
+    }
+
+    public function viewer(): User
+    {
+        /** @var User */
+        return $this->user();
     }
 
     public function search(): string
