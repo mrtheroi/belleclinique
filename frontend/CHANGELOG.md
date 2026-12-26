@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.7.1] - 2026-12-26
+
+### Agregado
+
+- **Dirección del backend**: `VITE_API_URL` indica a qué backend llama un build desplegado; sin ella, las peticiones siguen siendo relativas para el proxy de Vite en desarrollo
+
+---
+
 ## [0.7.0] - 2026-12-26
 
 ### Cambiado

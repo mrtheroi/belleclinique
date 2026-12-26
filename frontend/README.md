@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.7.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.7.1** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -22,6 +22,10 @@ SPA de Belle Clinique. Versión **0.7.0** (`package.json`, ver [CHANGELOG.md](CH
 | `BACKEND_URL` | A dónde manda Vite `/api` y `/sanctum` (por omisión `http://localhost:8000`) |
 
 El backend debe tener `localhost:5173` en `SANCTUM_STATEFUL_DOMAINS`.
+
+## Despliegue
+
+`VITE_API_URL` es la dirección del backend; se lee al construir, así que cambiarla pide un nuevo despliegue. En desarrollo se deja vacía y Vite reenvía `/api` y `/sanctum` a `BACKEND_URL`.
 
 ## Comandos
 
