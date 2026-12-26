@@ -8,9 +8,25 @@ use App\Models\Specialist;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class SpecialistService
 {
+    public function __construct(private readonly ClientSpecialistService $patients) {}
+
+    /**
+     * She stops being a specialist: each patient in her charge goes to whoever takes them, or to nobody.
+     */
+    public function stop(User $user, User $actor, ?User $handOverTo): void
+    {
+        DB::transaction(function () use ($user, $actor, $handOverTo): void {
+            foreach ($user->patientsInCharge()->get() as $patient) {
+                $this->patients->move($patient, $actor, $handOverTo);
+            }
+            $user->specialist()->delete();
+        });
+    }
+
     /**
      * Makes the user a specialist with these areas and room, or stops it when no profile is given.
      *

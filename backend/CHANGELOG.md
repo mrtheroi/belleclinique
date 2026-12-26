@@ -5,6 +5,22 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-26
+
+### Agregado
+
+- **Quitar como especialista**: `PATCH /api/users/{user}` con `specialist: null` ahora decide qué pasa con sus pacientes
+  - Si tiene pacientes a cargo pide `hand_over_to`: el id de otra especialista con acceso, o `null` para dejarlas sin nadie; si falta responde «Elige quién se queda con sus pacientes.»
+  - Cada paciente se mueve con su registro en el historial de cambios
+  - Si su rol es «Especialista», pide un nuevo rol en `role` («Elige su nuevo rol.»)
+  - Todo se guarda junto o no se guarda nada
+
+### Cambiado
+
+- **Quitar el perfil**: Ya no se le puede quitar el perfil a alguien con rol «Especialista» sin darle otro rol
+
+---
+
 ## [0.6.0] - 2026-12-26
 
 ### Seguridad
