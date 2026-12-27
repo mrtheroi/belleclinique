@@ -29,6 +29,7 @@ import {
 } from './clients-api'
 import { clinicalHistoryQuery } from './clinical-history-api'
 import { ClientForm, type NewClientErrors } from './new-client-dialog'
+import { SpecialistInChargeSummary } from '@/modules/specialists/specialist-in-charge-summary'
 
 function personalData(client: Client): [string, string | null][] {
   return [
@@ -170,6 +171,7 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
                 </div>
               ))}
             </dl>
+            <SpecialistInChargeSummary patient={client} />
             <DialogFooter>
               {can(me, 'clients.update') && (
                 <Button type="button" variant="outline" onClick={() => setEditing(true)}>
