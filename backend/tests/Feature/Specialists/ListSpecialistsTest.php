@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Client;
+use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Facades\DB;
 
@@ -57,3 +58,13 @@ it('counts the patients of every specialist without a query per specialist', fun
 
     expect($queriesFor())->toBe($withOne);
 });
+
+it('lists the specialists to whoever sees the patients or the agenda, for its columns', function (string $permission): void {
+    $assistant = userWithRole(Role::Assistant);
+    $role = Spatie\Permission\Models\Role::findByName(Role::Assistant->value, 'web');
+
+    $this->actingAs($assistant)->getJson('/api/specialists')->assertForbidden();
+
+    app(RolePermissionService::class)->grant($role, $permission);
+    $this->actingAs($assistant->fresh())->getJson('/api/specialists')->assertOk();
+})->with(['clients.view', 'appointments.view']);

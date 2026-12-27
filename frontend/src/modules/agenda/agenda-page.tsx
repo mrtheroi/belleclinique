@@ -1,0 +1,189 @@
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { PageHeader } from '@/components/page-header'
+import { ScreenLoadError } from '@/components/system/screen-load-error'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { currentUserQuery } from '@/modules/auth/auth-api'
+import { AREAS, type Area, areaLabel, areasPhrase } from '@/modules/specialists/areas'
+import { specialistsQuery } from '@/modules/specialists/specialists-api'
+import { type Appointment, appointmentsQuery, clinicClock, dayTitle, minutesOf, nextOpenDay } from './agenda-api'
+import { AppointmentBlock } from './appointment-block'
+import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, lanesOf, offsetOf } from './day-grid'
+import { useNow } from './use-now'
+
+const EVERY_AREA = 'all'
+// The column headers are h-16.
+const HEADER_HEIGHT = 64
+
+type Column = { id: string; name: string; detail: string; appointments: Appointment[] }
+
+function citas(count: number): string {
+  return count === 1 ? '1 cita' : `${count} citas`
+}
+
+export function AgendaPage() {
+  const { data: me } = useSuspenseQuery(currentUserQuery)
+  const now = useNow()
+  const { date: today, time: timeNow } = clinicClock(now)
+  const [day, setDay] = useState(today)
+  const [area, setArea] = useState<Area | typeof EVERY_AREA>(EVERY_AREA)
+  const { data: specialists, error: specialistsError } = useQuery(specialistsQuery)
+  const { data: appointments, error: appointmentsError } = useQuery(appointmentsQuery(day))
+  const mine = me?.role === 'Especialista'
+
+  const error = specialistsError ?? appointmentsError
+  if (error) {
+    return <ScreenLoadError title="Agenda" error={error} />
+  }
+
+  const ofDay = appointments ?? []
+  const listed = (specialists ?? []).filter((specialist) => !mine || specialist.id === me?.id)
+  // Someone who no longer attends keeps her column while she still has appointments that day.
+  const former = [...new Map(ofDay.map((item) => [item.specialist_id, item.specialist_name])).entries()].filter(
+    ([id]) => !listed.some((specialist) => specialist.id === id),
+  )
+  const everyColumn: (Column & { areas: readonly Area[]; lanes: ReturnType<typeof lanesOf> })[] = [
+    ...listed.map((specialist) => ({
+      id: specialist.id,
+      name: specialist.name,
+      areas: specialist.areas,
+      detail: `${areasPhrase(specialist.areas)}, ${specialist.room.toLowerCase()}`,
+      appointments: [],
+    })),
+    ...former.map(([id, name]) => ({
+      id,
+      name,
+      // She has no profile any more: the areas of her appointments that day stand for hers.
+      areas: [...new Set(ofDay.filter((item) => item.specialist_id === id).map((item) => item.area))],
+      detail: 'Ya no es especialista',
+      appointments: [],
+    })),
+  ].map((column) => {
+    const ofColumn = ofDay.filter((item) => item.specialist_id === column.id)
+    return { ...column, appointments: ofColumn, lanes: lanesOf(ofColumn) }
+  })
+  const columns = everyColumn.filter((column) => area === EVERY_AREA || column.areas.includes(area))
+  const shown = columns.flatMap((column) => column.appointments)
+  const pending = shown.filter((item) => item.status === 'pending').length
+  const subtitle =
+    appointments === undefined
+      ? undefined
+      : shown.length === 0
+        ? mine
+          ? 'Tu agenda: sin citas este día'
+          : 'Sin citas agendadas'
+        : `${mine ? 'Tu agenda: ' : ''}${citas(shown.length)}, ${pending} por confirmar`
+  const minutesNow = minutesOf(timeNow)
+  const showsNow = day === today && minutesNow >= OPENS_AT_HOUR * 60 && minutesNow < CLOSES_AT_HOUR * 60
+  const hours = Array.from({ length: CLOSES_AT_HOUR - OPENS_AT_HOUR }, (_, index) => OPENS_AT_HOUR + index)
+  const gridHeight = hours.length * HOUR_HEIGHT + 10
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={dayTitle(day)} {...(subtitle === undefined ? {} : { subtitle })}>
+        {/* Stays while it narrows the day, so it can always be undone. */}
+        {(everyColumn.length > 1 || area !== EVERY_AREA) && (
+          <Select value={area} onValueChange={(value) => setArea(value as Area | typeof EVERY_AREA)}>
+            <SelectTrigger aria-label="Área" className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={EVERY_AREA}>Todas las áreas</SelectItem>
+              {AREAS.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {areaLabel(option)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        <Button variant="outline" size="icon" aria-label="Día anterior" onClick={() => setDay(nextOpenDay(day, -1))}>
+          <ChevronLeft />
+        </Button>
+        <Button variant="outline" onClick={() => setDay(today)}>
+          Hoy
+        </Button>
+        <Button variant="outline" size="icon" aria-label="Día siguiente" onClick={() => setDay(nextOpenDay(day, 1))}>
+          <ChevronRight />
+        </Button>
+      </PageHeader>
+
+      {specialists !== undefined && columns.length === 0 ? (
+        <Card className="py-10 text-center text-sm text-muted-foreground">
+          {area === EVERY_AREA
+            ? 'Todavía no hay especialistas. Marca a alguien como especialista en Usuarios para abrir su agenda.'
+            : `Ninguna especialista atiende ${areaLabel(area).toLowerCase()}.`}
+        </Card>
+      ) : (
+        <Card className="gap-0 overflow-x-auto py-0">
+          <div className="relative flex" style={{ minWidth: 200 * columns.length + 56 }}>
+            <div className="w-14 shrink-0">
+              <div className="h-16 border-b" />
+              <div className="relative" style={{ height: gridHeight }}>
+                {hours.map((hour) => {
+                  const nearNow = showsNow && Math.abs(minutesNow - hour * 60) < 15
+                  return (
+                    !nearNow && (
+                      <span
+                        key={hour}
+                        className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
+                        style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT + 8 }}
+                      >
+                        {`${hour}:00`}
+                      </span>
+                    )
+                  )
+                })}
+              </div>
+            </div>
+            {columns.map((column) => (
+              <section key={column.id} aria-label={column.name} className="min-w-0 flex-1 border-l">
+                <div className="h-16 border-b px-3 py-3">
+                  <p className="truncate text-sm font-semibold">{column.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{column.detail}</p>
+                </div>
+                <div className="relative" style={{ height: gridHeight }}>
+                  {hours.map((hour) => (
+                    <div
+                      key={hour}
+                      className="absolute inset-x-0 border-t first:border-t-0"
+                      style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT }}
+                    />
+                  ))}
+                  {column.appointments.map((appointment) => (
+                    <AppointmentBlock
+                      key={appointment.id}
+                      appointment={appointment}
+                      {...column.lanes.get(appointment.id)}
+                    />
+                  ))}
+                  {appointments !== undefined && column.appointments.length === 0 && (
+                    <p className="absolute inset-x-3 top-24 rounded-md bg-card py-3 text-center text-sm text-muted-foreground">
+                      {mine
+                        ? 'No tienes citas este día. Las que te asigne la asistente aparecerán aquí.'
+                        : 'Sin citas este día'}
+                    </p>
+                  )}
+                </div>
+              </section>
+            ))}
+            {showsNow && (
+              <div
+                className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                style={{ top: HEADER_HEIGHT + offsetOf(timeNow) - 8 }}
+              >
+                <span className="w-14 rounded-sm bg-primary text-center text-[11px] font-semibold text-primary-foreground">
+                  {timeNow}
+                </span>
+                <span className="h-px flex-1 bg-primary" />
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}

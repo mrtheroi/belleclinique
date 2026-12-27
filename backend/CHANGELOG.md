@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.21.0] - 2026-12-27
+
+### Cambiado
+
+- **Lista de especialistas**: `GET /api/specialists` ahora también responde a quien tiene `appointments.view`, porque arma las columnas de la agenda (antes solo `clients.view`)
+
+---
+
 ## [0.20.0] - 2026-12-27
 
 ### Agregado
