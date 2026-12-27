@@ -264,4 +264,19 @@ describe('agenda of the day', () => {
     expect(await screen.findByText('12:20')).toBeInTheDocument()
     vi.unstubAllEnvs()
   })
+
+  it('keeps the area filter while it narrows the day, even when the day has a single column', async () => {
+    const user = userEvent.setup()
+    mockAgenda({ specialists: [{ ...paola, areas: ['facial'] }] })
+    renderApp('/agenda')
+    await screen.findByRole('region', { name: 'Lucía Medina' })
+
+    await user.click(screen.getByRole('combobox', { name: 'Área' }))
+    await user.click(screen.getByRole('option', { name: 'Corporales' }))
+    await user.click(screen.getByRole('button', { name: 'Día siguiente' }))
+
+    await user.click(await screen.findByRole('combobox', { name: 'Área' }))
+    await user.click(screen.getByRole('option', { name: 'Todas las áreas' }))
+    expect(await screen.findByRole('region', { name: 'Paola Ríos' })).toBeInTheDocument()
+  })
 })

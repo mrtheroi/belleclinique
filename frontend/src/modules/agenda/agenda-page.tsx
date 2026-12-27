@@ -77,7 +77,8 @@ export function AgendaPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={dayTitle(day)} {...(subtitle === undefined ? {} : { subtitle })}>
-        {everyColumn.length > 1 && (
+        {/* Stays while it narrows the day, so it can always be undone. */}
+        {(everyColumn.length > 1 || area !== EVERY_AREA) && (
           <Select value={area} onValueChange={(value) => setArea(value as Area | typeof EVERY_AREA)}>
             <SelectTrigger aria-label="Área" className="w-44">
               <SelectValue />
