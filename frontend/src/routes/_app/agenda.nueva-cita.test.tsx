@@ -346,6 +346,24 @@ describe('new appointment', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('12:30')
   }, 10_000)
 
+  it('books a free hour that starts off the quarter at the next quarter', async () => {
+    const user = userEvent.setup()
+    mockBooking({
+      specialists: [paola],
+      appointments: [booked({ date: '2026-12-23', starts_at: '09:00', ends_at: '09:20', duration_minutes: 20 })],
+    })
+    renderApp('/agenda')
+
+    await user.click(await screen.findByRole('button', { name: 'Día siguiente' }, { timeout: 6000 }))
+    const freeHours = await screen.findByRole('region', { name: 'Horas libres' })
+    expect(await within(freeHours).findByText('09:20 a 18:00')).toBeInTheDocument()
+    await user.click(within(freeHours).getByRole('button', { name: 'Agendar a las 09:30' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva cita' })
+
+    expect(within(dialog).getByLabelText('Fecha')).toHaveValue('2026-12-23')
+    expect(within(dialog).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('09:30')
+  }, 10_000)
+
   it('lists the free hours without booking them to whoever may not book', async () => {
     mockBooking({
       user: { ...me, role: 'Asistente' as const, permissions: ['appointments.view'] },

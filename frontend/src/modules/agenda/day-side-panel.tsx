@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card'
 import { type Appointment, calendarDay } from './agenda-api'
 import { AppointmentStatusBadge } from './appointment-status-badge'
-import { freeHours, lengthOf } from './day-grid'
+import { freeHours, lengthOf, nextQuarter } from './day-grid'
 
 function PanelCard({ title, children }: { title: string; children: React.ReactNode }) {
   const id = `panel-${title.toLowerCase().replace(/\s+/g, '-')}`
@@ -72,9 +72,9 @@ export function DaySidePanel({
                 ) : (
                   <button
                     type="button"
-                    aria-label={`Agendar a las ${gap.starts}`}
+                    aria-label={`Agendar a las ${nextQuarter(gap.starts)}`}
                     className="-mx-2 w-[calc(100%+1rem)] rounded-md px-2 py-1 hover:bg-secondary"
-                    onClick={() => onBook(gap.starts)}
+                    onClick={() => onBook(nextQuarter(gap.starts))}
                   >
                     <FreeHour starts={gap.starts} ends={gap.ends} minutes={gap.minutes} />
                   </button>
