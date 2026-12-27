@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.16.0] - 2026-12-27
+
+### Agregado
+
+- **Pantalla de Servicios**: `/servicios`, en el grupo «Configuración» del menú, para quien tiene `services.view`
+  - Subtítulo «N activos de M», búsqueda «Buscar servicio» sin importar mayúsculas ni acentos, y pestañas «Todos», «Faciales», «Inyectables» y «Corporales» con su cuenta
+  - Columnas Servicio, Área, Duración («60 min»), Precio («$950», «$1,250.50» con centavos) y Estado
+  - Con `services.update`, un interruptor por servicio; avisa «X ya se puede agendar» o «X ya no se ofrece.», y si no se guarda lo deja como estaba
+  - Mensajes «Ningún servicio coincide con “X”.» y «Todavía no hay servicios en esta área.»
+
+---
+
 ## [0.15.0] - 2026-12-27
 
 ### Cambiado
