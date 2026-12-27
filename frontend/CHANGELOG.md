@@ -5,6 +5,20 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.21.0] - 2026-12-27
+
+### Agregado
+
+- **Agenda del día** (`/agenda`): Una columna por especialista con sus citas de 9:00 a 18:00, como en el diseño
+  - Título «Martes 22 de diciembre» y resumen «2 citas, 1 por confirmar»; «Tu agenda: » para una especialista, que solo ve su columna
+  - «Día anterior», «Hoy» y «Día siguiente», sin domingos
+  - Filtro «Área» cuando hay más de una columna («Ninguna especialista atiende inyectables.»)
+  - Citas en su hora con el color de su área; «No asistió» tachada; línea de la hora actual en el día de hoy
+  - Quien ya no es especialista conserva su columna ese día («Ya no es especialista»)
+  - Avisos de día sin citas y de clínica sin especialistas
+
+---
+
 ## [0.20.0] - 2026-12-27
 
 ### Cambiado

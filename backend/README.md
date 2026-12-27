@@ -379,7 +379,7 @@ Respuesta `201`: `{ "data": { "type": "client-notes", "id": "9", "attributes": {
 
 | Método | Ruta | Permiso |
 |--------|------|---------|
-| `GET` | `/api/specialists` | `clients.view` |
+| `GET` | `/api/specialists` | `clients.view` o `appointments.view` |
 | `GET` | `/api/clients/{client}/specialist-changes` | `clients.view` |
 | `POST` | `/api/clients/{client}/specialist-changes` | `clients.update` |
 
