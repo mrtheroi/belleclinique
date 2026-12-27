@@ -139,6 +139,10 @@ final class BookAppointmentRequest extends DocumentRequest
         $this->client = is_string($value) && ctype_digit($value) && $user instanceof User
             ? Client::query()->visibleTo($user)->find((int) $value)
             : null;
+        // A patient she only attends today is not hers to book: a first appointment would put her in charge.
+        if ($this->client !== null && $user instanceof User && ! $this->client->isManagedBy($user)) {
+            $this->client = null;
+        }
 
         if ($this->client === null) {
             $fail('Elige un cliente.');

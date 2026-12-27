@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Appointment;
 use App\Models\Client;
+use App\Models\Service;
 use App\Models\User;
 use App\Modules\Users\Enums\Role;
 
@@ -82,4 +83,21 @@ it('does not let the specialist of today edit the personal data nor change who i
     $this->postJson("/api/clients/{$this->ana->id}/specialist-changes", document('specialist-changes', ['specialist_id' => (string) $this->paola->id]))->assertForbidden();
 
     expect($this->ana->fresh()->only('name', 'specialist_id'))->toBe(['name' => $name, 'specialist_id' => $inCharge]);
+});
+
+it('does not let her book a patient she only attends today, so she cannot take charge of her that way', function (): void {
+    $role = Spatie\Permission\Models\Role::findByName(Role::Specialist->value, 'web');
+    $this->actingAs(userWithRole(Role::Administrator))->putJson("/api/roles/{$role->id}/permissions/appointments.create")->assertSuccessful();
+    $this->paola->specialist()->create(['areas' => ['facial'], 'room' => 'Cabina 2']);
+    $nobody = Client::factory()->create(['specialist_id' => null]);
+    appointmentWith($this->paola, $nobody);
+    $service = Service::factory()->create(['area' => 'facial']);
+
+    $this->actingAs($this->paola->fresh())->postJson('/api/appointments', document('appointments', [
+        'client_id' => (string) $nobody->id, 'service_id' => (string) $service->id,
+        'specialist_id' => (string) $this->paola->id, 'date' => '2026-12-30', 'time' => '11:00',
+    ]))->assertJsonApiValidationErrors(['client_id' => 'Elige un cliente.']);
+
+    expect($nobody->fresh()->specialist_id)->toBeNull();
+    expect(Appointment::query()->count())->toBe(1);
 });
