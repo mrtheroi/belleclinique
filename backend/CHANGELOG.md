@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-12-27
+
+### Agregado
+
+- **Pacientes a cargo en la lista de especialistas**: `GET /api/specialists` agrega `patients`, cuántas pacientes tiene a cargo cada una, contadas en la misma consulta
+
+---
+
 ## [0.11.0] - 2026-12-27
 
 ### Cambiado
