@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Specialists\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
+use App\Models\Client;
 use App\Models\User;
 use App\Modules\Specialists\Services\SpecialistService;
 use Closure;
@@ -12,6 +13,15 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 final class MoveClientRequest extends DocumentRequest
 {
+    /** A specialist changes this only for the patients in her charge. */
+    public function authorize(): bool
+    {
+        $client = $this->route('client');
+        $user = $this->user();
+
+        return ! $client instanceof Client || ! $user instanceof User || $client->isManagedBy($user);
+    }
+
     #[\Override]
     protected function resourceType(): string
     {
