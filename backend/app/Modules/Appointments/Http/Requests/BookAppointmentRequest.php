@@ -55,7 +55,7 @@ final class BookAppointmentRequest extends DocumentRequest
     public function messages(): array
     {
         return [
-            'client_id' => 'Elige un cliente.',
+            'client_id' => 'Elige un paciente.',
             'service_id' => 'Elige un servicio.',
             'specialist_id' => 'Elige quién la atiende.',
             // Not for the whole field: the open day and closing checks say their own message.
@@ -145,7 +145,7 @@ final class BookAppointmentRequest extends DocumentRequest
         }
 
         if ($this->client === null) {
-            $fail('Elige un cliente.');
+            $fail('Elige un paciente.');
         }
     }
 

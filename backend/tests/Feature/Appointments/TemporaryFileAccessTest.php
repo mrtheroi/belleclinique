@@ -96,7 +96,7 @@ it('does not let her book a patient she only attends today, so she cannot take c
     $this->actingAs($this->paola->fresh())->postJson('/api/appointments', document('appointments', [
         'client_id' => (string) $nobody->id, 'service_id' => (string) $service->id,
         'specialist_id' => (string) $this->paola->id, 'date' => '2026-12-30', 'time' => '11:00',
-    ]))->assertJsonApiValidationErrors(['client_id' => 'Elige un cliente.']);
+    ]))->assertJsonApiValidationErrors(['client_id' => 'Elige un paciente.']);
 
     expect($nobody->fresh()->specialist_id)->toBeNull();
     expect(Appointment::query()->count())->toBe(1);
