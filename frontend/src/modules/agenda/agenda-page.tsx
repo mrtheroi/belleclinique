@@ -4,7 +4,7 @@ import { es } from 'react-day-picker/locale'
 import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { PageHeader } from '@/components/page-header'
-import { SAVE_FAILED_MESSAGE } from '@/components/system/messages'
+import { SAVE_FAILED_MESSAGE, SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -57,7 +57,11 @@ export function AgendaPage() {
   const { data: appointments, error: appointmentsError } = useQuery(appointmentsQuery(day))
   // Booking picks a patient and a service, so it needs to see both.
   const canBook = ['appointments.create', 'clients.view', 'services.view'].every((permission) => can(me, permission))
-  const { data: services } = useQuery({ ...servicesQuery, enabled: canBook })
+  const {
+    data: services,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useQuery({ ...servicesQuery, enabled: canBook })
   const queryClient = useQueryClient()
   const notify = useNotify()
   const [booking, setBooking] = useState<{ date: string; time: string } | null>(null)
@@ -171,8 +175,16 @@ export function AgendaPage() {
         </Button>
         {canBook && (
           <Button
-            disabled={specialists === undefined || specialists.length === 0 || services === undefined}
+            disabled={
+              specialists === undefined || specialists.length === 0 || (services === undefined && !servicesError)
+            }
             onClick={() => {
+              // Without its services it cannot book: say so and load them again for the next try.
+              if (services === undefined) {
+                notify(SYSTEM_UNAVAILABLE_MESSAGE, 'error')
+                void refetchServices()
+                return
+              }
               book.reset()
               setBooking({ date: day < today ? today : day, time: '15:00' })
             }}

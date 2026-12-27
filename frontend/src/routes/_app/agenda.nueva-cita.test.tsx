@@ -299,4 +299,29 @@ describe('new appointment', () => {
     renderApp('/agenda')
     expect(await screen.findByRole('button', { name: 'Nueva cita' })).toBeInTheDocument()
   })
+
+  it('says booking is unavailable when the services did not load, and tries again', async () => {
+    const user = userEvent.setup()
+    let servicesUp = false
+    mockApi((url) => {
+      if (url.startsWith('/api/me')) return { status: 200, body: meDocument(me) }
+      if (url === '/api/specialists') return { status: 200, body: specialistsDocument([paola]) }
+      if (url === '/api/services')
+        return servicesUp ? { status: 200, body: servicesDocument(services) } : { status: 500 }
+      if (url.startsWith('/api/appointments?date=')) return { status: 200, body: appointmentsDocument([]) }
+      return undefined
+    })
+    renderApp('/agenda')
+    await screen.findByText('Sin citas agendadas')
+
+    servicesUp = true
+    await user.click(await screen.findByRole('button', { name: 'Nueva cita' }))
+
+    expect(
+      await screen.findByText('No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Nueva cita' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nueva cita' }))
+    expect(await screen.findByRole('dialog', { name: 'Nueva cita' })).toBeInTheDocument()
+  })
 })
