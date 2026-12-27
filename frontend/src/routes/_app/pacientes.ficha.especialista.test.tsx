@@ -44,6 +44,7 @@ function mockFileApi(client = lucia, extra: Handler = () => undefined, user: Par
     if (handled !== undefined) return handled
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(user) }
     if (pathOf(url) === '/api/specialists') return { status: 200, body: specialists }
+    if (pathOf(url) === `/api/clients/${client.id}/specialist-changes`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === `/api/clients/${client.id}/notes`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([client]) }
     if (pathOf(url) === `/api/clients/${client.id}`) return { status: 200, body: clientDocument(client) }
@@ -243,6 +244,90 @@ describe('specialist in charge on the file', () => {
       'No pudimos cambiar la especialista. Inténtalo de nuevo.',
     )
   })
+  it('shows the last three changes, newest first, and all of them on request', async () => {
+    const change = (id: string, from: string | null, to: string | null, at: string) => ({
+      type: 'specialist-changes',
+      id,
+      attributes: { from_name: from, to_name: to, moved_by_name: 'Ana Torres', moved_at: at },
+    })
+    mockFileApi(lucia, (url, init) =>
+      url === '/api/clients/2/specialist-changes' && (init?.method ?? 'GET') === 'GET'
+        ? {
+            status: 200,
+            body: {
+              data: [
+                change('4', paola.name, mariana.name, '2026-12-27T12:00:00-06:00'),
+                change('3', null, paola.name, '2026-12-20T12:00:00-06:00'),
+                change('2', mariana.name, null, '2026-11-15T12:00:00-06:00'),
+                change('1', null, mariana.name, '2026-10-01T12:00:00-06:00'),
+              ],
+            },
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/pacientes/2')
+
+    const card = await screen.findByRole('region', { name: 'Especialista a cargo' })
+    expect(await within(card).findByRole('heading', { name: 'Historial de cambios' })).toBeInTheDocument()
+    const changes = () =>
+      within(card)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    expect(changes()).toEqual([
+      `${paola.name}${mariana.name}27 dic 2026, Ana Torres`,
+      `Se asignó a ${paola.name}20 dic 2026, Ana Torres`,
+      `Se quitó a ${mariana.name}15 nov 2026, Ana Torres`,
+    ])
+    await user.click(within(card).getByRole('button', { name: 'Ver los 4 cambios' }))
+    expect(changes()).toHaveLength(4)
+    expect(changes()[3]).toBe(`Se asignó a ${mariana.name}1 oct 2026, Ana Torres`)
+    expect(within(card).queryByRole('button', { name: 'Ver los 4 cambios' })).not.toBeInTheDocument()
+  })
+  it('says in the personal data who is in charge and when it last changed', async () => {
+    mockFileApi(lucia, (url, init) =>
+      url === '/api/clients/2/specialist-changes' && (init?.method ?? 'GET') === 'GET'
+        ? {
+            status: 200,
+            body: {
+              data: [
+                {
+                  type: 'specialist-changes',
+                  id: '1',
+                  attributes: {
+                    from_name: null,
+                    to_name: mariana.name,
+                    moved_by_name: 'Ana Torres',
+                    moved_at: '2026-12-20T12:00:00-06:00',
+                  },
+                },
+              ],
+            },
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/pacientes/2')
+
+    await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
+    const inCharge = within(dialog).getByRole('group', { name: 'Especialista a cargo' })
+    expect(within(inCharge).getByText(mariana.name)).toBeInTheDocument()
+    expect(await within(inCharge).findByText('Último cambio: 20 dic 2026, Ana Torres')).toBeInTheDocument()
+  })
+
+  it('says «Sin asignar» in the personal data while nobody is in charge', async () => {
+    mockFileApi({ ...lucia, specialist: null })
+    const user = userEvent.setup()
+    renderApp('/pacientes/2')
+
+    await user.click(await screen.findByRole('button', { name: 'Datos personales' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Datos personales' })
+    expect(
+      within(within(dialog).getByRole('group', { name: 'Especialista a cargo' })).getByText('Sin asignar'),
+    ).toBeInTheDocument()
+  })
+
   it('keeps the choice while the change is being saved, and announces the one saved', async () => {
     let moved = false
     const fetchMock = mockFileApi(lucia, (url) =>

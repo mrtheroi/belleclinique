@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { UserIdentity } from '@/components/user-identity'
 import { areasPhrase } from './areas'
 import { ChangeSpecialistDialog } from './change-specialist-dialog'
-import { specialistsQuery } from './specialists-api'
+import { SpecialistChangeHistory } from './specialist-change-history'
+import { specialistChangesQuery, specialistsQuery } from './specialists-api'
 
 type SpecialistInChargeCardProps = {
   patient: { id: string; name: string }
@@ -17,6 +18,7 @@ type SpecialistInChargeCardProps = {
 
 export function SpecialistInChargeCard({ patient, specialist, canChange }: SpecialistInChargeCardProps) {
   const [changing, setChanging] = useState(false)
+  const { data: changes = [] } = useQuery(specialistChangesQuery(patient.id))
   const { data: specialists } = useQuery({ ...specialistsQuery, enabled: specialist !== null })
   const profile = specialists?.find((each) => each.id === specialist?.id)
 
@@ -49,6 +51,7 @@ export function SpecialistInChargeCard({ patient, specialist, canChange }: Speci
             </Button>
           </div>
         )}
+        {changes.length > 0 && <SpecialistChangeHistory changes={changes} />}
       </CardContent>
       <ChangeSpecialistDialog
         patient={changing ? { ...patient, specialist } : null}
