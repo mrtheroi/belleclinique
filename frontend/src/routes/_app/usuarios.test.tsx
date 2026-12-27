@@ -74,13 +74,13 @@ describe('users screen', () => {
     renderApp('/usuarios')
 
     expect(await screen.findByRole('heading', { name: 'Usuarios' })).toBeInTheDocument()
-    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    expect(await screen.findByText('3 activos de 4, 0 especialistas')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Usuario', 'Rol', 'Último acceso', 'Estado', 'Acceso'])
+    ).toEqual(['Usuario', 'Rol', 'Especialista', 'Estado', 'Acceso'])
 
     const rows = within(table).getAllByRole('row').slice(1)
     const own = rows[0] as HTMLElement
@@ -274,7 +274,7 @@ describe('users screen', () => {
     expect(await screen.findByText('Invitación creada para Sofía Herrera')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Invitar usuario' })).not.toBeInTheDocument()
     expect(await screen.findByText('sofia@belleclinique.test')).toBeInTheDocument()
-    expect(screen.getByText('4 activos de 5')).toBeInTheDocument()
+    expect(screen.getByText('4 activos de 5, 0 especialistas')).toBeInTheDocument()
     expect(requestsTo(fetchMock, '/api/users', 'POST')).toEqual([
       {
         data: {
@@ -396,7 +396,7 @@ describe('users screen', () => {
     renderApp('/usuarios')
 
     expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument()
-    expect(screen.getByText('25 activos de 26')).toBeInTheDocument()
+    expect(screen.getByText('25 activos de 26, 0 especialistas')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
 
@@ -417,7 +417,202 @@ describe('users screen', () => {
     mockUsersApi()
     renderApp('/usuarios')
 
-    expect(await screen.findByText('3 activos de 4')).toBeInTheDocument()
+    expect(await screen.findByText('3 activos de 4, 0 especialistas')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument()
+  })
+})
+
+describe('specialists on the users screen', () => {
+  it('shows who is a specialist, with her areas and room, and offers it to the rest', async () => {
+    const listed: UserListFixture[] = [
+      users[0]!,
+      { ...users[1]!, specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } },
+      users[2]!,
+      users[3]!,
+    ]
+    mockUsersApi(undefined, listed)
+    renderApp('/usuarios')
+
+    const claudia = await screen.findByRole('row', { name: /Claudia Mena/ })
+    expect(within(claudia).getByText('Faciales')).toBeInTheDocument()
+    expect(within(claudia).getByText('Inyectables')).toBeInTheDocument()
+    expect(within(claudia).getByText('Cabina 2')).toBeInTheDocument()
+    expect(within(claudia).getByRole('button', { name: 'Editar especialista: Claudia Mena' })).toBeInTheDocument()
+
+    const paola = screen.getByRole('row', { name: /Paola Ríos/ })
+    expect(within(paola).getByRole('button', { name: 'Marcar como especialista a Paola Ríos' })).toBeInTheDocument()
+    const jorge = screen.getByRole('row', { name: /Jorge Pineda/ })
+    expect(within(jorge).getByText('No')).toBeInTheDocument()
+    expect(within(jorge).queryByRole('button', { name: /especialista/ })).not.toBeInTheDocument()
+
+    expect(screen.getByText('3 activos de 4, 1 especialista')).toBeInTheDocument()
+  })
+
+  it('makes someone a specialist with the areas she attends and her room', async () => {
+    const fetchMock = mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? {
+            status: 200,
+            body: userDocument({ ...users[1]!, specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    expect(
+      within(dialog).getByText(
+        'Claudia Mena tendrá su columna en la Agenda y podrá tener pacientes a su cargo. Su rol sigue siendo Asistente.',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Inyectables' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), ' Cabina 2 ')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya es especialista')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('3 activos de 4, 1 especialista')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      {
+        data: {
+          type: 'users',
+          id: '2',
+          attributes: { specialist: { areas: ['facial', 'injectable'], room: 'Cabina 2' } },
+        },
+      },
+    ])
+    const claudia = screen.getByRole('row', { name: /Claudia Mena/ })
+    expect(within(claudia).getByRole('button', { name: 'Editar especialista: Claudia Mena' })).toBeInTheDocument()
+  })
+
+  it('edits the areas and room of a specialist', async () => {
+    const claudia: UserListFixture = { ...users[1]!, specialist: { areas: ['facial'], room: 'Cabina 2' } }
+    const fetchMock = mockUsersApi(
+      (url, init) =>
+        url === '/api/users/2' && init?.method === 'PATCH'
+          ? {
+              status: 200,
+              body: userDocument({ ...claudia, specialist: { areas: ['facial', 'body'], room: 'Cabina 3' } }),
+            }
+          : undefined,
+      [users[0]!, claudia],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Editar especialista: Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar especialista' })
+    expect(within(dialog).getByRole('checkbox', { name: 'Faciales' })).toBeChecked()
+    expect(within(dialog).getByLabelText('Cabina o consultorio')).toHaveValue('Cabina 2')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Corporales' }))
+    await user.clear(within(dialog).getByLabelText('Cabina o consultorio'))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 3')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Datos de Claudia Mena actualizados')
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { specialist: { areas: ['facial', 'body'], room: 'Cabina 3' } } } },
+    ])
+  })
+
+  it('keeps the dialog open with what to fix when the profile is incomplete', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? {
+            status: 422,
+            body: validationErrorDocument({
+              'specialist/areas': 'Elige al menos un área.',
+              'specialist/room': 'Escribe su cabina o consultorio.',
+            }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('Elige al menos un área.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Escribe su cabina o consultorio.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Cabina o consultorio')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('says who else uses the room she types, even if she is on another page', async () => {
+    mockUsersApi((url) =>
+      url === '/api/specialists'
+        ? {
+            status: 200,
+            body: {
+              data: [
+                {
+                  type: 'specialists',
+                  id: '9',
+                  attributes: { name: 'Paola Ríos', areas: ['facial'], room: 'Cabina 2' },
+                },
+              ],
+              links: { self: 'http://localhost:8000/api/specialists' },
+            },
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'cabina 2 ')
+
+    expect(within(dialog).getByText('También la usa Paola Ríos.')).toBeInTheDocument()
+  })
+
+  it('counts the specialists of every page, not only the one shown', async () => {
+    mockApi((url) => {
+      if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
+      if (pathOf(url) === '/api/users')
+        return { status: 200, body: usersDocument(users, { total: 30, active: 28, specialists: 3 }) }
+      return undefined
+    })
+    renderApp('/usuarios')
+
+    expect(await screen.findByText('28 activos de 30, 3 especialistas')).toBeInTheDocument()
+  })
+
+  it('tells when the profile could not be saved for another reason', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH' ? { status: 500, body: { errors: [] } } : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
+  it('tells when the server rejects the profile for something the form does not show', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users/2' && init?.method === 'PATCH'
+        ? { status: 422, body: validationErrorDocument({ specialist: 'El perfil no es válido.' }) }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como especialista a Claudia Mena' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 })

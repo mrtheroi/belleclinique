@@ -32,6 +32,7 @@ export type UserListFixture = {
   /** Defaults to what the status implies; a pending invitation can be suspended too. */
   is_active?: boolean
   last_login_at: string | null
+  specialist?: { areas: ('facial' | 'injectable' | 'body')[]; room: string } | null
 }
 
 const roleIds = { Administración: '1', Asistente: '2', Especialista: '3' } as const
@@ -55,6 +56,7 @@ function userObject(user: UserListFixture) {
       status: user.status,
       is_active: user.is_active ?? user.status !== 'inactive',
       last_login_at: user.last_login_at,
+      specialist: user.specialist ?? null,
     },
     relationships: { roles: { data: [{ id: roleIds[user.role], type: 'roles' }] } },
     links: { self: `http://localhost:8000/api/users/${user.id}` },
@@ -71,7 +73,14 @@ export function userDocument(user: UserListFixture) {
 
 export function usersDocument(
   users: UserListFixture[],
-  page: { current_page?: number; per_page?: number; total?: number; last_page?: number; active?: number } = {},
+  page: {
+    current_page?: number
+    per_page?: number
+    total?: number
+    last_page?: number
+    active?: number
+    specialists?: number
+  } = {},
 ) {
   const perPage = page.per_page ?? 25
   const currentPage = page.current_page ?? 1
@@ -91,6 +100,7 @@ export function usersDocument(
         last_page: page.last_page ?? 1,
       },
       active: page.active ?? users.filter((user) => user.status !== 'inactive').length,
+      specialists: page.specialists ?? users.filter((user) => user.specialist != null).length,
     },
   }
 }

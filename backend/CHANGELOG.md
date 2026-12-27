@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-26
+
+### Agregado
+
+- **Lista de usuarios**: `GET /api/users` agrega `meta.specialists`, cuántas personas tienen perfil de especialista en todas las páginas
+
+### Cambiado
+
+- **Perfil de especialista**: Sin áreas responde «Elige al menos un área.», como en el diseño
+
+---
+
 ## [0.7.1] - 2026-12-26
 
 ### Agregado

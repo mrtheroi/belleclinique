@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
+import { SpecialistDialog, type SpecialistProfile } from '@/modules/specialists/specialist-dialog'
+import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
 import { UsersTable } from './users-table'
 import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
@@ -59,6 +61,27 @@ export function UsersPage() {
     },
   })
 
+  const [specialistOf, setSpecialistOf] = useState<UserListItem | null>(null)
+  const { data: roomsInUse } = useQuery({ ...specialistsQuery, enabled: specialistOf !== null })
+  const saveSpecialist = useMutation({
+    mutationFn: ({ user, profile }: { user: UserListItem; profile: SpecialistProfile }) =>
+      updateUser(user.id, { specialist: profile }),
+    onSuccess: (updated, { user }) => {
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : {
+              ...current,
+              users: current.users.map((each) => (each.id === updated.id ? updated : each)),
+              specialists: current.specialists + Number(user.specialist === null && updated.specialist !== null),
+            },
+      )
+      void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
+      setSpecialistOf(null)
+      notify(user.specialist === null ? `${user.name} ya es especialista` : `Datos de ${user.name} actualizados`)
+    },
+  })
+
   const resend = useMutation({
     mutationFn: (user: UserListItem) => resendInvitation(user.id),
     onSuccess: (_result, user) => notify(`Invitación reenviada a ${user.name}`),
@@ -70,9 +93,20 @@ export function UsersPage() {
   }
 
   const inviteErrors: InviteErrors = validationErrors(invite.error)
+  const specialistErrors = validationErrors(saveSpecialist.error)
+  const specialistFieldErrors = {
+    areas: specialistErrors['specialist/areas'],
+    room: specialistErrors['specialist/room'],
+  }
+  const specialistFailed =
+    saveSpecialist.isError && specialistFieldErrors.areas === undefined && specialistFieldErrors.room === undefined
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
-  const subtitle = page === undefined ? undefined : `${page.active} activos de ${page.total}`
+  const specialists = page?.specialists ?? 0
+  const subtitle =
+    page === undefined
+      ? undefined
+      : `${page.active} activos de ${page.total}, ${specialists} ${specialists === 1 ? 'especialista' : 'especialistas'}`
 
   return (
     <>
@@ -100,6 +134,10 @@ export function UsersPage() {
             })
           }
           onResendInvitation={(user) => resend.mutate(user)}
+          onSpecialistEdit={(user) => {
+            saveSpecialist.reset()
+            setSpecialistOf(user)
+          }}
           onAccessChange={(user, isActive) =>
             update.mutate({
               user,
@@ -117,6 +155,15 @@ export function UsersPage() {
           onPageChange={setPageNumber}
         />
       )}
+      <SpecialistDialog
+        user={specialistOf}
+        others={(roomsInUse ?? []).filter((each) => each.id !== specialistOf?.id)}
+        onClose={() => setSpecialistOf(null)}
+        onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
+        errors={specialistFieldErrors}
+        formError={specialistFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
+        isSubmitting={saveSpecialist.isPending}
+      />
       <InviteUserDialog
         open={inviteOpen}
         onOpenChange={setInviteOpen}

@@ -53,6 +53,12 @@ final class SpecialistService
         return $this->offered()->orderBy('name')->orderBy('id')->get();
     }
 
+    /** How many people have a specialist profile, with access or not. */
+    public function count(): int
+    {
+        return Specialist::query()->count();
+    }
+
     /** The specialist with this id, when she can take clients. */
     public function find(string $id): ?User
     {

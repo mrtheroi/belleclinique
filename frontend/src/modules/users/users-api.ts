@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
 import { relatedIdentifiers, requestDocument, resourceSchema } from '@/lib/json-api'
+import { type Area, areaSchema } from '@/modules/specialists/areas'
 
 export const ROLES = ['Administración', 'Asistente', 'Especialista'] as const
 
@@ -17,6 +18,7 @@ const userResourceSchema = resourceSchema('users', {
   /** Access on its own: a pending invitation can be suspended too. */
   is_active: z.boolean(),
   last_login_at: z.string().nullable(),
+  specialist: z.object({ areas: z.array(areaSchema), room: z.string() }).nullable(),
 })
 
 const roleResourceSchema = resourceSchema('roles', {
@@ -36,6 +38,8 @@ export type UsersPage = {
   lastPage: number
   total: number
   active: number
+  /** Everyone with a specialist profile, on every page. */
+  specialists: number
 }
 
 const usersDocumentSchema = z.object({
@@ -44,6 +48,7 @@ const usersDocumentSchema = z.object({
   meta: z.object({
     page: z.object({ current_page: z.number(), last_page: z.number(), total: z.number() }),
     active: z.number(),
+    specialists: z.number(),
   }),
 })
 
@@ -82,12 +87,17 @@ export function usersQuery(pageNumber: number) {
         lastPage: meta.page.last_page,
         total: meta.page.total,
         active: meta.active,
+        specialists: meta.specialists,
       }
     },
   })
 }
 
-export type UserChanges = { role?: Role; is_active?: boolean }
+export type UserChanges = {
+  role?: Role
+  is_active?: boolean
+  specialist?: { areas: Area[]; room: string } | null
+}
 
 export async function updateUser(id: string, changes: UserChanges): Promise<UserListItem> {
   const body = await apiRequest(`/api/users/${id}?include=roles`, {

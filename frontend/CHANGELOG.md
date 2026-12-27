@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-26
+
+### Agregado
+
+- **Especialistas en Usuarios**: Columna «Especialista» con sus áreas (Faciales, Inyectables, Corporales) y su cabina
+  - «Marcar como especialista» para quien tiene acceso y «Editar especialista» para quien ya lo es
+  - Diálogo con «Áreas que atiende» y «Cabina o consultorio»; avisa «También la usa …» si otra especialista tiene esa cabina
+  - El subtítulo cuenta a las especialistas de todas las páginas: «3 activos de 4, 1 especialista»
+  - El aviso de cabina compartida revisa a todas las especialistas, no solo las de la página
+  - Si guardar falla por algo que el formulario no puede señalar en un campo, el diálogo avisa «No pudimos guardar los datos. Inténtalo de nuevo.»
+
+### Cambiado
+
+- **Usuarios**: El último acceso se muestra debajo del estado, como en el diseño
+
+---
+
 ## [0.7.1] - 2026-12-26
 
 ### Agregado
