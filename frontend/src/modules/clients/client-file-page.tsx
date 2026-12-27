@@ -16,6 +16,7 @@ import { ClientHistoryCard } from './client-history-card'
 import { clinicalHistoryQuery } from './clinical-history-api'
 import { warnings } from './clinical-history-form'
 import { ClientNotesCard } from './client-notes-card'
+import { SpecialistInChargeCard } from '@/modules/specialists/specialist-in-charge-card'
 import { clientQuery, formatPhone } from './clients-api'
 
 function EmptyTab({ children }: { children: string }) {
@@ -127,12 +128,19 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
             )}
             {seesRecords && <ClientNotesCard clientId={client.id} canWrite={can(me, 'records.create')} />}
           </div>
-          <Card role="region" aria-labelledby="client-today" className="gap-4">
-            <CardHeader>
-              <CardTitle id="client-today">Cita de hoy</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">No tiene cita hoy.</CardContent>
-          </Card>
+          <div className="grid gap-6">
+            <SpecialistInChargeCard
+              patient={client}
+              specialist={client.specialist}
+              canChange={can(me, 'clients.update') && me?.role !== 'Especialista'}
+            />
+            <Card role="region" aria-labelledby="client-today" className="gap-4">
+              <CardHeader>
+                <CardTitle id="client-today">Cita de hoy</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-muted-foreground">No tiene cita hoy.</CardContent>
+            </Card>
+          </div>
         </TabsContent>
         <TabsContent value="sesiones">
           <EmptyTab>Todavía no hay sesiones registradas.</EmptyTab>
