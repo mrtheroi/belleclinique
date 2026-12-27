@@ -30,6 +30,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 composer install
 php artisan migrate             # incluye los roles Administración, Asistente y Especialista
 php artisan db:seed            # crea el administrador inicial con CLINIC_ADMIN_*
+php artisan db:seed --class=ServiceSeeder   # los 10 servicios de ejemplo del diseño
 php artisan serve              # http://localhost:8000
 ```
 

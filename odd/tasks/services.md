@@ -18,7 +18,7 @@ Out of scope: appointments keeping their duration and price when a service chang
 
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
-| T1 | S1, S4, S5 | inline | API in PR (0.14.0), seeder in its own PR (0.15.0) | backend: `services` table, `GET /api/services` (`services.view`), `POST` (`services.create`), `PATCH /api/services/{service}` (`services.update`, also `is_active`); price stored in cents; permissions module `services`; `ServiceSeeder` with the ten sample services |
+| T1 | S1, S4, S5 | inline | API PR #21 (0.14.0), seeder in its own PR (0.15.0) | backend: `services` table, `GET /api/services` (`services.view`), `POST` (`services.create`), `PATCH /api/services/{service}` (`services.update`, also `is_active`); price stored in cents; permissions module `services`; `ServiceSeeder` with the ten sample services |
 | T2 | S2, S4 | inline | pending | frontend: Servicios page (list, tabs, search, switch, notices) and the menu entry |
 | T3 | S3 | inline | pending | frontend: «Nuevo servicio» / «Editar servicio» dialog |
 
