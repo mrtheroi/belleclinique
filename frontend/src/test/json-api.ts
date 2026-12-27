@@ -243,3 +243,29 @@ export function clientsDocument(
     },
   }
 }
+
+export type ServiceFixture = {
+  id: number
+  name: string
+  area: 'facial' | 'injectable' | 'body'
+  duration_minutes: number
+  price: number
+  is_active: boolean
+}
+
+function serviceObject({ id, ...attributes }: ServiceFixture) {
+  return {
+    id: String(id),
+    type: 'services',
+    attributes,
+    links: { self: `http://localhost:8000/api/services/${id}` },
+  }
+}
+
+export function serviceDocument(service: ServiceFixture) {
+  return { data: serviceObject(service), links: { self: `http://localhost:8000/api/services/${service.id}` } }
+}
+
+export function servicesDocument(services: ServiceFixture[]) {
+  return { data: services.map(serviceObject), links: { self: 'http://localhost:8000/api/services' } }
+}

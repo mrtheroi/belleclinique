@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.15.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.16.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -55,6 +55,7 @@ El backend revisa el permiso de cada petición; la tabla dice dónde aparece el 
 | `/` | Inicio | sesión |
 | `/usuarios` | Usuarios e invitaciones | Administración |
 | `/roles` | Roles y permisos | Administración |
+| `/servicios` | Catálogo de servicios | `services.view` |
 | `/pacientes` | Lista y alta de pacientes | `clients.view` |
 | `/pacientes/$clientId` | Expediente: historia clínica y notas de evolución | `clients.view` (historia y notas con `records.view`) |
 | `/pacientes/$clientId/historia` | Captura de la historia clínica | `records.create` |
@@ -99,6 +100,10 @@ src/
 │   │   ├── permissions-table.tsx        # Tabla de permisos por módulo
 │   │   ├── roles-api.ts                 # API de roles y permisos
 │   │   └── roles-page.tsx               # Página de roles
+│   ├── services/
+│   │   ├── services-api.ts              # Servicios, cambios y formato del precio
+│   │   ├── services-page.tsx            # Lista con búsqueda, áreas y encendido
+│   │   └── services-table.tsx           # Tabla de servicios
 │   ├── shell/
 │   │   ├── account-menu.tsx             # Menú de la cuenta y cierre de sesión
 │   │   ├── app-sidebar.tsx              # Menú lateral por permisos
@@ -108,7 +113,7 @@ src/
 │   │   └── sidebar-edge-toggle.tsx      # Flecha para abrir y cerrar el menú
 │   ├── specialists/
 │   │   ├── area-badges.tsx              # Etiquetas de colores de las áreas
-│   │   ├── areas.ts                     # Áreas que atiende una especialista y sus nombres
+│   │   ├── areas.ts                     # Áreas que atiende una especialista y sus nombres, en plural y en singular
 │   │   ├── change-specialist-dialog.tsx # Asignar, cambiar o quitar a la especialista a cargo de una paciente
 │   │   ├── specialist-change-history.tsx # Historial de cambios de especialista de una paciente
 │   │   ├── specialist-dialog.tsx        # Marcar, editar o quitar a una especialista: áreas, cabina y a quién pasan sus pacientes

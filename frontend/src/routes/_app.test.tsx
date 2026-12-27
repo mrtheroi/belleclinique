@@ -24,7 +24,7 @@ describe('app shell', () => {
     const groups = {
       Operación: ['Inicio', 'Agenda', 'Pacientes', 'Expedientes'],
       Negocio: ['Ventas y caja', 'Inventario', 'Reportes'],
-      Configuración: ['Usuarios', 'Roles y permisos'],
+      Configuración: ['Servicios', 'Usuarios', 'Roles y permisos'],
     }
     for (const [group, modules] of Object.entries(groups)) {
       const section = within(menu).getByRole('group', { name: group })
