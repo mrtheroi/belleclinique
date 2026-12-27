@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.25.0] - 2026-12-27
+
+### Agregado
+
+- **Pacientes de prueba**: `DemoClientsSeeder` agrega 100 pacientes inventados para probar el sistema
+  - Mujeres y hombres con nombre y dos apellidos, teléfono de 10 dígitos, correo, dirección y ocupación; sin especialista asignada
+  - Se corre a mano con `php artisan db:seed --class=DemoClientsSeeder`; no forma parte de `DatabaseSeeder`, así que una clínica real nunca los recibe
+  - Necesita las dependencias de desarrollo (Faker), por eso no corre en producción
+
+---
+
 ## [0.24.0] - 2026-12-27
 
 ### Cambiado
