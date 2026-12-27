@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.20.0] - 2026-12-27
+
+### Agregado
+
+- **Expediente durante la cita de hoy**: Una especialista ve el expediente completo de un paciente que no está a su cargo mientras tiene con ella una cita de hoy, hasta que está Terminada o No asistió
+  - Aparece en su lista de pacientes y ve datos, historia clínica y notas
+  - Puede escribir notas de evolución y la historia clínica (si su rol tiene `records.create`)
+
+### Seguridad
+
+- **Solo a cargo**: Una especialista no edita los datos personales ni cambia la especialista a cargo de un paciente que solo atiende hoy (403)
+- **Agendar**: Una especialista solo agenda a los pacientes a su cargo, para que una primera cita no le pase un paciente que solo atiende hoy
+
+---
+
 ## [0.19.0] - 2026-12-27
 
 ### Agregado

@@ -325,7 +325,7 @@ Respuesta de `GET /api/roles/2`:
 | `GET` | `/api/clients/{client}/notes` | `records.view` |
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
 
-Quien tiene el rol Especialista solo ve a las pacientes que tiene a cargo: la lista solo las trae a ellas y cualquier otra responde 404.
+Quien tiene el rol Especialista solo ve a sus pacientes y a los que atiende hoy: la lista solo los trae a ellos y cualquier otro responde 404.
 
 Cada paciente trae `specialist: { "id": "3", "name": "Dra. Mariana Ortega" }`, o `null` si nadie la tiene a cargo.
 
@@ -457,6 +457,7 @@ Respuesta:
 - El estado avanza un paso: `pending` → `confirmed` → `waiting` → `in_progress` → `finished`; `no_show` solo desde `pending` o `confirmed`. Cualquier otro cambio responde 422.
 - La especialista cambia mientras la cita está `pending`, `confirmed` o `waiting`, por otra que atienda el área del servicio y esté libre a esa hora. La especialista a cargo del paciente no cambia.
 - Una especialista mueve solo sus propias citas (las de otras responden 404) y no puede reasignarlas (403).
+- Mientras un paciente tiene una cita de hoy con una especialista que no está a su cargo, ella ve su expediente completo y puede escribir notas e historia clínica, hasta que la cita está Terminada o No asistió; no puede editar sus datos personales ni cambiar a la especialista a cargo (403). Una especialista solo agenda a los pacientes a su cargo.
 
 ### Servicios
 
