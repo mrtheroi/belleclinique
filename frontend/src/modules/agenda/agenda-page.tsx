@@ -75,6 +75,16 @@ export function AgendaPage() {
       notify(`Cita agendada para ${names.patient} a las ${appointment.time} con ${names.specialist}`)
     },
   })
+  function openBooking(date: string, time: string) {
+    // Without its services it cannot book: say so and load them again for the next try.
+    if (services === undefined) {
+      notify(SYSTEM_UNAVAILABLE_MESSAGE, 'error')
+      void refetchServices()
+      return
+    }
+    book.reset()
+    setBooking({ date, time })
+  }
   const bookErrors = validationErrors(book.error)
   const bookFailed = book.error !== null && Object.keys(bookErrors).length === 0
   const mine = me?.role === 'Especialista'
@@ -178,16 +188,7 @@ export function AgendaPage() {
             disabled={
               specialists === undefined || specialists.length === 0 || (services === undefined && !servicesError)
             }
-            onClick={() => {
-              // Without its services it cannot book: say so and load them again for the next try.
-              if (services === undefined) {
-                notify(SYSTEM_UNAVAILABLE_MESSAGE, 'error')
-                void refetchServices()
-                return
-              }
-              book.reset()
-              setBooking({ date: day < today ? today : day, time: '15:00' })
-            }}
+            onClick={() => openBooking(day < today ? today : day, '15:00')}
           >
             <Plus aria-hidden />
             Nueva cita
@@ -288,7 +289,13 @@ export function AgendaPage() {
             </div>
           </Card>
           {columns.length === 1 && appointments !== undefined && (
-            <DaySidePanel appointments={shown} day={day} today={today} timeNow={timeNow} />
+            <DaySidePanel
+              appointments={shown}
+              day={day}
+              today={today}
+              timeNow={timeNow}
+              onBook={canBook ? (time) => openBooking(day, time) : undefined}
+            />
           )}
         </div>
       )}

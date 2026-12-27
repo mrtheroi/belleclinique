@@ -21,11 +21,14 @@ export function DaySidePanel({
   day,
   today,
   timeNow,
+  onBook,
 }: {
   appointments: Appointment[]
   day: string
   today: string
   timeNow: string
+  /** Opens «Nueva cita» at the start of a free hour; left out for whoever may not book. */
+  onBook?: ((time: string) => void) | undefined
 }) {
   const next =
     appointments.find((item) => item.status === 'waiting') ??
@@ -63,14 +66,33 @@ export function DaySidePanel({
         ) : (
           <ul className="space-y-1.5">
             {gaps.map((gap) => (
-              <li key={gap.starts} className="flex items-center justify-between text-sm">
-                <span className="tabular-nums">{`${gap.starts} a ${gap.ends}`}</span>
-                <span className="text-muted-foreground">{lengthOf(gap.minutes)}</span>
+              <li key={gap.starts}>
+                {onBook === undefined ? (
+                  <FreeHour starts={gap.starts} ends={gap.ends} minutes={gap.minutes} />
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Agendar a las ${gap.starts}`}
+                    className="-mx-2 w-[calc(100%+1rem)] rounded-md px-2 py-1 hover:bg-secondary"
+                    onClick={() => onBook(gap.starts)}
+                  >
+                    <FreeHour starts={gap.starts} ends={gap.ends} minutes={gap.minutes} />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
       </PanelCard>
     </aside>
+  )
+}
+
+function FreeHour({ starts, ends, minutes }: { starts: string; ends: string; minutes: number }) {
+  return (
+    <span className="flex items-center justify-between text-sm">
+      <span className="tabular-nums">{`${starts} a ${ends}`}</span>
+      <span className="text-muted-foreground">{lengthOf(minutes)}</span>
+    </span>
   )
 }

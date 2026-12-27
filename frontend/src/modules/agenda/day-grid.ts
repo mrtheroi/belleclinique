@@ -60,7 +60,30 @@ export function freeHours(
   return gaps
 }
 
-function timeOf(minutes: number): string {
+/**
+ * When the specialist is free again if an appointment of `minutes` started at `time`,
+ * or null when nothing of hers is in the way. A no-show frees her time, as the server agrees.
+ */
+export function busyUntil(
+  appointments: readonly { specialist_id: string; starts_at: string; ends_at: string; status: string }[],
+  specialistId: string,
+  time: string,
+  minutes: number,
+): string | null {
+  const ends = timeOf(minutesOf(time) + minutes)
+  const inTheWay = appointments.filter(
+    (item) =>
+      item.specialist_id === specialistId && item.status !== 'no_show' && item.starts_at < ends && item.ends_at > time,
+  )
+  return inTheWay.length === 0
+    ? null
+    : inTheWay
+        .map((item) => item.ends_at)
+        .sort()
+        .at(-1)!
+}
+
+export function timeOf(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
