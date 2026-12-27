@@ -6,6 +6,7 @@ namespace App\Modules\Users\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\User;
+use App\Modules\Specialists\Http\Requests\ValidatesSpecialistProfile;
 use App\Modules\Users\Enums\Role;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -14,6 +15,8 @@ use Illuminate\Validation\Rule;
 
 final class InviteUserRequest extends DocumentRequest
 {
+    use ValidatesSpecialistProfile;
+
     protected function resourceType(): string
     {
         return 'users';
@@ -48,6 +51,8 @@ final class InviteUserRequest extends DocumentRequest
                 },
             ],
             'role' => ['required', Rule::enum(Role::class)],
+            // A specialist starts with her areas and room, so the Agenda can give her appointments.
+            ...$this->specialistProfileRules(fn (): bool => $this->givesProfile() || $this->input('role') === Role::Specialist->value),
         ];
     }
 
@@ -66,6 +71,7 @@ final class InviteUserRequest extends DocumentRequest
             'email.max' => 'Escribe un correo válido.',
             'role.required' => 'Elige un rol.',
             'role.enum' => 'Elige un rol.',
+            ...$this->specialistProfileMessages(),
         ];
     }
 

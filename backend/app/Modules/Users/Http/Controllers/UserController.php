@@ -36,7 +36,14 @@ final class UserController
 
     public function store(InviteUserRequest $request): JsonResponse
     {
-        $user = $this->users->invite($request->name(), $request->email(), $request->role());
+        $user = DB::transaction(function () use ($request): User {
+            $user = $this->users->invite($request->name(), $request->email(), $request->role());
+            if ($request->specialist() !== null) {
+                $this->specialists->assign($user, $request->specialist());
+            }
+
+            return $user;
+        });
 
         return UserListItemResource::make($user)->response()->setStatusCode(201);
     }

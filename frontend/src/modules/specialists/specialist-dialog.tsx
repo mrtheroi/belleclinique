@@ -2,7 +2,6 @@ import { TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -12,10 +11,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
-import { AREAS, type Area, areaLabel } from './areas'
+import type { Area } from './areas'
+import { SpecialistProfileFields } from './specialist-profile-fields'
 
 export type SpecialistProfile = { areas: Area[]; room: string }
 export type SpecialistErrors = { areas?: string | undefined; room?: string | undefined }
@@ -145,16 +143,6 @@ function SpecialistForm({
     user.specialist === null ? { areas: [], room: '' } : { areas: user.specialist.areas, room: user.specialist.room },
   )
 
-  const typedRoom = profile.room.trim().toLowerCase()
-  const sharedWith = typedRoom === '' ? undefined : others.find((other) => other.room.toLowerCase() === typedRoom)
-
-  function toggle(area: Area) {
-    const areas = profile.areas.includes(area)
-      ? profile.areas.filter((each) => each !== area)
-      : [...profile.areas, area]
-    setProfile({ ...profile, areas: AREAS.filter((each) => areas.includes(each)) })
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     onSubmit({ areas: profile.areas, room: profile.room.trim() })
@@ -169,48 +157,7 @@ function SpecialistForm({
         </Alert>
       )}
       <fieldset disabled={isSubmitting} className="grid gap-5">
-        <div>
-          <span id="specialist-areas" className="mb-2 block text-sm font-medium">
-            Áreas que atiende
-          </span>
-          <div role="group" aria-labelledby="specialist-areas" className="grid gap-2 sm:grid-cols-3">
-            {AREAS.map((area) => {
-              const checked = profile.areas.includes(area)
-              return (
-                <label
-                  key={area}
-                  className={cn(
-                    'flex h-9 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm',
-                    checked && 'border-primary bg-secondary font-medium text-secondary-foreground',
-                    errors.areas !== undefined && 'border-destructive',
-                  )}
-                >
-                  <Checkbox checked={checked} onCheckedChange={() => toggle(area)} />
-                  {areaLabel(area)}
-                </label>
-              )
-            })}
-          </div>
-          {errors.areas !== undefined && (
-            <p role="alert" className="mt-2 text-sm text-destructive">
-              {errors.areas}
-            </p>
-          )}
-        </div>
-        <Field data-invalid={errors.room !== undefined}>
-          <FieldLabel htmlFor="specialist-room">Cabina o consultorio</FieldLabel>
-          <Input
-            id="specialist-room"
-            placeholder="Consultorio 1"
-            value={profile.room}
-            aria-invalid={errors.room !== undefined}
-            onChange={(event) => setProfile({ ...profile, room: event.target.value })}
-          />
-          {errors.room !== undefined && <FieldError>{errors.room}</FieldError>}
-          {sharedWith !== undefined && (
-            <p className="text-sm text-muted-foreground">También la usa {sharedWith.name}.</p>
-          )}
-        </Field>
+        <SpecialistProfileFields profile={profile} onChange={setProfile} errors={errors} others={others} />
         {user.specialist !== null && (
           <p className="text-sm text-muted-foreground">{patientsLabel(user.specialist.patients)} a su cargo</p>
         )}

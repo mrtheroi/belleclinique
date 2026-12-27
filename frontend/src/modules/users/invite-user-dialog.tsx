@@ -13,10 +13,12 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SpecialistProfileFields } from '@/modules/specialists/specialist-profile-fields'
+import type { SpecialistProfile } from '@/modules/specialists/specialist-dialog'
 import { ROLES, type Role, roleSchema } from './users-api'
 
-export type InviteValues = { name: string; email: string; role: Role }
-export type InviteErrors = Partial<Record<keyof InviteValues, string>>
+export type InviteValues = { name: string; email: string; role: Role; specialist?: SpecialistProfile }
+export type InviteErrors = Partial<Record<'name' | 'email' | 'role' | 'specialist/areas' | 'specialist/room', string>>
 
 type InviteUserDialogProps = {
   open: boolean
@@ -61,11 +63,15 @@ type InviteFormProps = Pick<InviteUserDialogProps, 'onSubmit' | 'errors' | 'form
 }
 
 function InviteForm({ onCancel, onSubmit, errors, formError, isSubmitting }: InviteFormProps) {
-  const [values, setValues] = useState<InviteValues>({ name: '', email: '', role: 'Asistente' })
+  const [values, setValues] = useState<Omit<InviteValues, 'specialist'>>({ name: '', email: '', role: 'Asistente' })
+  const [profile, setProfile] = useState<SpecialistProfile>({ areas: [], room: '' })
+  const invitesSpecialist = values.role === 'Especialista'
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit(values)
+    onSubmit(
+      invitesSpecialist ? { ...values, specialist: { areas: profile.areas, room: profile.room.trim() } } : values,
+    )
   }
 
   return (
@@ -113,6 +119,13 @@ function InviteForm({ onCancel, onSubmit, errors, formError, isSubmitting }: Inv
         </Select>
         {errors.role !== undefined && <FieldError>{errors.role}</FieldError>}
       </Field>
+      {invitesSpecialist && (
+        <SpecialistProfileFields
+          profile={profile}
+          onChange={setProfile}
+          errors={{ areas: errors['specialist/areas'], room: errors['specialist/room'] }}
+        />
+      )}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancelar

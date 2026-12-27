@@ -124,7 +124,7 @@ export function sentDocument(init: RequestInit | undefined): unknown {
 
 export type RoleFixture = {
   id: number
-  name: 'Administración' | 'Asistente'
+  name: 'Administración' | 'Asistente' | 'Especialista'
   permissions: string[]
   users_count: number
 }

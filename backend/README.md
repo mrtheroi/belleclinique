@@ -117,7 +117,8 @@ app/
     │   │   │   ├── ClientSpecialistController.php # Cambia la especialista de un paciente y muestra el historial
     │   │   │   └── SpecialistController.php # Lista de especialistas
     │   │   ├── Requests/
-    │   │   │   └── MoveClientRequest.php    # Valida a la nueva especialista
+    │   │   │   ├── MoveClientRequest.php    # Valida a la nueva especialista
+    │   │   │   └── ValidatesSpecialistProfile.php # Reglas del perfil de especialista, compartidas al invitar y al editar
     │   │   └── Resources/
     │   │       ├── SpecialistChangeResource.php # Un cambio como recurso JSON:API
     │   │       └── SpecialistResource.php   # Especialista con áreas y cabina
@@ -210,6 +211,12 @@ Respuesta `200` (igual que `GET /api/me`):
 
 ```json
 { "data": { "type": "users", "attributes": { "name": "Claudia Mena", "email": "claudia@belleclinique.mx", "role": "Asistente" } } }
+```
+
+Para invitar a una especialista, manda también su perfil; con el rol Especialista es obligatorio:
+
+```json
+{ "data": { "type": "users", "attributes": { "name": "Mariana Ortega", "email": "mariana@belleclinique.mx", "role": "Especialista", "specialist": { "areas": ["facial"], "room": "Consultorio 1" } } } }
 ```
 
 Respuesta de `GET /api/users`:

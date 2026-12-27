@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\Client;
+use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 it('makes someone a specialist with the areas she attends and her room', function (): void {
     $mariana = userWithRole(Role::Specialist);
@@ -128,4 +130,37 @@ it('gives the role «Especialista» and her profile in one change', function ():
         ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial'], 'room' => 'Cabina 2', 'patients' => 0]);
 
     expect($assistant->fresh()->hasRole(Role::Specialist->value))->toBeTrue();
+});
+
+it('invites a specialist with the areas she attends and her room', function (): void {
+    Notification::fake();
+    $admin = userWithRole(Role::Administrator);
+
+    $this->actingAs($admin)
+        ->postJson('/api/users', document('users', [
+            'name' => 'Lucía Vera',
+            'email' => 'lucia@belleclinique.test',
+            'role' => 'Especialista',
+            'specialist' => ['areas' => ['body', 'facial'], 'room' => 'Cabina 3'],
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.attributes.specialist', ['areas' => ['facial', 'body'], 'room' => 'Cabina 3', 'patients' => 0]);
+});
+
+it('asks for her areas and room when inviting a specialist without them', function (): void {
+    Notification::fake();
+    $admin = userWithRole(Role::Administrator);
+
+    $this->actingAs($admin)
+        ->postJson('/api/users', document('users', [
+            'name' => 'Lucía Vera',
+            'email' => 'lucia@belleclinique.test',
+            'role' => 'Especialista',
+        ]))
+        ->assertJsonApiValidationErrors([
+            'specialist/areas' => 'Elige al menos un área.',
+            'specialist/room' => 'Escribe su cabina o consultorio.',
+        ]);
+
+    expect(User::query()->where('email', 'lucia@belleclinique.test')->exists())->toBeFalse();
 });

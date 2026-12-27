@@ -813,4 +813,78 @@ describe('specialists on the users screen', () => {
       { data: { type: 'users', id: '2', attributes: { specialist: null } } },
     ])
   })
+
+  it('invites a specialist with the areas she attends and her room', async () => {
+    const fetchMock = mockUsersApi((url, init) =>
+      url === '/api/users' && init?.method === 'POST'
+        ? {
+            status: 201,
+            body: userDocument({
+              id: 5,
+              name: 'Lucía Vera',
+              email: 'lucia@belleclinique.test',
+              role: 'Especialista',
+              status: 'invited',
+              last_login_at: null,
+              specialist: { areas: ['body'], room: 'Cabina 3' },
+            }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    expect(within(dialog).queryByLabelText('Cabina o consultorio')).not.toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Lucía Vera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'lucia@belleclinique.test')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Rol' }))
+    await user.click(await screen.findByRole('option', { name: 'Especialista' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Corporales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 3')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Invitación creada para Lucía Vera')
+    expect(requestsTo(fetchMock, '/api/users', 'POST')).toEqual([
+      {
+        data: {
+          type: 'users',
+          attributes: {
+            name: 'Lucía Vera',
+            email: 'lucia@belleclinique.test',
+            role: 'Especialista',
+            specialist: { areas: ['body'], room: 'Cabina 3' },
+          },
+        },
+      },
+    ])
+  })
+
+  it('says what is missing to invite a specialist', async () => {
+    mockUsersApi((url, init) =>
+      url === '/api/users' && init?.method === 'POST'
+        ? {
+            status: 422,
+            body: validationErrorDocument({
+              'specialist/areas': 'Elige al menos un área.',
+              'specialist/room': 'Escribe su cabina o consultorio.',
+            }),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Invitar usuario' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Invitar usuario' })
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Lucía Vera')
+    await user.type(within(dialog).getByLabelText('Correo'), 'lucia@belleclinique.test')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Rol' }))
+    await user.click(await screen.findByRole('option', { name: 'Especialista' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar invitación' }))
+
+    expect(await within(dialog).findByText('Elige al menos un área.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Escribe su cabina o consultorio.')).toBeInTheDocument()
+  })
 })
