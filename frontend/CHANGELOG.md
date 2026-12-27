@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-12-27
+
+### Agregado
+
+- **Pacientes**: Columna «A cargo» con la especialista que tiene a cargo a cada paciente, o «Sin asignar»
+
+---
+
 ## [0.10.0] - 2026-12-27
 
 ### Agregado
