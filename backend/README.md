@@ -357,6 +357,8 @@ Respuesta `201`: `{ "data": { "type": "client-notes", "id": "9", "attributes": {
 
 La lista trae a quienes tienen perfil de especialista y acceso activo, por nombre. El id de una especialista es el de su usuario.
 
+Cada una trae `patients`: cuántas pacientes tiene a cargo.
+
 `POST /api/clients/{client}/specialist-changes` (`"specialist_id": null` la deja sin nadie a cargo):
 
 ```json

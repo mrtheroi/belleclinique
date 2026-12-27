@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-12-27
+
+### Agregado
+
+- **Especialista a cargo en el expediente**: Tarjeta con su nombre, sus áreas y su cabina, o «Todavía no tiene…» si nadie la tiene a cargo
+  - «Asignar especialista» o «Cambiar especialista» para quien puede editar pacientes; una especialista nunca lo ve
+  - El diálogo muestra a cada especialista con cuántas pacientes tiene, marca «A cargo ahora» y ofrece «Dejar sin especialista a cargo»
+  - Explica quién verá su historial y quién dejará de verlo, y avisa «X ahora está a cargo de Y» o «X quedó sin especialista a cargo»
+  - Si el cambio no se guarda, lo dice dentro del diálogo
+
+---
+
 ## [0.11.0] - 2026-12-27
 
 ### Agregado

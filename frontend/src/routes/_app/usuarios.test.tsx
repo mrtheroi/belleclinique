@@ -569,7 +569,7 @@ describe('specialists on the users screen', () => {
                 {
                   type: 'specialists',
                   id: '9',
-                  attributes: { name: 'Paola Ríos', areas: ['facial'], room: 'Cabina 2' },
+                  attributes: { name: 'Paola Ríos', areas: ['facial'], room: 'Cabina 2', patients: 0 },
                 },
               ],
               links: { self: 'http://localhost:8000/api/specialists' },
@@ -647,8 +647,16 @@ describe('specialists on the users screen', () => {
           status: 200,
           body: {
             data: [
-              { type: 'specialists', id: '4', attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1' } },
-              { type: 'specialists', id: '9', attributes: { name: 'Lucía Vera', areas: ['body'], room: 'Cabina 3' } },
+              {
+                type: 'specialists',
+                id: '4',
+                attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1', patients: 0 },
+              },
+              {
+                type: 'specialists',
+                id: '9',
+                attributes: { name: 'Lucía Vera', areas: ['body'], room: 'Cabina 3', patients: 0 },
+              },
             ],
             links: { self: 'http://localhost:8000/api/specialists' },
           },
@@ -719,8 +727,16 @@ describe('specialists on the users screen', () => {
           status: 200,
           body: {
             data: [
-              { type: 'specialists', id: '4', attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1' } },
-              { type: 'specialists', id: '9', attributes: { name: lucia.name, areas: ['body'], room: 'Cabina 3' } },
+              {
+                type: 'specialists',
+                id: '4',
+                attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1', patients: 0 },
+              },
+              {
+                type: 'specialists',
+                id: '9',
+                attributes: { name: lucia.name, areas: ['body'], room: 'Cabina 3', patients: 0 },
+              },
             ],
             links: { self: 'http://localhost:8000/api/specialists' },
           },

@@ -36,6 +36,15 @@ final class SpecialistResource extends Resource
             'name' => $this->user->name,
             'areas' => $profile->orderedAreas(),
             'room' => $profile->room,
+            'patients' => $this->patientsInCharge(),
         ];
+    }
+
+    /** Uses the count loaded with the list when there is one, so a list costs no query per row. */
+    private function patientsInCharge(): int
+    {
+        $loaded = $this->user->getAttribute('patients_in_charge_count');
+
+        return is_numeric($loaded) ? (int) $loaded : $this->user->patientsInCharge()->count();
     }
 }

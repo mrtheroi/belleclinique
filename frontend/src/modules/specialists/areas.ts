@@ -11,3 +11,10 @@ const AREA_LABELS: Record<Area, string> = { facial: 'Faciales', injectable: 'Iny
 export function areaLabel(area: Area): string {
   return AREA_LABELS[area]
 }
+
+/** «Inyectables y corporales»: her areas in one phrase, as the design writes them under her name. */
+export function areasPhrase(areas: readonly Area[]): string {
+  const words = AREAS.filter((area) => areas.includes(area)).map((area) => areaLabel(area).toLowerCase())
+  const phrase = words.length > 1 ? `${words.slice(0, -1).join(', ')} y ${words.at(-1)}` : (words[0] ?? '')
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1)
+}

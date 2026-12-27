@@ -50,7 +50,7 @@ final class SpecialistService
      */
     public function list(): Collection
     {
-        return $this->offered()->orderBy('name')->orderBy('id')->get();
+        return $this->offered()->withCount('patientsInCharge')->orderBy('name')->orderBy('id')->get();
     }
 
     /** How many people have a specialist profile, with access or not. */
