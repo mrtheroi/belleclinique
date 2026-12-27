@@ -18,19 +18,18 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { type Client, clientsQuery, formatPhone } from '@/modules/clients/clients-api'
-import type { Service } from '@/modules/services/services-api'
+import { type Service, formatPrice } from '@/modules/services/services-api'
 import { areaLabel } from '@/modules/specialists/areas'
 import type { Specialist } from '@/modules/specialists/specialists-api'
-import type { NewAppointment } from './agenda-api'
-import { CLOSES_AT_HOUR, OPENS_AT_HOUR } from './day-grid'
+import { type Appointment, type NewAppointment, appointmentsQuery } from './agenda-api'
+import { CLOSES_AT_HOUR, OPENS_AT_HOUR, busyUntil, timeOf } from './day-grid'
 
 export type NewAppointmentErrors = Partial<Record<keyof NewAppointment, string>>
 
 /** 09:00 to 17:45, every quarter of an hour. */
-const TIMES = Array.from({ length: (CLOSES_AT_HOUR - OPENS_AT_HOUR) * 4 }, (_, index) => {
-  const minutes = OPENS_AT_HOUR * 60 + index * 15
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
-})
+const TIMES = Array.from({ length: (CLOSES_AT_HOUR - OPENS_AT_HOUR) * 4 }, (_, index) =>
+  timeOf(OPENS_AT_HOUR * 60 + index * 15),
+)
 
 type NewAppointmentDialogProps = {
   open: boolean
@@ -41,6 +40,8 @@ type NewAppointmentDialogProps = {
   time: string
   services: Service[]
   specialists: Specialist[]
+  /** Set when a specialist books: the server shows her only her own appointments, so only her availability is known. */
+  viewerSpecialistId?: string | undefined
   onClose: () => void
   onSubmit: (appointment: NewAppointment, names: { patient: string; specialist: string }) => void
   errors: NewAppointmentErrors
@@ -64,6 +65,7 @@ function NewAppointmentForm({
   time: startTime,
   services,
   specialists,
+  viewerSpecialistId,
   onClose,
   onSubmit,
   errors,
@@ -86,6 +88,11 @@ function NewAppointmentForm({
     inCharge ??
     (attending.length === 1 ? attending[0] : undefined)
   const nobodyAttends = service !== undefined && attending.length === 0
+  // Her agenda of that day says who is free at that time; only worth asking when she has to choose.
+  const { data: dayAppointments } = useQuery({
+    ...appointmentsQuery(date),
+    enabled: attending.length > 1 && date !== '',
+  })
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -190,8 +197,27 @@ function NewAppointmentForm({
                     key={candidate.id}
                     className="flex items-center gap-3 rounded-md border px-3 py-2.5 font-normal"
                   >
-                    <RadioGroupItem value={candidate.id} />
-                    {candidate.name}
+                    <RadioGroupItem
+                      value={candidate.id}
+                      aria-labelledby={`appointment-specialist-${candidate.id}`}
+                      aria-describedby={`appointment-specialist-${candidate.id}-status`}
+                    />
+                    <span id={`appointment-specialist-${candidate.id}`} className="flex-1">
+                      {candidate.name}
+                    </span>
+                    <span
+                      id={`appointment-specialist-${candidate.id}-status`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {[
+                        viewerSpecialistId === undefined || viewerSpecialistId === candidate.id
+                          ? availability(dayAppointments, candidate.id, time, service?.duration_minutes ?? 0)
+                          : '',
+                        ...(candidate.id === patient?.specialist?.id ? ['a cargo del paciente'] : []),
+                      ]
+                        .filter((part) => part !== '')
+                        .join(', ')}
+                    </span>
                   </Label>
                 ))}
               </RadioGroup>
@@ -200,6 +226,19 @@ function NewAppointmentForm({
           )}
           {attending.length <= 1 && errors.specialist_id !== undefined && (
             <p className="text-sm text-destructive">{errors.specialist_id}</p>
+          )}
+          {service !== undefined && specialist !== undefined && (
+            <div role="group" aria-label="Resumen" className="grid gap-1 rounded-md bg-secondary px-3 py-2.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span>{`${specialist.name}, ${specialist.room}`}</span>
+                <span className="font-medium tabular-nums">{formatPrice(service.price)}</span>
+              </div>
+              {patient?.specialist != null && patient.specialist.id !== specialist.id && (
+                <p className="text-muted-foreground">
+                  {`${patient.specialist.name} es su especialista a cargo. ${specialist.name} podrá ver su expediente el día de la cita, hasta que termine.`}
+                </p>
+              )}
+            </div>
           )}
           {nobodyAttends && (
             <Alert>
@@ -221,6 +260,18 @@ function NewAppointmentForm({
       </form>
     </>
   )
+}
+
+/** «Libre» or «Ocupada hasta 16:00»; nothing until her agenda of that day has loaded. */
+function availability(
+  appointments: Appointment[] | undefined,
+  specialistId: string,
+  time: string,
+  minutes: number,
+): string {
+  if (appointments === undefined) return ''
+  const until = busyUntil(appointments, specialistId, time, minutes)
+  return until === null ? 'Libre' : `Ocupada hasta ${until}`
 }
 
 /** Finds the patient by name or phone, as the patient list does. */

@@ -46,7 +46,7 @@ export function freeHours(
   from = `${OPENS_AT_HOUR}:00`,
 ): { starts: string; ends: string; minutes: number }[] {
   const closes = CLOSES_AT_HOUR * 60
-  let cursor = Math.max(OPENS_AT_HOUR * 60, Math.ceil(minutesOf(from) / 15) * 15)
+  let cursor = Math.max(OPENS_AT_HOUR * 60, minutesOf(nextQuarter(from)))
   const busy = appointments
     .filter((item) => item.status !== 'no_show')
     .map((item) => [minutesOf(item.starts_at), minutesOf(item.ends_at)] as const)
@@ -60,7 +60,35 @@ export function freeHours(
   return gaps
 }
 
-function timeOf(minutes: number): string {
+/**
+ * When the specialist is free again if an appointment of `minutes` started at `time`,
+ * or null when nothing of hers is in the way. A no-show frees her time, as the server agrees.
+ */
+export function busyUntil(
+  appointments: readonly { specialist_id: string; starts_at: string; ends_at: string; status: string }[],
+  specialistId: string,
+  time: string,
+  minutes: number,
+): string | null {
+  const ends = timeOf(minutesOf(time) + minutes)
+  const inTheWay = appointments.filter(
+    (item) =>
+      item.specialist_id === specialistId && item.status !== 'no_show' && item.starts_at < ends && item.ends_at > time,
+  )
+  return inTheWay.length === 0
+    ? null
+    : inTheWay
+        .map((item) => item.ends_at)
+        .sort()
+        .at(-1)!
+}
+
+/** «09:20» → «09:30»: appointments start on a quarter of an hour. */
+export function nextQuarter(time: string): string {
+  return timeOf(Math.ceil(minutesOf(time) / 15) * 15)
+}
+
+export function timeOf(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 

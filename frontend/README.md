@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.23.1** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.24.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -83,7 +83,7 @@ src/
 │   │   ├── appointment-block.tsx        # Una cita en su hora, con el color de su área
 │   │   ├── appointment-states.ts        # Nombre, color e ícono de cada estado de la cita
 │   │   ├── appointment-status-badge.tsx # Estado de la cita con su ícono
-│   │   ├── day-grid.ts                  # Cuadrícula de 9:00 a 18:00, citas lado a lado y horas libres
+│   │   ├── day-grid.ts                  # Cuadrícula de 9:00 a 18:00, citas lado a lado, horas libres y quién está ocupada
 │   │   ├── day-side-panel.tsx           # Sigue y Horas libres
 │   │   ├── new-appointment-dialog.tsx   # Nueva cita: paciente, servicio, fecha, hora y especialista
 │   │   └── use-now.ts                   # La hora actual, cada minuto

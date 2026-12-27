@@ -53,13 +53,15 @@ function mockBooking({
   specialists = [paola, lucia],
   patients = [ana, sofia],
   book = () => ({ status: 201, body: { data: {} } }),
+  appointments = [],
 }: {
   user?: Parameters<typeof meDocument>[0]
   specialists?: SpecialistFixture[]
   patients?: ClientFixture[]
   book?: () => { status: number; body?: unknown }
+  appointments?: AppointmentFixture[]
 } = {}) {
-  const agenda: AppointmentFixture[] = []
+  const agenda: AppointmentFixture[] = [...appointments]
   return mockApi((url, init) => {
     if (url.startsWith('/api/me')) return { status: 200, body: meDocument(user) }
     if (url === '/api/specialists') return { status: 200, body: specialistsDocument(specialists) }
@@ -237,6 +239,142 @@ describe('new appointment', () => {
 
     expect(within(dialog).getByRole('radio', { name: 'Paola Ríos' })).toBeChecked()
   })
+
+  it('says which specialist is free at that time and until when the others are busy', async () => {
+    const user = userEvent.setup()
+    const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+    mockBooking({
+      specialists: [mariana, paola],
+      appointments: [
+        booked({ id: 40, starts_at: '14:30', ends_at: '16:00', specialist_id: 11, specialist_name: mariana.name }),
+        booked({ id: 43, starts_at: '15:15', ends_at: '15:45', specialist_id: 11, specialist_name: mariana.name }),
+        // Starts right when the new one would end, so it is not in the way.
+        booked({ id: 44, starts_at: '16:00', ends_at: '17:00', specialist_id: 11, specialist_name: mariana.name }),
+        booked({ id: 41, starts_at: '15:00', ends_at: '16:00', status: 'no_show' }),
+        booked({ id: 42, date: '2026-12-23', starts_at: '17:00', ends_at: '18:00' }),
+      ],
+    })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await choosePatient(user, dialog, 'ana', 'Ana López')
+    await chooseService(user, dialog, 'Limpieza facial, 60 min')
+
+    expect(within(dialog).getByRole('radio', { name: 'Mariana Ortega' })).toHaveAccessibleDescription(
+      'Ocupada hasta 16:00',
+    )
+    expect(within(dialog).getByRole('radio', { name: 'Paola Ríos' })).toHaveAccessibleDescription(
+      'Libre, a cargo del paciente',
+    )
+    await user.click(within(dialog).getByRole('combobox', { name: 'Hora' }))
+    await user.click(await screen.findByRole('option', { name: '17:00' }))
+    expect(within(dialog).getByRole('radio', { name: 'Mariana Ortega' })).toHaveAccessibleDescription('Libre')
+    await user.clear(within(dialog).getByLabelText('Fecha'))
+    await user.type(within(dialog).getByLabelText('Fecha'), '2026-12-23')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Hora' }))
+    await user.click(await screen.findByRole('option', { name: '17:00' }))
+    expect(
+      await within(dialog).findByRole('radio', {
+        name: 'Paola Ríos',
+        description: 'Ocupada hasta 18:00, a cargo del paciente',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it("tells a specialist only her own availability, since she does not see the others' agendas", async () => {
+    const user = userEvent.setup()
+    const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+    // The server answers a specialist with her own appointments only; Mariana's 15:00 is not among them.
+    mockBooking({
+      user: {
+        id: paola.id,
+        name: paola.name,
+        email: 'paola@belleclinique.test',
+        role: 'Especialista' as const,
+        permissions: ['appointments.view', 'appointments.create', 'clients.view', 'services.view'],
+      },
+      specialists: [mariana, paola],
+    })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await choosePatient(user, dialog, 'ana', 'Ana López')
+    await chooseService(user, dialog, 'Limpieza facial, 60 min')
+
+    expect(
+      await within(dialog).findByRole('radio', { name: 'Paola Ríos', description: 'Libre, a cargo del paciente' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('radio', { name: 'Mariana Ortega' })).not.toHaveAccessibleDescription(/Libre/)
+  })
+
+  it('sums up who attends, where and the price, and says who may see the file when it is not the one in charge', async () => {
+    const user = userEvent.setup()
+    const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+    mockBooking({ specialists: [mariana, paola] })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await choosePatient(user, dialog, 'ana', 'Ana López')
+    await chooseService(user, dialog, 'Limpieza facial, 60 min')
+    const summary = within(dialog).getByRole('group', { name: 'Resumen' })
+    expect(summary).toHaveTextContent('Paola Ríos, Cabina 1')
+    expect(summary).toHaveTextContent('$950')
+    expect(summary).not.toHaveTextContent('especialista a cargo')
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Mariana Ortega' }))
+    expect(summary).toHaveTextContent('Mariana Ortega, Cabina 3')
+    expect(summary).toHaveTextContent(
+      'Paola Ríos es su especialista a cargo. Mariana Ortega podrá ver su expediente el día de la cita, hasta que termine.',
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cambiar' }))
+    await choosePatient(user, dialog, 'sofía', 'Sofía Ruiz')
+    await user.click(within(dialog).getByRole('radio', { name: 'Mariana Ortega' }))
+    expect(within(dialog).getByRole('group', { name: 'Resumen' })).not.toHaveTextContent('especialista a cargo')
+  })
+
+  it('books from a free hour of the side panel at that time', async () => {
+    const user = userEvent.setup()
+    mockBooking({ specialists: [paola] })
+    renderApp('/agenda')
+
+    const freeHours = await screen.findByRole('region', { name: 'Horas libres' }, { timeout: 6000 })
+    await user.click(within(freeHours).getByRole('button', { name: 'Agendar a las 12:30' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva cita' })
+
+    expect(within(dialog).getByLabelText('Fecha')).toHaveValue('2026-12-22')
+    expect(within(dialog).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('12:30')
+  }, 10_000)
+
+  it('books a free hour that starts off the quarter at the next quarter', async () => {
+    const user = userEvent.setup()
+    mockBooking({
+      specialists: [paola],
+      appointments: [booked({ date: '2026-12-23', starts_at: '09:00', ends_at: '09:20', duration_minutes: 20 })],
+    })
+    renderApp('/agenda')
+
+    await user.click(await screen.findByRole('button', { name: 'Día siguiente' }, { timeout: 6000 }))
+    const freeHours = await screen.findByRole('region', { name: 'Horas libres' })
+    expect(await within(freeHours).findByText('09:20 a 18:00')).toBeInTheDocument()
+    await user.click(within(freeHours).getByRole('button', { name: 'Agendar a las 09:30' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva cita' })
+
+    expect(within(dialog).getByLabelText('Fecha')).toHaveValue('2026-12-23')
+    expect(within(dialog).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('09:30')
+  }, 10_000)
+
+  it('lists the free hours without booking them to whoever may not book', async () => {
+    mockBooking({
+      user: { ...me, role: 'Asistente' as const, permissions: ['appointments.view'] },
+      specialists: [paola],
+    })
+    renderApp('/agenda')
+
+    const freeHours = await screen.findByRole('region', { name: 'Horas libres' }, { timeout: 6000 })
+    expect(within(freeHours).getByText('12:30 a 18:00')).toBeInTheDocument()
+    expect(within(freeHours).queryByRole('button')).not.toBeInTheDocument()
+  }, 10_000)
 
   it('warns when nobody attends the area of the service and does not book', async () => {
     const user = userEvent.setup()
