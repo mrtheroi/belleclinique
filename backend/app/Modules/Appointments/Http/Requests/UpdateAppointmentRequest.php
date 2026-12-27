@@ -64,6 +64,12 @@ final class UpdateAppointmentRequest extends DocumentRequest
         ];
     }
 
+    public function actor(): User
+    {
+        /** @var User */
+        return $this->user();
+    }
+
     /** Another specialist, when that is the change; otherwise the state it moves to. */
     public function specialist(): ?User
     {

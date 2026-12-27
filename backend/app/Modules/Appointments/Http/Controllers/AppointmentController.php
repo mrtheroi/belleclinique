@@ -41,7 +41,7 @@ final class AppointmentController
         $specialist = $request->specialist();
 
         return AppointmentResource::make($specialist === null
-            ? $this->appointments->changeStatus($appointment, $request->status())
+            ? $this->appointments->changeStatus($appointment, $request->status(), $request->actor())
             : $this->appointments->reassign($appointment, $specialist));
     }
 }

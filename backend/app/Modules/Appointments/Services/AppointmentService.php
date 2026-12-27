@@ -129,14 +129,15 @@ final class AppointmentService
 
     /**
      * Moves the appointment one step on, checked against its state of now, locked, so two people pressing the
-     * same button at once move it only once.
+     * same button at once move it only once. It is read again among those the actor may see, so a specialist cannot
+     * move one handed to someone else while her request was on its way.
      *
      * @throws ValidationException
      */
-    public function changeStatus(Appointment $appointment, AppointmentStatus $status): Appointment
+    public function changeStatus(Appointment $appointment, AppointmentStatus $status, User $actor): Appointment
     {
-        return DB::transaction(function () use ($appointment, $status): Appointment {
-            $appointment = Appointment::query()->lockForNoKeyUpdate()->findOrFail($appointment->id);
+        return DB::transaction(function () use ($appointment, $status, $actor): Appointment {
+            $appointment = Appointment::query()->visibleTo($actor)->lockForNoKeyUpdate()->findOrFail($appointment->id);
             if (! in_array($status, $appointment->status->next(), true)) {
                 throw ValidationException::withMessages(['status' => self::STATUS_UNREACHABLE]);
             }

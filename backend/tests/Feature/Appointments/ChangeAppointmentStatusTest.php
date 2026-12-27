@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\Appointment;
+use App\Modules\Appointments\Enums\AppointmentStatus;
+use App\Modules\Appointments\Services\AppointmentService;
 use App\Modules\Users\Enums\Role;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 function statusChange(Appointment $appointment, string $status): array
 {
@@ -80,4 +83,17 @@ it('lets an assistant move appointments only when her role can update them', fun
 
     $this->actingAs(userWithRole(Role::Administrator))->putJson("/api/roles/{$role->id}/permissions/appointments.update")->assertSuccessful();
     $this->actingAs($assistant->fresh())->patchJson("/api/appointments/{$appointment->id}", statusChange($appointment, 'confirmed'))->assertOk();
+});
+
+it('does not let a specialist move an appointment given to someone else while she was moving it', function (): void {
+    $paola = userWithRole(Role::Specialist);
+    $read = Appointment::factory()->create(['specialist_id' => $paola->id]);
+    // What her request found before an administrator handed the appointment over.
+    Appointment::query()->whereKey($read->id)->update(['specialist_id' => userWithRole(Role::Specialist)->id]);
+
+    expect(fn () => app(AppointmentService::class)
+        ->changeStatus($read, AppointmentStatus::Confirmed, $paola))
+        ->toThrow(ModelNotFoundException::class);
+
+    expect($read->fresh()->status->value)->toBe('pending');
 });
