@@ -110,7 +110,7 @@ export function UsersPage() {
         ...(removal.handOverTo === undefined ? {} : { hand_over_to: removal.handOverTo }),
         ...(removal.role === undefined ? {} : { role: roleSchema.parse(removal.role) }),
       }),
-    onSuccess: (updated, { user }) => {
+    onSuccess: (updated, { user, removal }) => {
       queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
         current === undefined
           ? current
@@ -120,6 +120,8 @@ export function UsersPage() {
               specialists: current.specialists - 1,
             },
       )
+      // The specialist who receives her patients now has more in her charge; only the server knows how many.
+      if (typeof removal.handOverTo === 'string') void queryClient.invalidateQueries({ queryKey: ['users'] })
       void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
       setSpecialistOf(null)
       notify(`${user.name} ya no es especialista`)
