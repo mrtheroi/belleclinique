@@ -25,7 +25,7 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 | T3a | S3 | inline | done (PR #28, 0.21.0) | backend: specialists list for `appointments.view`; frontend: day view (header, columns, blocks, now line, area filter, empty states) |
 | T3b | S3 | inline | done (PR #29, 0.22.0) | frontend: date calendar and the single-column side panel («Sigue», «Horas libres») |
 | T4a | S2 | inline | done (PR #30 0.23.0, PR #31 0.23.1) | frontend: «Nueva cita» dialog (patient search, service, date, time; the only specialist or the one in charge), errors and notice |
-| T4b | S2 | inline | done (0.24.0) | frontend: «Especialista» choice with «Libre» / «Ocupada hasta», the summary box and the «Agendar a las HH:MM» buttons |
+| T4b | S2 | inline | done (0.24.0, 539686a) | frontend: «Especialista» choice with «Libre» / «Ocupada hasta», the summary box and the «Agendar a las HH:MM» buttons |
 | T5 | S4, S5 | inline | pending | frontend: appointment detail with state buttons, «Atiende», cancel and reschedule |
 | T6 | S7 | inline | pending | frontend: «Cita de hoy» |
 

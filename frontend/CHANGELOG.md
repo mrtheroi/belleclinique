@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.24.0] - 2026-12-27
+
+### Agregado
+
+- **Quién está libre en Nueva cita**: Cada especialista del área dice «Libre» u «Ocupada hasta HH:MM» a la hora elegida, con la misma regla de choques del servidor (las citas «No asistió» no cuentan); la que está a cargo agrega «, a cargo del paciente»
+- **Resumen de la cita**: «{especialista}, {cabina}» con el precio del servicio; si la atiende otra especialista, «{a cargo} es su especialista a cargo. {especialista} podrá ver su expediente el día de la cita, hasta que termine.»
+- **Agendar desde Horas libres**: Cada hueco del panel es «Agendar a las HH:MM» y abre Nueva cita en ese día y esa hora, para quien puede agendar
+
+---
+
 ## [0.23.1] - 2026-12-27
 
 ### Corregido
