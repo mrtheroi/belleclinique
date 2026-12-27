@@ -23,8 +23,26 @@ export const servicesQuery = queryOptions({
   },
 })
 
+/** What the dialog sends; a field left empty goes as `null`, so the server says what is missing. */
+export type ServiceFields = {
+  name: string
+  area: Service['area'] | null
+  duration_minutes: number | null
+  price: number | null
+}
+
+export async function addService(fields: ServiceFields): Promise<Service> {
+  const { data } = z
+    .object({ data: serviceResourceSchema })
+    .parse(await apiRequest('/api/services', { method: 'POST', body: requestDocument('services', fields) }))
+  return { id: data.id, ...data.attributes }
+}
+
 /** Changes only what is sent, such as `{ is_active: false }` to stop offering it. */
-export async function updateService(id: string, changes: Partial<Omit<Service, 'id'>>): Promise<Service> {
+export async function updateService(
+  id: string,
+  changes: Partial<Omit<Service, 'id'>> | ServiceFields,
+): Promise<Service> {
   const { data } = z
     .object({ data: serviceResourceSchema })
     .parse(await apiRequest(`/api/services/${id}`, { method: 'PATCH', body: requestDocument('services', changes, id) }))
