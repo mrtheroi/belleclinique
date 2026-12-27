@@ -40,6 +40,8 @@ type NewAppointmentDialogProps = {
   time: string
   services: Service[]
   specialists: Specialist[]
+  /** Set when a specialist books: the server shows her only her own appointments, so only her availability is known. */
+  viewerSpecialistId?: string | undefined
   onClose: () => void
   onSubmit: (appointment: NewAppointment, names: { patient: string; specialist: string }) => void
   errors: NewAppointmentErrors
@@ -63,6 +65,7 @@ function NewAppointmentForm({
   time: startTime,
   services,
   specialists,
+  viewerSpecialistId,
   onClose,
   onSubmit,
   errors,
@@ -207,7 +210,9 @@ function NewAppointmentForm({
                       className="text-xs text-muted-foreground"
                     >
                       {[
-                        availability(dayAppointments, candidate.id, time, service?.duration_minutes ?? 0),
+                        viewerSpecialistId === undefined || viewerSpecialistId === candidate.id
+                          ? availability(dayAppointments, candidate.id, time, service?.duration_minutes ?? 0)
+                          : '',
                         ...(candidate.id === patient?.specialist?.id ? ['a cargo del paciente'] : []),
                       ]
                         .filter((part) => part !== '')

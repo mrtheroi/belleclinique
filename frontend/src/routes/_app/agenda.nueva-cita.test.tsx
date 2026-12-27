@@ -281,6 +281,32 @@ describe('new appointment', () => {
     ).toBeInTheDocument()
   })
 
+  it("tells a specialist only her own availability, since she does not see the others' agendas", async () => {
+    const user = userEvent.setup()
+    const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+    // The server answers a specialist with her own appointments only; Mariana's 15:00 is not among them.
+    mockBooking({
+      user: {
+        id: paola.id,
+        name: paola.name,
+        email: 'paola@belleclinique.test',
+        role: 'Especialista' as const,
+        permissions: ['appointments.view', 'appointments.create', 'clients.view', 'services.view'],
+      },
+      specialists: [mariana, paola],
+    })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await choosePatient(user, dialog, 'ana', 'Ana López')
+    await chooseService(user, dialog, 'Limpieza facial, 60 min')
+
+    expect(
+      await within(dialog).findByRole('radio', { name: 'Paola Ríos', description: 'Libre, a cargo del paciente' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('radio', { name: 'Mariana Ortega' })).not.toHaveAccessibleDescription(/Libre/)
+  })
+
   it('sums up who attends, where and the price, and says who may see the file when it is not the one in charge', async () => {
     const user = userEvent.setup()
     const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }

@@ -202,6 +202,7 @@ export function AgendaPage() {
         time={booking?.time ?? '15:00'}
         services={services ?? []}
         specialists={specialists ?? []}
+        viewerSpecialistId={mine ? me.id : undefined}
         onClose={() => setBooking(null)}
         onSubmit={(appointment, names) => book.mutate({ appointment, names })}
         errors={bookErrors}
