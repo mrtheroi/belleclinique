@@ -47,7 +47,7 @@ final class UpdateAppointmentRequest extends DocumentRequest
     public function rules(): array
     {
         return [
-            'status' => ['required_without:specialist_id', Rule::enum(AppointmentStatus::class)],
+            'status' => ['bail', 'required_without:specialist_id', 'prohibits:specialist_id', Rule::enum(AppointmentStatus::class)],
             'specialist_id' => ['sometimes', 'string', $this->attendingSpecialist(...)],
         ];
     }
@@ -57,7 +57,11 @@ final class UpdateAppointmentRequest extends DocumentRequest
      */
     public function messages(): array
     {
-        return ['status' => AppointmentService::STATUS_UNREACHABLE, 'specialist_id' => 'Elige quién la atiende.'];
+        return [
+            'status' => AppointmentService::STATUS_UNREACHABLE,
+            'status.prohibits' => 'Cambia el estado o quién la atiende, no los dos a la vez.',
+            'specialist_id' => 'Elige quién la atiende.',
+        ];
     }
 
     /** Another specialist, when that is the change; otherwise the state it moves to. */

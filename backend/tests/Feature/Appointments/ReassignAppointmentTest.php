@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Service;
 use App\Models\User;
+use App\Modules\Appointments\Enums\AppointmentStatus;
 use App\Modules\Users\Enums\Role;
 
 function attending(string $name, array $areas = ['facial']): User
@@ -90,4 +91,16 @@ it('does not let a specialist give her appointment to someone else', function ()
         ->assertForbidden();
 
     expect($this->appointment->fresh()->specialist_id)->toBe($this->paola->id);
+});
+
+it('changes either the state or the specialist, not both at once', function (): void {
+    $both = reassignment($this->appointment, $this->lucia);
+    $both['data']['attributes']['status'] = 'confirmed';
+
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson("/api/appointments/{$this->appointment->id}", $both)
+        ->assertJsonApiValidationErrors(['status' => 'Cambia el estado o quién la atiende, no los dos a la vez.']);
+
+    expect($this->appointment->fresh()->only('specialist_id', 'status'))
+        ->toBe(['specialist_id' => $this->paola->id, 'status' => AppointmentStatus::Pending]);
 });
