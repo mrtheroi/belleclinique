@@ -269,3 +269,53 @@ export function serviceDocument(service: ServiceFixture) {
 export function servicesDocument(services: ServiceFixture[]) {
   return { data: services.map(serviceObject), links: { self: 'http://localhost:8000/api/services' } }
 }
+
+export type SpecialistFixture = { id: number; name: string; areas: ('facial' | 'injectable' | 'body')[]; room: string }
+
+export function specialistsDocument(specialists: SpecialistFixture[]) {
+  return {
+    data: specialists.map(({ id, ...attributes }) => ({
+      id: String(id),
+      type: 'specialists',
+      attributes: { ...attributes, patients: 0 },
+      links: { self: `http://localhost:8000/api/specialists/${id}` },
+    })),
+    links: { self: 'http://localhost:8000/api/specialists' },
+  }
+}
+
+export type AppointmentFixture = {
+  id: number
+  date: string
+  starts_at: string
+  ends_at: string
+  duration_minutes: number
+  price: number
+  status: 'pending' | 'confirmed' | 'waiting' | 'in_progress' | 'finished' | 'no_show'
+  client_id: number
+  client_name: string
+  service_id: number
+  service_name: string
+  area: 'facial' | 'injectable' | 'body'
+  specialist_id: number
+  specialist_name: string
+  room: string
+}
+
+function appointmentObject({ id, client_id, service_id, specialist_id, ...attributes }: AppointmentFixture) {
+  return {
+    id: String(id),
+    type: 'appointments',
+    attributes: {
+      ...attributes,
+      client_id: String(client_id),
+      service_id: String(service_id),
+      specialist_id: String(specialist_id),
+    },
+    links: { self: `http://localhost:8000/api/appointments/${id}` },
+  }
+}
+
+export function appointmentsDocument(appointments: AppointmentFixture[]) {
+  return { data: appointments.map(appointmentObject), links: { self: 'http://localhost:8000/api/appointments' } }
+}

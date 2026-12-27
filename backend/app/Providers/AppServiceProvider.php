@@ -25,5 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(fn (User $user): ?bool => $user->hasRole(Role::Administrator->value) ? true : null);
+        // The specialists make the patients' «A cargo» and the agenda's columns.
+        Gate::define('specialists.list', fn (User $user): bool => $user->canAny(['clients.view', 'appointments.view']));
     }
 }
