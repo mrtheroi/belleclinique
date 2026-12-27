@@ -86,7 +86,11 @@ describe('agenda of the day', () => {
 
     renderApp('/agenda')
 
-    expect(await screen.findByRole('heading', { name: 'Martes 22 de diciembre' })).toBeInTheDocument()
+    // The first render of the file also loads the screen's modules (the calendar among them): under a full run it
+    // can take longer than the usual wait.
+    expect(
+      await screen.findByRole('heading', { name: 'Martes 22 de diciembre' }, { timeout: 6000 }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('2 citas, 1 por confirmar')).toBeInTheDocument()
     const paolaColumn = screen.getByRole('region', { name: 'Paola Ríos' })
     expect(within(paolaColumn).getByText('Faciales y inyectables, cabina 1')).toBeInTheDocument()
@@ -99,9 +103,9 @@ describe('agenda of the day', () => {
       within(luciaColumn).getByRole('button', { name: '11:00, Sofía Ruiz, Drenaje linfático, Confirmada' }),
     ).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([input]) => input === '/api/appointments?date=2026-12-22')).toBe(true)
-  })
+  }, 10_000)
 
-  it('moves to the previous and next day the clinic opens, skipping Sundays, and back to today', async () => {
+  it('moves to the previous and next day the clinic opens, skipping Sundays', async () => {
     const user = userEvent.setup()
     const fetchMock = mockAgenda({
       appointments: [...day, appointment({ id: 3, date: '2026-12-28', client_name: 'Marta Gil' })],
@@ -120,9 +124,7 @@ describe('agenda of the day', () => {
     await user.click(screen.getByRole('button', { name: 'Día anterior' }))
     expect(screen.getByRole('heading', { name: 'Sábado 26 de diciembre' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Hoy' }))
-    expect(screen.getByRole('heading', { name: 'Martes 22 de diciembre' })).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /^09:30, Ana López/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '26 dic' })).toBeInTheDocument()
   })
 
   it('narrows the columns to one area, and says when nobody attends it', async () => {
@@ -291,5 +293,143 @@ describe('agenda of the day', () => {
 
     expect(screen.getByRole('region', { name: 'Lucía Medina' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Paola Ríos' })).not.toBeInTheDocument()
+  })
+
+  it('picks a day on the calendar, where Sundays are closed, and goes back to today', async () => {
+    const user = userEvent.setup()
+    mockAgenda({ appointments: [...day, appointment({ id: 3, date: '2026-12-28', client_name: 'Marta Gil' })] })
+    renderApp('/agenda')
+    await screen.findByRole('heading', { name: 'Martes 22 de diciembre' })
+
+    await user.click(screen.getByRole('button', { name: 'Hoy' }))
+    const calendar = await screen.findByRole('grid')
+    expect(within(calendar).getByRole('button', { name: /domingo, 27 de diciembre/i })).toBeDisabled()
+    await user.click(within(calendar).getByRole('button', { name: /lunes, 28 de diciembre/i }))
+
+    expect(screen.getByRole('heading', { name: 'Lunes 28 de diciembre' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^09:30, Marta Gil/ })).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '28 dic' }))
+    await user.click(within(await screen.findByRole('grid')).getByRole('button', { name: /martes, 22 de diciembre/i }))
+    expect(screen.getByRole('heading', { name: 'Martes 22 de diciembre' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument()
+  })
+
+  describe('side panel of a single column', () => {
+    const paolaUser = {
+      id: paola.id,
+      name: paola.name,
+      email: 'paola@belleclinique.test',
+      role: 'Especialista' as const,
+      permissions: ['appointments.view'],
+    }
+    const busy = [
+      appointment({ id: 1, status: 'finished' }),
+      appointment({ id: 2, starts_at: '12:30', ends_at: '13:00', status: 'confirmed', client_name: 'Marta Gil' }),
+      appointment({
+        id: 3,
+        starts_at: '14:00',
+        ends_at: '15:00',
+        duration_minutes: 60,
+        status: 'waiting',
+        client_name: 'Sofía Ruiz',
+        service_name: 'Peeling químico',
+      }),
+      appointment({ id: 4, date: '2026-12-21', starts_at: '10:00', ends_at: '10:30' }),
+    ]
+
+    function panel(name: string) {
+      return screen.getByRole('region', { name })
+    }
+
+    it('shows who comes next today, the one waiting first', async () => {
+      mockAgenda({ user: paolaUser, appointments: busy })
+      renderApp('/agenda')
+
+      const next = await screen.findByRole('region', { name: 'Sigue' })
+      expect(await within(next).findByText('Sofía Ruiz')).toBeInTheDocument()
+      expect(within(next).getByText('14:00')).toBeInTheDocument()
+      expect(within(next).getByText('Peeling químico')).toBeInTheDocument()
+      expect(within(next).getByText('En espera')).toBeInTheDocument()
+    })
+
+    it('lists the free hours left today, from now on', async () => {
+      mockAgenda({ user: paolaUser, appointments: busy })
+      renderApp('/agenda')
+
+      const free = await screen.findByRole('region', { name: 'Horas libres' })
+      expect((await within(free).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
+        '13:00 a 14:001 h',
+        '15:00 a 18:003 h',
+      ])
+    })
+
+    it('starts the free hours at the next quarter and leaves out gaps under 30 minutes', async () => {
+      mockAgenda({
+        user: paolaUser,
+        appointments: [
+          appointment({ id: 1, starts_at: '13:00', ends_at: '13:15', duration_minutes: 15 }),
+          appointment({ id: 2, starts_at: '13:30', ends_at: '18:00', duration_minutes: 270 }),
+        ],
+      })
+      renderApp('/agenda')
+
+      const free = await screen.findByRole('region', { name: 'Horas libres' })
+      expect((await within(free).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
+        '12:30 a 13:0030 min',
+      ])
+    })
+
+    it('offers no free hours on a Sunday, when the clinic is closed', async () => {
+      // Sunday 27 December 2026, 10:00 at the clinic.
+      vi.setSystemTime(new Date('2026-12-27T16:00:00Z'))
+      mockAgenda({ user: paolaUser, appointments: [] })
+      renderApp('/agenda')
+
+      const free = await screen.findByRole('region', { name: 'Horas libres' })
+      expect(await within(free).findByText('La clínica no abre los domingos.')).toBeInTheDocument()
+      expect(within(free).queryByRole('listitem')).not.toBeInTheDocument()
+    })
+
+    it('says what is left on another day, without who comes next', async () => {
+      const user = userEvent.setup()
+      mockAgenda({ user: paolaUser, appointments: busy })
+      renderApp('/agenda')
+      await screen.findByRole('region', { name: 'Sigue' })
+
+      await user.click(screen.getByRole('button', { name: 'Día anterior' }))
+      expect(await within(panel('Horas libres')).findByText('Este día ya pasó.')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Sigue' })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Día siguiente' }))
+      await user.click(screen.getByRole('button', { name: 'Día siguiente' }))
+      expect((await within(panel('Horas libres')).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
+        '09:00 a 18:009 h',
+      ])
+    })
+
+    it('says when nobody is left today and no gap remains', async () => {
+      mockAgenda({
+        user: paolaUser,
+        appointments: [
+          appointment({ id: 1, starts_at: '12:30', ends_at: '18:00', duration_minutes: 330, status: 'in_progress' }),
+        ],
+      })
+      renderApp('/agenda')
+
+      expect(
+        await within(await screen.findByRole('region', { name: 'Sigue' })).findByText('No quedan citas por hoy.'),
+      ).toBeInTheDocument()
+      expect(within(panel('Horas libres')).getByText('No quedan huecos este día.')).toBeInTheDocument()
+    })
+
+    it('is not shown beside several columns', async () => {
+      mockAgenda()
+      renderApp('/agenda')
+      await screen.findByText('2 citas, 1 por confirmar')
+
+      expect(screen.queryByRole('region', { name: 'Horas libres' })).not.toBeInTheDocument()
+    })
   })
 })

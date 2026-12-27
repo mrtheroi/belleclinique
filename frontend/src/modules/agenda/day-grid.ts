@@ -38,3 +38,35 @@ export function lanesOf(appointments: readonly Placed[]): Map<string, { lane: nu
   close()
   return placed
 }
+
+/** The free stretches of 30 minutes or more from a time of day («12:20», rounded up to the quarter) until closing,
+ * between the appointments that keep their time (a missed one frees it). */
+export function freeHours(
+  appointments: readonly (Placed & { status: string })[],
+  from = `${OPENS_AT_HOUR}:00`,
+): { starts: string; ends: string; minutes: number }[] {
+  const closes = CLOSES_AT_HOUR * 60
+  let cursor = Math.max(OPENS_AT_HOUR * 60, Math.ceil(minutesOf(from) / 15) * 15)
+  const busy = appointments
+    .filter((item) => item.status !== 'no_show')
+    .map((item) => [minutesOf(item.starts_at), minutesOf(item.ends_at)] as const)
+    .sort(([a], [b]) => a - b)
+  const gaps: { starts: string; ends: string; minutes: number }[] = []
+  for (const [starts, ends] of [...busy, [closes, closes] as const]) {
+    const until = Math.min(starts, closes)
+    if (until - cursor >= 30) gaps.push({ starts: timeOf(cursor), ends: timeOf(until), minutes: until - cursor })
+    cursor = Math.max(cursor, ends)
+  }
+  return gaps
+}
+
+function timeOf(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+/** «1 h 30 min», «45 min», «9 h». */
+export function lengthOf(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours > 0 ? `${hours} h` : '', rest > 0 ? `${rest} min` : ''].filter(Boolean).join(' ')
+}

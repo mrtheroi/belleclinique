@@ -49,16 +49,16 @@ describe('app shell', () => {
   it('marks only the current module as selected', async () => {
     mockSignedIn()
 
-    renderApp('/agenda')
+    renderApp('/inventario')
 
-    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Inventario' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Módulos' })
-    const agenda = within(menu).getByRole('link', { name: 'Agenda' })
-    expect(agenda).toHaveAttribute('aria-current', 'page')
-    expect(agenda).toHaveAttribute('data-active', 'true')
+    const current = within(menu).getByRole('link', { name: 'Inventario' })
+    expect(current).toHaveAttribute('aria-current', 'page')
+    expect(current).toHaveAttribute('data-active', 'true')
     const others = within(menu)
       .getAllByRole('link')
-      .filter((link) => link !== agenda)
+      .filter((link) => link !== current)
     for (const link of others) {
       expect(link).not.toHaveAttribute('aria-current')
       expect(link).not.toHaveAttribute('data-active')

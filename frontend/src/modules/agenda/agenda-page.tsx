@@ -1,17 +1,31 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { es } from 'react-day-picker/locale'
 import { useState } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
 import { Card } from '@/components/ui/card'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { AREAS, type Area, areaLabel, areasPhrase } from '@/modules/specialists/areas'
 import { specialistsQuery } from '@/modules/specialists/specialists-api'
-import { type Appointment, appointmentsQuery, clinicClock, dayTitle, minutesOf, nextOpenDay } from './agenda-api'
+import {
+  type Appointment,
+  appointmentsQuery,
+  calendarDay,
+  clinicClock,
+  dayTitle,
+  isoDate,
+  minutesOf,
+  nextOpenDay,
+  shortDay,
+} from './agenda-api'
 import { AppointmentBlock } from './appointment-block'
 import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, lanesOf, offsetOf } from './day-grid'
+import { DaySidePanel } from './day-side-panel'
 import { useNow } from './use-now'
 
 const EVERY_AREA = 'all'
@@ -30,6 +44,7 @@ export function AgendaPage() {
   const { date: today, time: timeNow } = clinicClock(now)
   const [day, setDay] = useState(today)
   const [area, setArea] = useState<Area | typeof EVERY_AREA>(EVERY_AREA)
+  const [picking, setPicking] = useState(false)
   const { data: specialists, error: specialistsError } = useQuery(specialistsQuery)
   const { data: appointments, error: appointmentsError } = useQuery(appointmentsQuery(day))
   const mine = me?.role === 'Especialista'
@@ -103,9 +118,28 @@ export function AgendaPage() {
         <Button variant="outline" size="icon" aria-label="Día anterior" onClick={() => setDay(nextOpenDay(day, -1))}>
           <ChevronLeft />
         </Button>
-        <Button variant="outline" onClick={() => setDay(today)}>
-          Hoy
-        </Button>
+        <Popover open={picking} onOpenChange={setPicking}>
+          <PopoverTrigger asChild>
+            <Button variant="outline">
+              <CalendarDays aria-hidden />
+              {day === today ? 'Hoy' : shortDay(day)}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <Calendar
+              mode="single"
+              locale={es}
+              required
+              selected={calendarDay(day)}
+              defaultMonth={calendarDay(day)}
+              disabled={{ dayOfWeek: [0] }}
+              onSelect={(picked) => {
+                setDay(isoDate(picked))
+                setPicking(false)
+              }}
+            />
+          </PopoverContent>
+        </Popover>
         <Button variant="outline" size="icon" aria-label="Día siguiente" onClick={() => setDay(nextOpenDay(day, 1))}>
           <ChevronRight />
         </Button>
@@ -118,71 +152,82 @@ export function AgendaPage() {
             : `Ninguna especialista atiende ${areaLabel(area).toLowerCase()}.`}
         </Card>
       ) : (
-        <Card className="gap-0 overflow-x-auto py-0">
-          <div className="relative flex" style={{ minWidth: 200 * columns.length + 56 }}>
-            <div className="w-14 shrink-0">
-              <div className="h-16 border-b" />
-              <div className="relative" style={{ height: gridHeight }}>
-                {hours.map((hour) => {
-                  const nearNow = showsNow && Math.abs(minutesNow - hour * 60) < 15
-                  return (
-                    !nearNow && (
-                      <span
-                        key={hour}
-                        className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
-                        style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT + 8 }}
-                      >
-                        {`${hour}:00`}
-                      </span>
-                    )
-                  )
-                })}
-              </div>
-            </div>
-            {columns.map((column) => (
-              <section key={column.id} aria-label={column.name} className="min-w-0 flex-1 border-l">
-                <div className="h-16 border-b px-3 py-3">
-                  <p className="truncate text-sm font-semibold">{column.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{column.detail}</p>
-                </div>
+        <div
+          className={
+            columns.length === 1
+              ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px] xl:grid-cols-[minmax(0,1fr)_260px]'
+              : ''
+          }
+        >
+          <Card className="gap-0 overflow-x-auto py-0">
+            <div className="relative flex" style={{ minWidth: 200 * columns.length + 56 }}>
+              <div className="w-14 shrink-0">
+                <div className="h-16 border-b" />
                 <div className="relative" style={{ height: gridHeight }}>
-                  {hours.map((hour) => (
-                    <div
-                      key={hour}
-                      className="absolute inset-x-0 border-t first:border-t-0"
-                      style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT }}
-                    />
-                  ))}
-                  {column.appointments.map((appointment) => (
-                    <AppointmentBlock
-                      key={appointment.id}
-                      appointment={appointment}
-                      {...column.lanes.get(appointment.id)}
-                    />
-                  ))}
-                  {appointments !== undefined && column.appointments.length === 0 && (
-                    <p className="absolute inset-x-3 top-24 rounded-md bg-card py-3 text-center text-sm text-muted-foreground">
-                      {mine
-                        ? 'No tienes citas este día. Las que te asigne la asistente aparecerán aquí.'
-                        : 'Sin citas este día'}
-                    </p>
-                  )}
+                  {hours.map((hour) => {
+                    const nearNow = showsNow && Math.abs(minutesNow - hour * 60) < 15
+                    return (
+                      !nearNow && (
+                        <span
+                          key={hour}
+                          className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
+                          style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT + 8 }}
+                        >
+                          {`${hour}:00`}
+                        </span>
+                      )
+                    )
+                  })}
                 </div>
-              </section>
-            ))}
-            {showsNow && (
-              <div
-                className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
-                style={{ top: HEADER_HEIGHT + offsetOf(timeNow) - 8 }}
-              >
-                <span className="w-14 rounded-sm bg-primary text-center text-[11px] font-semibold text-primary-foreground">
-                  {timeNow}
-                </span>
-                <span className="h-px flex-1 bg-primary" />
               </div>
-            )}
-          </div>
-        </Card>
+              {columns.map((column) => (
+                <section key={column.id} aria-label={column.name} className="min-w-0 flex-1 border-l">
+                  <div className="h-16 border-b px-3 py-3">
+                    <p className="truncate text-sm font-semibold">{column.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{column.detail}</p>
+                  </div>
+                  <div className="relative" style={{ height: gridHeight }}>
+                    {hours.map((hour) => (
+                      <div
+                        key={hour}
+                        className="absolute inset-x-0 border-t first:border-t-0"
+                        style={{ top: (hour - OPENS_AT_HOUR) * HOUR_HEIGHT }}
+                      />
+                    ))}
+                    {column.appointments.map((appointment) => (
+                      <AppointmentBlock
+                        key={appointment.id}
+                        appointment={appointment}
+                        {...column.lanes.get(appointment.id)}
+                      />
+                    ))}
+                    {appointments !== undefined && column.appointments.length === 0 && (
+                      <p className="absolute inset-x-3 top-24 rounded-md bg-card py-3 text-center text-sm text-muted-foreground">
+                        {mine
+                          ? 'No tienes citas este día. Las que te asigne la asistente aparecerán aquí.'
+                          : 'Sin citas este día'}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              ))}
+              {showsNow && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                  style={{ top: HEADER_HEIGHT + offsetOf(timeNow) - 8 }}
+                >
+                  <span className="w-14 rounded-sm bg-primary text-center text-[11px] font-semibold text-primary-foreground">
+                    {timeNow}
+                  </span>
+                  <span className="h-px flex-1 bg-primary" />
+                </div>
+              )}
+            </div>
+          </Card>
+          {columns.length === 1 && appointments !== undefined && (
+            <DaySidePanel appointments={shown} day={day} today={today} timeNow={timeNow} />
+          )}
+        </div>
       )}
     </div>
   )

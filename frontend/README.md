@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.21.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.22.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -11,6 +11,7 @@ SPA de Belle Clinique. Versión **0.21.0** (`package.json`, ver [CHANGELOG.md](C
 | TanStack Router | Rutas por archivo en `src/routes` |
 | TanStack Query | Datos del servidor y caché |
 | shadcn/ui (Radix) + Tailwind 4 | Componentes y estilos con los tokens de Belle Clinique |
+| react-day-picker | Base del calendario de shadcn (fecha de la agenda) |
 | Zod | Valida las respuestas de la API |
 | Vitest + Testing Library | Pruebas |
 | oxlint + Prettier | Lint y formato |
@@ -80,8 +81,10 @@ src/
 │   │   ├── agenda-api.ts                # Citas del día, título del día y días que abre la clínica
 │   │   ├── agenda-page.tsx              # Agenda del día: columnas, filtro por área y hora actual
 │   │   ├── appointment-block.tsx        # Una cita en su hora, con el color de su área
-│   │   ├── appointment-states.ts        # Nombre e ícono de cada estado de la cita
-│   │   ├── day-grid.ts                  # Cuadrícula de 9:00 a 18:00
+│   │   ├── appointment-states.ts        # Nombre, color e ícono de cada estado de la cita
+│   │   ├── appointment-status-badge.tsx # Estado de la cita con su ícono
+│   │   ├── day-grid.ts                  # Cuadrícula de 9:00 a 18:00, citas lado a lado y horas libres
+│   │   ├── day-side-panel.tsx           # Sigue y Horas libres
 │   │   └── use-now.ts                   # La hora actual, cada minuto
 │   ├── auth/
 │   │   ├── auth-api.ts                  # Login, logout y usuario actual

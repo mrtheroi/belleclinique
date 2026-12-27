@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.22.0] - 2026-12-27
+
+### Agregado
+
+- **Calendario de la agenda**: El botón de fecha («Hoy» o «28 dic») abre el calendario de shadcn en español, con los domingos cerrados
+  - Dependencia nueva: `react-day-picker`, en la que se basa el calendario de shadcn
+- **Panel de la agenda** con una sola columna, como en el diseño
+  - «Sigue»: quién viene ahora, primero la que está en espera; solo hoy («No quedan citas por hoy.»)
+  - «Horas libres»: huecos de 30 minutos o más desde ahora, redondeado al cuarto de hora; una cita «No asistió» libera su hora («Este día ya pasó.», «No quedan huecos este día.»); el domingo no ofrece horas («La clínica no abre los domingos.»)
+
+---
+
 ## [0.21.0] - 2026-12-27
 
 ### Agregado

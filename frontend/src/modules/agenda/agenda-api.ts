@@ -65,7 +65,8 @@ export function isoDate(day: Date): string {
   return `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, '0')}`
 }
 
-function calendarDay(date: string): Date {
+/** The day («2026-12-22») as a date of the local calendar, at noon so no time zone moves it. */
+export function calendarDay(date: string): Date {
   return new Date(`${date}T12:00:00`)
 }
 
@@ -75,6 +76,11 @@ export function dayTitle(date: string): string {
   const weekday = day.toLocaleDateString('es-MX', { weekday: 'long' })
   const month = day.toLocaleDateString('es-MX', { month: 'long' })
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${day.getDate()} de ${month}`
+}
+
+/** «28 dic», on the date button when the agenda is not on today. */
+export function shortDay(date: string): string {
+  return calendarDay(date).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
 }
 
 /** The next (or, with -1, the previous) day the clinic opens: it is closed on Sundays. */
