@@ -96,7 +96,9 @@ async function choosePatient(
   search: string,
   name: string,
 ) {
-  await user.type(within(dialog).getByRole('searchbox', { name: 'Paciente' }), search)
+  const field = within(dialog).getByRole('searchbox', { name: 'Paciente' })
+  await user.clear(field)
+  await user.type(field, search)
   await user.click(await within(dialog).findByRole('button', { name: new RegExp(`^${name}`) }))
 }
 
@@ -220,6 +222,22 @@ describe('new appointment', () => {
     expect(within(dialog).getByRole('radio', { name: 'Paola Ríos' })).toBeChecked()
   })
 
+  it('goes back to the specialist in charge when she changes the patient', async () => {
+    const user = userEvent.setup()
+    const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+    mockBooking({ specialists: [mariana, paola] })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await choosePatient(user, dialog, 'sofía', 'Sofía Ruiz')
+    await chooseService(user, dialog, 'Limpieza facial, 60 min')
+    await user.click(within(dialog).getByRole('radio', { name: 'Mariana Ortega' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Cambiar' }))
+    await choosePatient(user, dialog, 'ana', 'Ana López')
+
+    expect(within(dialog).getByRole('radio', { name: 'Paola Ríos' })).toBeChecked()
+  })
+
   it('warns when nobody attends the area of the service and does not book', async () => {
     const user = userEvent.setup()
     mockBooking({ specialists: [paola] })
@@ -325,4 +343,35 @@ describe('new appointment', () => {
     await user.click(screen.getByRole('button', { name: 'Nueva cita' }))
     expect(await screen.findByRole('dialog', { name: 'Nueva cita' })).toBeInTheDocument()
   })
+
+  it('says when the patient search failed and searches again', async () => {
+    const user = userEvent.setup()
+    let clientsUp = false
+    mockApi((url) => {
+      if (url.startsWith('/api/me')) return { status: 200, body: meDocument(me) }
+      if (url === '/api/specialists') return { status: 200, body: specialistsDocument([paola]) }
+      if (url === '/api/services') return { status: 200, body: servicesDocument(services) }
+      if (url.startsWith('/api/clients?'))
+        return clientsUp ? { status: 200, body: clientsDocument([ana]) } : { status: 500 }
+      if (url.startsWith('/api/appointments?date=')) return { status: 200, body: appointmentsDocument([]) }
+      return undefined
+    })
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await user.type(within(dialog).getByRole('searchbox', { name: 'Paciente' }), 'ana')
+    expect(
+      await within(dialog).findByText(
+        'No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.',
+        undefined,
+        {
+          timeout: 8000,
+        },
+      ),
+    ).toBeInTheDocument()
+    clientsUp = true
+    await user.click(within(dialog).getByRole('button', { name: 'Reintentar' }))
+
+    expect(await within(dialog).findByRole('button', { name: /^Ana López/ })).toBeInTheDocument()
+  }, 15_000)
 })

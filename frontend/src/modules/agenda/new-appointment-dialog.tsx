@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -114,7 +115,14 @@ function NewAppointmentForm({
           </Alert>
         )}
         <fieldset disabled={isSubmitting} className="grid gap-4">
-          <PatientField patient={patient} onChange={setPatient} error={errors.client_id} />
+          <PatientField
+            patient={patient}
+            onChange={(next) => {
+              setPatient(next)
+              setPicked(null)
+            }}
+            error={errors.client_id}
+          />
           <Field data-invalid={errors.service_id !== undefined}>
             <FieldLabel htmlFor="appointment-service">Servicio</FieldLabel>
             <Select
@@ -227,7 +235,12 @@ function PatientField({
 }) {
   const [search, setSearch] = useState('')
   const term = search.trim()
-  const { data: found } = useQuery({ ...clientsQuery(1, term), enabled: patient === null && term.length >= 2 })
+  const {
+    data: found,
+    error: searchError,
+    isFetching,
+    refetch,
+  } = useQuery({ ...clientsQuery(1, term), enabled: patient === null && term.length >= 2 })
 
   return (
     <Field data-invalid={error !== undefined}>
@@ -243,6 +256,14 @@ function PatientField({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          {term.length >= 2 && searchError !== null && (
+            <div role="alert" className="flex items-center justify-between gap-3 text-sm text-destructive">
+              <span>{SYSTEM_UNAVAILABLE_MESSAGE}</span>
+              <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+                Reintentar
+              </Button>
+            </div>
+          )}
           {term.length >= 2 && found !== undefined && (
             <div className="grid max-h-48 gap-1 overflow-y-auto">
               {found.clients.length === 0 ? (
