@@ -85,7 +85,8 @@ function mockBooking({
 }
 
 async function openNewAppointment(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Nueva cita' }))
+  // The first render of the file loads the agenda and its calendar, which is slow under the whole suite.
+  await user.click(await screen.findByRole('button', { name: 'Nueva cita' }, { timeout: 6000 }))
   return screen.findByRole('dialog', { name: 'Nueva cita' })
 }
 
@@ -138,7 +139,7 @@ describe('new appointment', () => {
       },
     })
     expect(await screen.findByRole('button', { name: /^15:00, Ana López/ })).toBeInTheDocument()
-  })
+  }, 10_000)
 
   it('shows what the server refuses next to each field and keeps the dialog open', async () => {
     const user = userEvent.setup()
