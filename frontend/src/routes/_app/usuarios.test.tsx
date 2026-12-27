@@ -138,9 +138,26 @@ describe('users screen', () => {
     await user.click(screen.getByRole('combobox', { name: 'Rol de Claudia Mena' }))
     await user.click(await screen.findByRole('option', { name: 'Especialista' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ahora es Especialista')
+    const dialog = await screen.findByRole('dialog', { name: 'Marcar como especialista' })
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([])
+    expect(
+      within(dialog).getByText(
+        'Claudia Mena tendrá su columna en la Agenda y podrá tener pacientes a su cargo. Su rol será Especialista.',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Faciales' }))
+    await user.type(within(dialog).getByLabelText('Cabina o consultorio'), 'Cabina 2')
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya es especialista')
     expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
-      { data: { type: 'users', id: '2', attributes: { role: 'Especialista' } } },
+      {
+        data: {
+          type: 'users',
+          id: '2',
+          attributes: { role: 'Especialista', specialist: { areas: ['facial'], room: 'Cabina 2' } },
+        },
+      },
     ])
   })
 
@@ -614,5 +631,186 @@ describe('specialists on the users screen', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Marcar como especialista' }))
 
     expect(await within(dialog).findByText('No pudimos guardar los datos. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
+  it('stops someone being a specialist, handing her patients to another one and giving her a new role', async () => {
+    const paola: UserListFixture = {
+      ...users[3]!,
+      status: 'active',
+      role: 'Especialista',
+      specialist: { areas: ['facial'], room: 'Cabina 1', patients: 2 },
+    }
+    let removed = false
+    const fetchMock = mockUsersApi((url, init) => {
+      if (url === '/api/specialists') {
+        return {
+          status: 200,
+          body: {
+            data: [
+              { type: 'specialists', id: '4', attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1' } },
+              { type: 'specialists', id: '9', attributes: { name: 'Lucía Vera', areas: ['body'], room: 'Cabina 3' } },
+            ],
+            links: { self: 'http://localhost:8000/api/specialists' },
+          },
+        }
+      }
+      if (url === '/api/users/4' && init?.method === 'PATCH') {
+        removed = true
+        return { status: 200, body: userDocument({ ...paola, role: 'Asistente', specialist: null }) }
+      }
+      if (url === '/api/users' && (init?.method ?? 'GET') === 'GET') {
+        const listed = [
+          users[0]!,
+          users[1]!,
+          removed ? { ...paola, role: 'Asistente' as const, specialist: null } : paola,
+        ]
+        return { status: 200, body: usersDocument(listed) }
+      }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: `Editar especialista: ${paola.name}` }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar especialista' })
+    expect(within(dialog).getByText('2 pacientes a su cargo')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar como especialista' }))
+
+    const removal = await screen.findByRole('dialog', { name: `Quitar a ${paola.name} como especialista` })
+    expect(
+      within(removal).getByText('Su cuenta se conserva. Deja de tener columna en la Agenda y de recibir citas.'),
+    ).toBeInTheDocument()
+    await user.click(within(removal).getByRole('combobox', { name: 'Pasar sus 2 pacientes a' }))
+    expect(await screen.findByRole('option', { name: 'Dejarlos sin especialista a cargo' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: paola.name })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Lucía Vera' }))
+    await user.click(within(removal).getByRole('combobox', { name: 'Nuevo rol de su cuenta' }))
+    await user.click(await screen.findByRole('option', { name: 'Asistente' }))
+    await user.click(within(removal).getByRole('button', { name: 'Quitar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(`${paola.name} ya no es especialista`)
+    expect(requestsTo(fetchMock, '/api/users/4', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '4', attributes: { specialist: null, hand_over_to: '9', role: 'Asistente' } } },
+    ])
+    const row = screen.getByRole('row', { name: new RegExp(paola.name) })
+    expect(within(row).getByRole('button', { name: `Marcar como especialista a ${paola.name}` })).toBeInTheDocument()
+  })
+
+  it('shows the patients handed over in the count of the specialist who now has them', async () => {
+    const paola: UserListFixture = {
+      ...users[3]!,
+      status: 'active',
+      role: 'Especialista',
+      specialist: { areas: ['facial'], room: 'Cabina 1', patients: 2 },
+    }
+    const lucia: UserListFixture = {
+      ...users[2]!,
+      id: 9,
+      name: 'Lucía Vera',
+      email: 'lucia@belleclinique.test',
+      status: 'active',
+      role: 'Especialista',
+      specialist: { areas: ['body'], room: 'Cabina 3', patients: 0 },
+    }
+    let handedOver = false
+    mockUsersApi((url, init) => {
+      if (url === '/api/specialists') {
+        return {
+          status: 200,
+          body: {
+            data: [
+              { type: 'specialists', id: '4', attributes: { name: paola.name, areas: ['facial'], room: 'Cabina 1' } },
+              { type: 'specialists', id: '9', attributes: { name: lucia.name, areas: ['body'], room: 'Cabina 3' } },
+            ],
+            links: { self: 'http://localhost:8000/api/specialists' },
+          },
+        }
+      }
+      if (url === '/api/users/4' && init?.method === 'PATCH') {
+        handedOver = true
+        return { status: 200, body: userDocument({ ...paola, specialist: null }) }
+      }
+      if (url === '/api/users' && (init?.method ?? 'GET') === 'GET') {
+        const listed = handedOver
+          ? [users[0]!, { ...paola, specialist: null }, { ...lucia, specialist: { ...lucia.specialist!, patients: 2 } }]
+          : [users[0]!, paola, lucia]
+        return { status: 200, body: usersDocument(listed) }
+      }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: `Editar especialista: ${paola.name}` }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar especialista' })
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar como especialista' }))
+    const removal = await screen.findByRole('dialog', { name: `Quitar a ${paola.name} como especialista` })
+    await user.click(within(removal).getByRole('combobox', { name: 'Pasar sus 2 pacientes a' }))
+    await user.click(await screen.findByRole('option', { name: lucia.name }))
+    await user.click(within(removal).getByRole('combobox', { name: 'Nuevo rol de su cuenta' }))
+    await user.click(await screen.findByRole('option', { name: 'Asistente' }))
+    await user.click(within(removal).getByRole('button', { name: 'Quitar como especialista' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(`${paola.name} ya no es especialista`)
+
+    await user.click(screen.getByRole('button', { name: `Editar especialista: ${lucia.name}` }))
+    const hers = await screen.findByRole('dialog', { name: 'Editar especialista' })
+    expect(await within(hers).findByText('2 pacientes a su cargo')).toBeInTheDocument()
+  })
+
+  it('says what is missing to stop someone being a specialist', async () => {
+    const paola: UserListFixture = {
+      ...users[3]!,
+      status: 'active',
+      role: 'Especialista',
+      specialist: { areas: ['facial'], room: 'Cabina 1', patients: 2 },
+    }
+    mockUsersApi(
+      (url, init) =>
+        url === '/api/users/4' && init?.method === 'PATCH'
+          ? {
+              status: 422,
+              body: validationErrorDocument({
+                hand_over_to: 'Elige quién se queda con sus pacientes.',
+                role: 'Elige su nuevo rol.',
+              }),
+            }
+          : undefined,
+      [users[0]!, paola],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: `Editar especialista: ${paola.name}` }))
+    await user.click(await screen.findByRole('button', { name: 'Quitar como especialista' }))
+    const removal = await screen.findByRole('dialog', { name: `Quitar a ${paola.name} como especialista` })
+    await user.click(within(removal).getByRole('button', { name: 'Quitar como especialista' }))
+
+    expect(await within(removal).findByText('Elige quién se queda con sus pacientes.')).toBeInTheDocument()
+    expect(within(removal).getByText('Elige su nuevo rol.')).toBeInTheDocument()
+  })
+
+  it('stops someone with no patients and another role being a specialist with nothing else to ask', async () => {
+    const claudia: UserListFixture = { ...users[1]!, specialist: { areas: ['facial'], room: 'Cabina 2' } }
+    const fetchMock = mockUsersApi(
+      (url, init) =>
+        url === '/api/users/2' && init?.method === 'PATCH'
+          ? { status: 200, body: userDocument({ ...claudia, specialist: null }) }
+          : undefined,
+      [users[0]!, claudia],
+    )
+    const user = userEvent.setup()
+    renderApp('/usuarios')
+
+    await user.click(await screen.findByRole('button', { name: 'Editar especialista: Claudia Mena' }))
+    await user.click(await screen.findByRole('button', { name: 'Quitar como especialista' }))
+    const removal = await screen.findByRole('dialog', { name: 'Quitar a Claudia Mena como especialista' })
+    expect(within(removal).queryByRole('combobox')).not.toBeInTheDocument()
+    await user.click(within(removal).getByRole('button', { name: 'Quitar como especialista' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Claudia Mena ya no es especialista')
+    expect(screen.getByText('2 activos de 2, 0 especialistas')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, '/api/users/2', 'PATCH')).toEqual([
+      { data: { type: 'users', id: '2', attributes: { specialist: null } } },
+    ])
   })
 })

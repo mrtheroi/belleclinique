@@ -23,7 +23,7 @@ final class UserService
      */
     public function list(int $pageNumber, int $pageSize): LengthAwarePaginator
     {
-        return User::query()->with(['roles', 'specialist'])->orderBy('id')
+        return User::query()->with(['roles', 'specialist'])->withCount('patientsInCharge')->orderBy('id')
             ->paginate(perPage: $pageSize, pageName: 'page[number]', page: $pageNumber)
             ->appends(['page' => ['size' => $pageSize]]);
     }

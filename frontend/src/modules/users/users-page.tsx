@@ -9,11 +9,23 @@ import { Button } from '@/components/ui/button'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
-import { SpecialistDialog, type SpecialistProfile } from '@/modules/specialists/specialist-dialog'
+import {
+  SpecialistDialog,
+  type SpecialistProfile,
+  type SpecialistRemoval,
+} from '@/modules/specialists/specialist-dialog'
 import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import { type InviteErrors, InviteUserDialog } from './invite-user-dialog'
 import { UsersTable } from './users-table'
-import { type UserChanges, type UserListItem, inviteUser, resendInvitation, updateUser, usersQuery } from './users-api'
+import {
+  type UserChanges,
+  type UserListItem,
+  inviteUser,
+  resendInvitation,
+  roleSchema,
+  updateUser,
+  usersQuery,
+} from './users-api'
 
 /** How the count of users with access changes when a user is replaced by its updated version. */
 function activeDelta(users: UserListItem[], updated: UserListItem): number {
@@ -63,9 +75,11 @@ export function UsersPage() {
 
   const [specialistOf, setSpecialistOf] = useState<UserListItem | null>(null)
   const { data: roomsInUse } = useQuery({ ...specialistsQuery, enabled: specialistOf !== null })
+  // Choosing the role «Especialista» for someone without a profile asks for it first, and saves both together.
+  const [givesSpecialistRole, setGivesSpecialistRole] = useState(false)
   const saveSpecialist = useMutation({
-    mutationFn: ({ user, profile }: { user: UserListItem; profile: SpecialistProfile }) =>
-      updateUser(user.id, { specialist: profile }),
+    mutationFn: ({ user, profile, withRole }: { user: UserListItem; profile: SpecialistProfile; withRole: boolean }) =>
+      updateUser(user.id, withRole ? { role: 'Especialista', specialist: profile } : { specialist: profile }),
     onSuccess: (updated, { user }) => {
       queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
         current === undefined
@@ -79,6 +93,38 @@ export function UsersPage() {
       void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
       setSpecialistOf(null)
       notify(user.specialist === null ? `${user.name} ya es especialista` : `Datos de ${user.name} actualizados`)
+    },
+  })
+
+  function openSpecialistDialog(user: UserListItem, withRole: boolean) {
+    saveSpecialist.reset()
+    removeSpecialist.reset()
+    setGivesSpecialistRole(withRole)
+    setSpecialistOf(user)
+  }
+
+  const removeSpecialist = useMutation({
+    mutationFn: ({ user, removal }: { user: UserListItem; removal: SpecialistRemoval }) =>
+      updateUser(user.id, {
+        specialist: null,
+        ...(removal.handOverTo === undefined ? {} : { hand_over_to: removal.handOverTo }),
+        ...(removal.role === undefined ? {} : { role: roleSchema.parse(removal.role) }),
+      }),
+    onSuccess: (updated, { user, removal }) => {
+      queryClient.setQueryData(usersPageQuery.queryKey, (current) =>
+        current === undefined
+          ? current
+          : {
+              ...current,
+              users: current.users.map((each) => (each.id === updated.id ? updated : each)),
+              specialists: current.specialists - 1,
+            },
+      )
+      // The specialist who receives her patients now has more in her charge; only the server knows how many.
+      if (typeof removal.handOverTo === 'string') void queryClient.invalidateQueries({ queryKey: ['users'] })
+      void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
+      setSpecialistOf(null)
+      notify(`${user.name} ya no es especialista`)
     },
   })
 
@@ -100,6 +146,10 @@ export function UsersPage() {
   }
   const specialistFailed =
     saveSpecialist.isError && specialistFieldErrors.areas === undefined && specialistFieldErrors.room === undefined
+  const removalServerErrors = validationErrors(removeSpecialist.error)
+  const removalErrors = { handOverTo: removalServerErrors.hand_over_to, role: removalServerErrors.role }
+  const removalFailed =
+    removeSpecialist.isError && removalErrors.handOverTo === undefined && removalErrors.role === undefined
   const inviteFailed = invite.error !== null && Object.keys(inviteErrors).length === 0
 
   const specialists = page?.specialists ?? 0
@@ -126,18 +176,19 @@ export function UsersPage() {
           users={page.users}
           currentUserId={me.id}
           now={now}
-          onRoleChange={(user, role) =>
+          onRoleChange={(user, role) => {
+            if (role === 'Especialista' && user.specialist === null) {
+              openSpecialistDialog(user, true)
+              return
+            }
             update.mutate({
               user,
               changes: { role },
               notice: `${user.name} ahora es ${role}`,
             })
-          }
-          onResendInvitation={(user) => resend.mutate(user)}
-          onSpecialistEdit={(user) => {
-            saveSpecialist.reset()
-            setSpecialistOf(user)
           }}
+          onResendInvitation={(user) => resend.mutate(user)}
+          onSpecialistEdit={(user) => openSpecialistDialog(user, false)}
           onAccessChange={(user, isActive) =>
             update.mutate({
               user,
@@ -156,13 +207,21 @@ export function UsersPage() {
         />
       )}
       <SpecialistDialog
-        user={specialistOf}
+        user={
+          specialistOf === null
+            ? null
+            : { ...specialistOf, ...(givesSpecialistRole ? { newRole: 'Especialista' } : {}) }
+        }
         others={(roomsInUse ?? []).filter((each) => each.id !== specialistOf?.id)}
         onClose={() => setSpecialistOf(null)}
-        onSubmit={(profile) => specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile })}
+        onSubmit={(profile) =>
+          specialistOf !== null && saveSpecialist.mutate({ user: specialistOf, profile, withRole: givesSpecialistRole })
+        }
+        onRemove={(removal) => specialistOf !== null && removeSpecialist.mutate({ user: specialistOf, removal })}
         errors={specialistFieldErrors}
-        formError={specialistFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
-        isSubmitting={saveSpecialist.isPending}
+        removalErrors={removalErrors}
+        formError={specialistFailed || removalFailed ? 'No pudimos guardar los datos. Inténtalo de nuevo.' : undefined}
+        isSubmitting={saveSpecialist.isPending || removeSpecialist.isPending}
       />
       <InviteUserDialog
         open={inviteOpen}

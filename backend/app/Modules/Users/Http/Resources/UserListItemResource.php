@@ -37,7 +37,11 @@ final class UserListItemResource extends Resource
             'last_login_at' => $this->user->last_login_at?->toIso8601String(),
             'specialist' => $this->user->specialist === null
                 ? null
-                : ['areas' => $this->user->specialist->orderedAreas(), 'room' => $this->user->specialist->room],
+                : [
+                    'areas' => $this->user->specialist->orderedAreas(),
+                    'room' => $this->user->specialist->room,
+                    'patients' => $this->patientsInCharge(),
+                ],
         ];
     }
 
@@ -66,5 +70,13 @@ final class UserListItemResource extends Resource
         }
 
         return $this->user->is_active ? 'active' : 'inactive';
+    }
+
+    /** Uses the count loaded with the user when there is one, so a list costs no query per row. */
+    private function patientsInCharge(): int
+    {
+        $loaded = $this->user->getAttribute('patients_in_charge_count');
+
+        return is_numeric($loaded) ? (int) $loaded : $this->user->patientsInCharge()->count();
     }
 }

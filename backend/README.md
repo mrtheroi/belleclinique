@@ -230,6 +230,8 @@ Respuesta de `GET /api/users`:
 }
 ```
 
+Si alguien es especialista, `specialist` trae `{ "areas": ["facial"], "room": "Consultorio 1", "patients": 3 }`; `patients` es cuántas pacientes tiene a su cargo.
+
 `PATCH /api/users/{user}`
 
 ```json
@@ -243,6 +245,8 @@ Para que alguien atienda pacientes, con sus áreas y su cabina:
 ```
 
 Las áreas son `facial`, `injectable` y `body` (una o varias) y la cabina admite hasta 100 caracteres.
+
+Para darle el rol Especialista y su perfil en un mismo cambio, manda `"role": "Especialista"` junto con `specialist`.
 
 Para quitarle el perfil:
 
