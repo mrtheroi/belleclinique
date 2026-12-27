@@ -10,7 +10,6 @@ use App\Models\Service;
 use App\Models\User;
 use App\Modules\Appointments\Enums\AppointmentStatus;
 use App\Modules\Specialists\Services\ClientSpecialistService;
-use App\Modules\Users\Enums\Role;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 final class AppointmentService
 {
+    public const string STATUS_UNREACHABLE = 'Esta cita ya no puede cambiar a ese estado.';
+
+    public const string SPECIALIST_FIXED = 'Esta cita ya no puede cambiar de especialista.';
+
     public function __construct(private readonly ClientSpecialistService $patients) {}
 
     /**
@@ -51,15 +54,7 @@ final class AppointmentService
     {
         // «11:00» on any day: only its time of day matters here.
         $startsAt = CarbonImmutable::parse($time);
-        $clash = Appointment::query()
-            ->where('specialist_id', $specialist->id)
-            ->whereDate('date', $date)
-            ->whereNot('status', AppointmentStatus::NoShow)
-            ->where('starts_at', '<', $startsAt->addMinutes($service->duration_minutes)->format('H:i:s'))
-            ->where('ends_at', '>', $startsAt->format('H:i:s'))
-            ->with('client')
-            ->orderBy('starts_at')
-            ->first();
+        $clash = $this->clash($specialist, $date, $startsAt->format('H:i:s'), $startsAt->addMinutes($service->duration_minutes)->format('H:i:s'));
 
         if ($clash === null) {
             return;
@@ -78,6 +73,21 @@ final class AppointmentService
             substr($clash->starts_at, 0, 5),
             $others ? ' u otra especialista' : '',
         )]);
+    }
+
+    /** The first appointment of the specialist that day overlapping that time, besides the one being moved. */
+    private function clash(User $specialist, string $date, string $startsAt, string $endsAt, ?Appointment $moving = null): ?Appointment
+    {
+        return Appointment::query()
+            ->where('specialist_id', $specialist->id)
+            ->whereDate('date', $date)
+            ->whereNot('status', AppointmentStatus::NoShow)
+            ->where('starts_at', '<', $endsAt)
+            ->where('ends_at', '>', $startsAt)
+            ->when($moving, fn ($query, Appointment $appointment) => $query->whereKeyNot($appointment->id))
+            ->with('client')
+            ->orderBy('starts_at')
+            ->first();
     }
 
     private function create(Client $client, Service $service, User $specialist, string $date, string $time, User $actor): Appointment
@@ -110,10 +120,61 @@ final class AppointmentService
     {
         return Appointment::query()
             ->whereDate('date', $date)
-            ->when($viewer->hasRole(Role::Specialist->value), fn ($query) => $query->where('specialist_id', $viewer->id))
+            ->visibleTo($viewer)
             ->with(['client', 'service', 'specialist.specialist'])
             ->orderBy('starts_at')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Moves the appointment one step on, checked against its state of now, locked, so two people pressing the
+     * same button at once move it only once. It is read again among those the actor may see, so a specialist cannot
+     * move one handed to someone else while her request was on its way.
+     *
+     * @throws ValidationException
+     */
+    public function changeStatus(Appointment $appointment, AppointmentStatus $status, User $actor): Appointment
+    {
+        return DB::transaction(function () use ($appointment, $status, $actor): Appointment {
+            $appointment = Appointment::query()->visibleTo($actor)->lockForNoKeyUpdate()->findOrFail($appointment->id);
+            if (! in_array($status, $appointment->status->next(), true)) {
+                throw ValidationException::withMessages(['status' => self::STATUS_UNREACHABLE]);
+            }
+
+            $appointment->status = $status;
+            $appointment->save();
+
+            return $appointment->load(['client', 'service', 'specialist.specialist']);
+        });
+    }
+
+    /**
+     * Gives the appointment to another specialist, free at its time, while the patient has not started. Who is in
+     * charge of the patient stays the same.
+     *
+     * @throws ValidationException
+     */
+    public function reassign(Appointment $appointment, User $specialist): Appointment
+    {
+        return DB::transaction(function () use ($appointment, $specialist): Appointment {
+            User::query()->lockForNoKeyUpdate()->findOrFail($specialist->id);
+            $appointment = Appointment::query()->lockForNoKeyUpdate()->findOrFail($appointment->id);
+            if (! in_array($appointment->status, [AppointmentStatus::Pending, AppointmentStatus::Confirmed, AppointmentStatus::Waiting], true)) {
+                throw ValidationException::withMessages(['specialist_id' => self::SPECIALIST_FIXED]);
+            }
+
+            $clash = $this->clash($specialist, $appointment->date->format('Y-m-d'), $appointment->starts_at, $appointment->ends_at, $appointment);
+            if ($clash !== null) {
+                throw ValidationException::withMessages(['specialist_id' => sprintf(
+                    '%s ya atiende a %s a las %s.', $specialist->name, $clash->client->name, substr($clash->starts_at, 0, 5),
+                )]);
+            }
+
+            $appointment->specialist_id = $specialist->id;
+            $appointment->save();
+
+            return $appointment->load(['client', 'service', 'specialist.specialist']);
+        });
     }
 }

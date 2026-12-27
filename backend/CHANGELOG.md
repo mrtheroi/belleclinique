@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.19.0] - 2026-12-27
+
+### Agregado
+
+- **Estados de la cita**: `PATCH /api/appointments/{appointment}` (`appointments.update`) con `status`
+  - Avanza un paso a la vez: Por confirmar → Confirmada → En espera → En curso → Terminada; «No asistió» mientras está Por confirmar o Confirmada
+  - No salta pasos ni regresa («Esta cita ya no puede cambiar a ese estado.»); si dos personas lo cambian a la vez, avanza una sola vez
+- **Cambio de especialista («Atiende»)**: el mismo `PATCH` con `specialist_id`, mientras la cita está Por confirmar, Confirmada o En espera
+  - La nueva especialista debe atender el área del servicio y estar libre a esa hora («Lucía Medina ya atiende a Sofía Ruiz a las 11:30.»); la especialista a cargo del paciente no cambia
+  - No se cambian estado y especialista a la vez
+
+### Seguridad
+
+- **Citas de una especialista**: solo ve y mueve sus propias citas (las demás responden 404) y no puede reasignarlas
+
+---
+
 ## [0.18.0] - 2026-12-27
 
 ### Agregado

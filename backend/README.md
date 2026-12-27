@@ -70,10 +70,11 @@ app/
     │   │   └── AppointmentStatus.php        # Estados de una cita
     │   ├── Http/
     │   │   ├── Controllers/
-    │   │   │   └── AppointmentController.php # Agenda del día y alta de citas
+    │   │   │   └── AppointmentController.php # Agenda del día, alta y cambios de citas
     │   │   ├── Requests/
     │   │   │   ├── BookAppointmentRequest.php # Valida paciente, servicio, especialista, día y hora
-    │   │   │   └── ListAppointmentsRequest.php # Pide el día
+    │   │   │   ├── ListAppointmentsRequest.php # Pide el día
+│   │   │   └── UpdateAppointmentRequest.php # Siguiente estado o cambio de especialista
     │   │   └── Resources/
     │   │       └── AppointmentResource.php  # Cita con lo que muestra la agenda
     │   └── Services/
@@ -411,6 +412,7 @@ Respuesta `201` (el historial devuelve una lista de estos, del más reciente al 
 |--------|------|---------|
 | `GET` | `/api/appointments?date=2026-12-29` | `appointments.view` |
 | `POST` | `/api/appointments` | `appointments.create` |
+| `PATCH` | `/api/appointments/{appointment}` | `appointments.update` |
 
 `POST /api/appointments`:
 
@@ -441,6 +443,20 @@ Respuesta:
 - La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) libera su hora.
 - Si el paciente no tiene especialista a cargo, queda a cargo de la de su primera cita y el cambio queda en su historial. Agendar con otra especialista no cambia a la que está a cargo.
 - Estados: `pending` (Por confirmar), `confirmed`, `waiting`, `in_progress`, `finished`, `no_show`. Una especialista ve solo sus citas.
+
+`PATCH /api/appointments/{appointment}` cambia el estado o quién la atiende, no los dos a la vez:
+
+```json
+{ "data": { "type": "appointments", "id": "1", "attributes": { "status": "confirmed" } } }
+```
+
+```json
+{ "data": { "type": "appointments", "id": "1", "attributes": { "specialist_id": "9" } } }
+```
+
+- El estado avanza un paso: `pending` → `confirmed` → `waiting` → `in_progress` → `finished`; `no_show` solo desde `pending` o `confirmed`. Cualquier otro cambio responde 422.
+- La especialista cambia mientras la cita está `pending`, `confirmed` o `waiting`, por otra que atienda el área del servicio y esté libre a esa hora. La especialista a cargo del paciente no cambia.
+- Una especialista mueve solo sus propias citas (las de otras responden 404) y no puede reasignarlas (403).
 
 ### Servicios
 
