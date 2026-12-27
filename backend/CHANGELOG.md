@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-27
+
+### Agregado
+
+- **Invitar a una especialista**: `POST /api/users` acepta `specialist` con sus áreas y su cabina, y lo exige cuando el rol es Especialista
+  - La invitación y el perfil se guardan juntos: si algo falla, no queda ninguno de los dos
+
+### Cambiado
+
+- **Reglas del perfil de especialista**: Invitar y editar usan las mismas reglas y los mismos mensajes
+
+---
+
 ## [0.9.0] - 2026-12-27
 
 ### Agregado

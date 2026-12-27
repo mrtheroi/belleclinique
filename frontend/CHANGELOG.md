@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-27
+
+### Agregado
+
+- **Invitar a una especialista**: Al elegir el rol Especialista, la invitación pide «Áreas que atiende» y «Cabina o consultorio», y muestra sus errores en su lugar
+- **Roles**: Aviso «Una especialista solo ve lo suyo» en el rol Especialista
+
+### Cambiado
+
+- **Campos del perfil de especialista**: Las áreas y la cabina son los mismos campos al invitar y al editar
+
+---
+
 ## [0.9.0] - 2026-12-27
 
 ### Agregado
