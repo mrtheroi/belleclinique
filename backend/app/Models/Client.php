@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Modules\Appointments\Enums\AppointmentStatus;
 use App\Modules\Clients\Enums\MaritalStatus;
 use App\Modules\Clients\Enums\Sex;
 use App\Modules\Users\Enums\Role;
+use Carbon\CarbonImmutable;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -119,16 +121,34 @@ class Client extends Model
     }
 
     /**
-     * The patients this person may see: a specialist only those in her charge, everyone else all of them.
+     * The patients this person may see: a specialist those in her charge, plus anyone she attends today until that
+     * appointment is finished or missed; everyone else all of them.
      *
      * @param  Builder<Client>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $viewer): void
     {
-        if ($viewer->hasRole(Role::Specialist->value)) {
-            $query->where('specialist_id', $viewer->id);
+        if (! $viewer->hasRole(Role::Specialist->value)) {
+            return;
         }
+
+        $query->where(fn (Builder $query) => $query
+            ->where('specialist_id', $viewer->id)
+            ->orWhereIn('id', Appointment::query()
+                ->select('client_id')
+                ->where('specialist_id', $viewer->id)
+                ->whereDate('date', CarbonImmutable::now(config()->string('clinic.timezone'))->toDateString())
+                ->whereNotIn('status', [AppointmentStatus::Finished, AppointmentStatus::NoShow])));
+    }
+
+    /**
+     * Whether this person may change the patient's personal data and who is in charge: a specialist only for the
+     * patients in her charge, not for one she merely attends today.
+     */
+    public function isManagedBy(User $user): bool
+    {
+        return ! $user->hasRole(Role::Specialist->value) || $this->specialist_id === $user->id;
     }
 
     /**
