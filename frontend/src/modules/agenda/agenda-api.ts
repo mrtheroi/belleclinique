@@ -39,6 +39,26 @@ export function appointmentsQuery(date: string) {
   })
 }
 
+/** The clinic's clock, as the backend's `CLINIC_TIMEZONE` keeps appointments: the agenda's day and time now. */
+export const CLINIC_TIME_ZONE = 'America/Mexico_City'
+
+const clinicParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: CLINIC_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** The day («2026-12-22») and the time («12:20») at the clinic at this instant. */
+export function clinicClock(instant: Date): { date: string; time: string } {
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    clinicParts.formatToParts(instant).find((item) => item.type === type)?.value ?? ''
+  return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` }
+}
+
 /** «2026-12-22» for a day of the local calendar. */
 export function isoDate(day: Date): string {
   const month = String(day.getMonth() + 1).padStart(2, '0')

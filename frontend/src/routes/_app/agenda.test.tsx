@@ -73,8 +73,8 @@ function mockAgenda({
 describe('agenda of the day', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    // Tuesday 22 December 2026, 12:20.
-    vi.setSystemTime(new Date(2026, 11, 22, 12, 20))
+    // Tuesday 22 December 2026, 12:20 at the clinic (America/Mexico_City, UTC-6).
+    vi.setSystemTime(new Date('2026-12-22T18:20:00Z'))
   })
 
   afterEach(() => {
@@ -233,5 +233,35 @@ describe('agenda of the day', () => {
 
     await user.click(screen.getByRole('button', { name: 'Día siguiente' }))
     expect(screen.queryByText('12:20')).not.toBeInTheDocument()
+  })
+
+  it('puts side by side a missed appointment and the one booked again at its time', async () => {
+    mockAgenda({
+      appointments: [
+        appointment({ id: 1, status: 'no_show' }),
+        appointment({ id: 2, client_name: 'Marta Gil' }),
+        appointment({ id: 3, starts_at: '11:00', ends_at: '11:30', client_name: 'Sofía Ruiz' }),
+      ],
+    })
+    renderApp('/agenda')
+
+    const missed = await screen.findByRole('button', { name: /^09:30, Ana López/ })
+    const again = screen.getByRole('button', { name: /^09:30, Marta Gil/ })
+    const alone = screen.getByRole('button', { name: /^11:00, Sofía Ruiz/ })
+
+    expect([missed.parentElement?.style.left, missed.parentElement?.style.width]).toEqual(['0%', '50%'])
+    expect([again.parentElement?.style.left, again.parentElement?.style.width]).toEqual(['50%', '50%'])
+    expect([alone.parentElement?.style.left, alone.parentElement?.style.width]).toEqual(['0%', '100%'])
+  })
+
+  it('follows the clinic clock, wherever the computer is', async () => {
+    vi.stubEnv('TZ', 'Asia/Tokyo')
+    // 03:20 of Wednesday in Tokyo is still 12:20 of Tuesday at the clinic.
+    mockAgenda()
+    renderApp('/agenda')
+
+    expect(await screen.findByRole('heading', { name: 'Martes 22 de diciembre' })).toBeInTheDocument()
+    expect(await screen.findByText('12:20')).toBeInTheDocument()
+    vi.unstubAllEnvs()
   })
 })

@@ -9,9 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { AREAS, type Area, areaLabel, areasPhrase } from '@/modules/specialists/areas'
 import { specialistsQuery } from '@/modules/specialists/specialists-api'
-import { type Appointment, appointmentsQuery, dayTitle, isoDate, nextOpenDay } from './agenda-api'
+import { type Appointment, appointmentsQuery, clinicClock, dayTitle, minutesOf, nextOpenDay } from './agenda-api'
 import { AppointmentBlock } from './appointment-block'
-import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, offsetOf } from './day-grid'
+import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, lanesOf, offsetOf } from './day-grid'
 import { useNow } from './use-now'
 
 const EVERY_AREA = 'all'
@@ -27,7 +27,7 @@ function citas(count: number): string {
 export function AgendaPage() {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const now = useNow()
-  const today = isoDate(now)
+  const { date: today, time: timeNow } = clinicClock(now)
   const [day, setDay] = useState(today)
   const [area, setArea] = useState<Area | typeof EVERY_AREA>(EVERY_AREA)
   const { data: specialists, error: specialistsError } = useQuery(specialistsQuery)
@@ -45,7 +45,7 @@ export function AgendaPage() {
   const former = [...new Map(ofDay.map((item) => [item.specialist_id, item.specialist_name])).entries()].filter(
     ([id]) => !listed.some((specialist) => specialist.id === id),
   )
-  const everyColumn: (Column & { areas: readonly Area[] })[] = [
+  const everyColumn: (Column & { areas: readonly Area[]; lanes: ReturnType<typeof lanesOf> })[] = [
     ...listed.map((specialist) => ({
       id: specialist.id,
       name: specialist.name,
@@ -54,7 +54,10 @@ export function AgendaPage() {
       appointments: [],
     })),
     ...former.map(([id, name]) => ({ id, name, areas: [], detail: 'Ya no es especialista', appointments: [] })),
-  ].map((column) => ({ ...column, appointments: ofDay.filter((item) => item.specialist_id === column.id) }))
+  ].map((column) => {
+    const ofColumn = ofDay.filter((item) => item.specialist_id === column.id)
+    return { ...column, appointments: ofColumn, lanes: lanesOf(ofColumn) }
+  })
   const columns = everyColumn.filter((column) => area === EVERY_AREA || column.areas.includes(area))
   const shown = columns.flatMap((column) => column.appointments)
   const pending = shown.filter((item) => item.status === 'pending').length
@@ -66,9 +69,8 @@ export function AgendaPage() {
           ? 'Tu agenda: sin citas este día'
           : 'Sin citas agendadas'
         : `${mine ? 'Tu agenda: ' : ''}${citas(shown.length)}, ${pending} por confirmar`
-  const minutesNow = now.getHours() * 60 + now.getMinutes()
+  const minutesNow = minutesOf(timeNow)
   const showsNow = day === today && minutesNow >= OPENS_AT_HOUR * 60 && minutesNow < CLOSES_AT_HOUR * 60
-  const timeNow = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const hours = Array.from({ length: CLOSES_AT_HOUR - OPENS_AT_HOUR }, (_, index) => OPENS_AT_HOUR + index)
   const gridHeight = hours.length * HOUR_HEIGHT + 10
 
@@ -144,7 +146,11 @@ export function AgendaPage() {
                     />
                   ))}
                   {column.appointments.map((appointment) => (
-                    <AppointmentBlock key={appointment.id} appointment={appointment} />
+                    <AppointmentBlock
+                      key={appointment.id}
+                      appointment={appointment}
+                      {...column.lanes.get(appointment.id)}
+                    />
                   ))}
                   {appointments !== undefined && column.appointments.length === 0 && (
                     <p className="absolute inset-x-3 top-24 rounded-md bg-card py-3 text-center text-sm text-muted-foreground">

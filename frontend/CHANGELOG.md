@@ -15,6 +15,8 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Filtro «Área» cuando hay más de una columna («Ninguna especialista atiende inyectables.»)
   - Citas en su hora con el color de su área; «No asistió» tachada; línea de la hora actual en el día de hoy
   - Quien ya no es especialista conserva su columna ese día («Ya no es especialista»)
+  - El día y la hora actual siguen el reloj de la clínica (America/Mexico_City), aunque la computadora esté en otra zona horaria
+  - Una cita que se agenda a la hora de una «No asistió» aparece al lado, sin taparla
   - Avisos de día sin citas y de clínica sin especialistas
 
 ---
