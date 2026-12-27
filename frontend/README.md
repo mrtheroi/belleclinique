@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.16.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.17.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -101,7 +101,8 @@ src/
 │   │   ├── roles-api.ts                 # API de roles y permisos
 │   │   └── roles-page.tsx               # Página de roles
 │   ├── services/
-│   │   ├── services-api.ts              # Servicios, cambios y formato del precio
+│   │   ├── service-dialog.tsx           # Ventana para crear y editar un servicio
+│   │   ├── services-api.ts              # Servicios: lista, alta, cambios y formato del precio
 │   │   ├── services-page.tsx            # Lista con búsqueda, áreas y encendido
 │   │   └── services-table.tsx           # Tabla de servicios
 │   ├── shell/

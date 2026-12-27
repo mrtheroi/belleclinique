@@ -20,7 +20,7 @@ Out of scope: appointments keeping their duration and price when a service chang
 |----|-------|-------|--------|----------|
 | T1 | S1, S4, S5 | inline | API PR #21 (0.14.0), seeder in its own PR (0.15.0) | backend: `services` table, `GET /api/services` (`services.view`), `POST` (`services.create`), `PATCH /api/services/{service}` (`services.update`, also `is_active`); price stored in cents; permissions module `services`; `ServiceSeeder` with the ten sample services |
 | T2 | S2, S4 | inline | done (PR #23, 0.16.0) | frontend: Servicios page (list, tabs, search, switch, notices) and the menu entry |
-| T3 | S3 | inline | pending | frontend: «Nuevo servicio» / «Editar servicio» dialog |
+| T3 | S3 | inline | done (e9befce; 0.17.0) | frontend: «Nuevo servicio» / «Editar servicio» dialog |
 
 ## Log
 
@@ -28,3 +28,4 @@ Out of scope: appointments keeping their duration and price when a service chang
 - **L2 (2026-12-27, user):** "agrega con un seeder los 10 del ejemplo" — S5 rewritten: the ten sample services come from a seeder.
 - **L3 (2026-12-27):** T1 done. RED seen for the list, adding, each message, the limits (10, 245, 32, 30.5 minutes; −1, 10.555 and 1,000,000.01 pesos), the unique name, editing, keeping its own name, the switch and the seeder. Guards checked by breaking them: a role with only `services.view` cannot add or edit (granting create or update in Roles also grants view, so the first test could not tell). The seeder sets `search_name` itself because `DatabaseSeeder` runs without model events (breaking it fails the test). Assumed copy, never shown in the UI: «Elige si se ofrece o no.» for a switch that is neither on nor off. Pest 459/459, Larastan 0.
 - **L4 (2026-12-27):** T2 done. RED seen for the menu entry, the list, search, tabs, empty states, the switch and its notices; the save-failure notice checked by removing its handler. Name button and «Nuevo servicio» come with T3. Vitest 170/170, tsc and oxlint clean.
+- **L5 (2026-12-27):** T3 done. RED seen for adding, the general failure, correcting from the name and the specialist hint; field errors, permissions, the tab area and not asking for specialists without `clients.view` checked by breaking the code. The hint needs `clients.view` because `/api/specialists` does. Vitest 179/179, tsc and oxlint clean. Catalog complete; next is the agenda.

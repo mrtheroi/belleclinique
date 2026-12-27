@@ -7,9 +7,11 @@ type ServicesTableProps = {
   services: Service[]
   /** Given to whoever can edit services: switching one off or on. */
   onActiveChange?: (service: Service, isActive: boolean) => void
+  /** Given to whoever can edit services: opening one to correct it. */
+  onOpen?: (service: Service) => void
 }
 
-export function ServicesTable({ services, onActiveChange }: ServicesTableProps) {
+export function ServicesTable({ services, onActiveChange, onOpen }: ServicesTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -25,7 +27,17 @@ export function ServicesTable({ services, onActiveChange }: ServicesTableProps) 
         {services.map((service) => (
           <TableRow key={service.id} className={service.is_active ? '' : 'text-muted-foreground'}>
             <TableCell>
-              <span className="font-medium">{service.name}</span>
+              {onOpen === undefined ? (
+                <span className="font-medium">{service.name}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="rounded-md text-left font-medium text-primary hover:underline"
+                  onClick={() => onOpen(service)}
+                >
+                  {service.name}
+                </button>
+              )}
             </TableCell>
             <TableCell>
               <AreaBadge area={service.area} muted={!service.is_active} />

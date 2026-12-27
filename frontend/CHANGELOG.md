@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.17.0] - 2026-12-27
+
+### Agregado
+
+- **Ventana de servicio**: «Nuevo servicio» para quien tiene `services.create`, y «Editar servicio» desde el nombre para quien tiene `services.update`
+  - Campos «Nombre», «Área», «Duración (minutos)» (60 de inicio) y «Precio (pesos)»; un servicio nuevo toma el área de la pestaña abierta
+  - Avisa «X ya se puede agendar» o «Servicio actualizado»; los errores del servidor aparecen bajo cada campo, y cualquier otro falla dentro de la ventana
+  - «Ninguna especialista atiende esta área todavía.» cuando el área elegida no tiene especialista; solo para quien puede ver pacientes
+
+---
+
 ## [0.16.0] - 2026-12-27
 
 ### Agregado
