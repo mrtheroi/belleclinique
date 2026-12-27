@@ -18,6 +18,7 @@ it('lists every grantable module with its permissions for the administrator', fu
             ['type' => 'permission-modules', 'id' => 'inventory', 'attributes' => ['label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => $all]],
             ['type' => 'permission-modules', 'id' => 'sales', 'attributes' => ['label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => $all]],
             ['type' => 'permission-modules', 'id' => 'reports', 'attributes' => ['label' => 'Reportes', 'description' => 'Ingresos y desempeño', 'actions' => ['view']]],
+            ['type' => 'permission-modules', 'id' => 'services', 'attributes' => ['label' => 'Servicios', 'description' => 'Catálogo, duración y precios', 'actions' => ['view', 'create', 'update']]],
         ]]);
 });
 

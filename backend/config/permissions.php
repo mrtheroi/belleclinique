@@ -14,5 +14,6 @@ return [
         ['module' => 'inventory', 'label' => 'Inventario', 'description' => 'Existencias y movimientos', 'actions' => ['view', 'create', 'update', 'delete']],
         ['module' => 'sales', 'label' => 'Ventas y caja', 'description' => 'Cobros y corte', 'actions' => ['view', 'create', 'update', 'delete']],
         ['module' => 'reports', 'label' => 'Reportes', 'description' => 'Ingresos y desempeño', 'actions' => ['view']],
+        ['module' => 'services', 'label' => 'Servicios', 'description' => 'Catálogo, duración y precios', 'actions' => ['view', 'create', 'update']],
     ],
 ];

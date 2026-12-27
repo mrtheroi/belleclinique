@@ -47,5 +47,5 @@ it('gives the administrator every permission of the catalog', function (): void 
         ->assertOk()
         ->assertJsonPath('included.0.attributes.name', 'Administración')
         ->assertJsonPath('data.attributes.permissions', app(PermissionCatalog::class)->names())
-        ->assertJsonCount(21, 'data.attributes.permissions');
+        ->assertJsonCount(24, 'data.attributes.permissions');
 });
