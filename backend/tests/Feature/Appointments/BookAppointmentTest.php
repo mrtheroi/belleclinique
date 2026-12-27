@@ -101,7 +101,7 @@ it('says what is missing, as in the design', function (): void {
     $this->actingAs(userWithRole(Role::Administrator))
         ->postJson('/api/appointments', document('appointments', ['client_id' => '', 'service_id' => '', 'specialist_id' => '', 'date' => '', 'time' => '']))
         ->assertJsonApiValidationErrors([
-            'client_id' => 'Elige un cliente.',
+            'client_id' => 'Elige un paciente.',
             'service_id' => 'Elige un servicio.',
             'specialist_id' => 'Elige quién la atiende.',
             'date' => 'Elige una fecha.',
@@ -127,7 +127,7 @@ it('does not book with a patient, service or specialist it cannot take', functio
 
     expect(Appointment::query()->count())->toBe(0);
 })->with([
-    'unknown patient' => [fn (array $sent): array => [...$sent, 'client_id' => '999'], ['client_id' => 'Elige un cliente.']],
+    'unknown patient' => [fn (array $sent): array => [...$sent, 'client_id' => '999'], ['client_id' => 'Elige un paciente.']],
     'unknown service' => [fn (array $sent): array => [...$sent, 'service_id' => '999'], ['service_id' => 'Elige un servicio.']],
     'switched-off service' => [fn (array $sent): array => [...$sent, 'service_id' => (string) Service::factory()->create(['area' => 'facial', 'is_active' => false])->id], ['service_id' => 'Elige un servicio.']],
     'someone who is not a specialist' => [fn (array $sent): array => [...$sent, 'specialist_id' => (string) userWithRole(Role::Assistant)->id], ['specialist_id' => 'Elige quién la atiende.']],

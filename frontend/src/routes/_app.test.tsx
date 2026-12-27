@@ -165,9 +165,9 @@ describe('app shell', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Abrir menú' }))
       const menu = await screen.findByRole('dialog', { name: 'Menú' })
-      await user.click(within(menu).getByRole('link', { name: 'Agenda' }))
+      await user.click(within(menu).getByRole('link', { name: 'Inventario' }))
 
-      expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Inventario' })).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument())
     })
   })

@@ -5,6 +5,20 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.23.0] - 2026-12-27
+
+### Agregado
+
+- **Nueva cita**: Agendar desde la agenda, como en el diseño («La duración y el precio salen del servicio.»)
+  - Se ofrece a quien puede agendar, ver pacientes y ver servicios (`appointments.create`, `clients.view`, `services.view`)
+  - «Paciente» se busca por nombre o teléfono, con la misma búsqueda de la lista de pacientes
+  - «Servicio» solo con los que se ofrecen; «Fecha» empieza en el día de la agenda (o hoy si es un día pasado) y «Hora» a las 15:00
+  - «Especialista» cuando varias atienden el área, con la que está a cargo ya elegida; la única del área se elige sola
+  - «Ninguna especialista atiende {área}. Administración puede asignar esa área en Usuarios.» y no se agenda
+  - Errores del servidor junto a cada campo; aviso «Cita agendada para {paciente} a las {hora} con {especialista}» y la agenda pasa al día de la cita
+
+---
+
 ## [0.22.0] - 2026-12-27
 
 ### Agregado

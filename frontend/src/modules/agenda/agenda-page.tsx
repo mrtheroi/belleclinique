@@ -1,20 +1,27 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { es } from 'react-day-picker/locale'
 import { useState } from 'react'
+import { useNotify } from '@/components/notice/notice-context'
 import { PageHeader } from '@/components/page-header'
+import { SAVE_FAILED_MESSAGE, SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Card } from '@/components/ui/card'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
+import { can } from '@/modules/auth/can'
+import { servicesQuery } from '@/modules/services/services-api'
 import { AREAS, type Area, areaLabel, areasPhrase } from '@/modules/specialists/areas'
 import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import {
   type Appointment,
+  type NewAppointment,
   appointmentsQuery,
+  bookAppointment,
   calendarDay,
   clinicClock,
   dayTitle,
@@ -26,6 +33,7 @@ import {
 import { AppointmentBlock } from './appointment-block'
 import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, lanesOf, offsetOf } from './day-grid'
 import { DaySidePanel } from './day-side-panel'
+import { NewAppointmentDialog } from './new-appointment-dialog'
 import { useNow } from './use-now'
 
 const EVERY_AREA = 'all'
@@ -47,6 +55,28 @@ export function AgendaPage() {
   const [picking, setPicking] = useState(false)
   const { data: specialists, error: specialistsError } = useQuery(specialistsQuery)
   const { data: appointments, error: appointmentsError } = useQuery(appointmentsQuery(day))
+  // Booking picks a patient and a service, so it needs to see both.
+  const canBook = ['appointments.create', 'clients.view', 'services.view'].every((permission) => can(me, permission))
+  const {
+    data: services,
+    error: servicesError,
+    refetch: refetchServices,
+  } = useQuery({ ...servicesQuery, enabled: canBook })
+  const queryClient = useQueryClient()
+  const notify = useNotify()
+  const [booking, setBooking] = useState<{ date: string; time: string } | null>(null)
+  const book = useMutation({
+    mutationFn: ({ appointment }: { appointment: NewAppointment; names: { patient: string; specialist: string } }) =>
+      bookAppointment(appointment),
+    onSuccess: (_, { appointment, names }) => {
+      void queryClient.invalidateQueries({ queryKey: ['appointments', appointment.date] })
+      setBooking(null)
+      setDay(appointment.date)
+      notify(`Cita agendada para ${names.patient} a las ${appointment.time} con ${names.specialist}`)
+    },
+  })
+  const bookErrors = validationErrors(book.error)
+  const bookFailed = book.error !== null && Object.keys(bookErrors).length === 0
   const mine = me?.role === 'Especialista'
 
   const error = specialistsError ?? appointmentsError
@@ -143,7 +173,40 @@ export function AgendaPage() {
         <Button variant="outline" size="icon" aria-label="Día siguiente" onClick={() => setDay(nextOpenDay(day, 1))}>
           <ChevronRight />
         </Button>
+        {canBook && (
+          <Button
+            disabled={
+              specialists === undefined || specialists.length === 0 || (services === undefined && !servicesError)
+            }
+            onClick={() => {
+              // Without its services it cannot book: say so and load them again for the next try.
+              if (services === undefined) {
+                notify(SYSTEM_UNAVAILABLE_MESSAGE, 'error')
+                void refetchServices()
+                return
+              }
+              book.reset()
+              setBooking({ date: day < today ? today : day, time: '15:00' })
+            }}
+          >
+            <Plus aria-hidden />
+            Nueva cita
+          </Button>
+        )}
       </PageHeader>
+      <NewAppointmentDialog
+        open={booking !== null}
+        date={booking?.date ?? day}
+        today={today}
+        time={booking?.time ?? '15:00'}
+        services={services ?? []}
+        specialists={specialists ?? []}
+        onClose={() => setBooking(null)}
+        onSubmit={(appointment, names) => book.mutate({ appointment, names })}
+        errors={bookErrors}
+        formError={bookFailed ? SAVE_FAILED_MESSAGE : undefined}
+        isSubmitting={book.isPending}
+      />
 
       {specialists !== undefined && columns.length === 0 ? (
         <Card className="py-10 text-center text-sm text-muted-foreground">

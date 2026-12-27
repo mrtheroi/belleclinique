@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiRequest } from '@/lib/api-client'
-import { resourceSchema } from '@/lib/json-api'
+import { requestDocument, resourceSchema } from '@/lib/json-api'
 import { areaSchema } from '@/modules/specialists/areas'
 
 export const APPOINTMENT_STATUSES = ['pending', 'confirmed', 'waiting', 'in_progress', 'finished', 'no_show'] as const
@@ -57,6 +57,19 @@ export function clinicClock(instant: Date): { date: string; time: string } {
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     clinicParts.formatToParts(instant).find((item) => item.type === type)?.value ?? ''
   return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` }
+}
+
+/** What «Nueva cita» sends; the server copies the service's duration and price. */
+export type NewAppointment = {
+  client_id: string | null
+  service_id: string | null
+  specialist_id: string | null
+  date: string
+  time: string
+}
+
+export async function bookAppointment(appointment: NewAppointment): Promise<void> {
+  await apiRequest('/api/appointments', { method: 'POST', body: requestDocument('appointments', appointment) })
 }
 
 /** «2026-12-22» for a day of the local calendar. */
