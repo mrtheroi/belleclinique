@@ -31,6 +31,7 @@ composer install
 php artisan migrate             # incluye los roles Administración, Asistente y Especialista
 php artisan db:seed            # crea el administrador inicial con CLINIC_ADMIN_*
 php artisan db:seed --class=ServiceSeeder   # los 10 servicios de ejemplo del diseño
+php artisan db:seed --class=DemoClientsSeeder   # 100 pacientes de prueba (solo para probar, no en producción)
 php artisan serve              # http://localhost:8000
 ```
 
