@@ -23,7 +23,7 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 | T2b | S6 | inline | done (PR #27, 0.20.0) | backend: temporary file access during today's appointment |
 | T2c | S5 | inline | pending (waits for the design's answer) | backend: cancel and reschedule |
 | T3a | S3 | inline | done (0.21.0, c820587) | backend: specialists list for `appointments.view`; frontend: day view (header, columns, blocks, now line, area filter, empty states) |
-| T3b | S3 | inline | done (0.22.0, PR pending #28) | frontend: date calendar and the single-column side panel («Sigue», «Horas libres») |
+| T3b | S3 | inline | done (0.22.0, a936c14) | frontend: date calendar and the single-column side panel («Sigue», «Horas libres») |
 | T4 | S2 | inline | pending | frontend: «Nueva cita» dialog |
 | T5 | S4, S5 | inline | pending | frontend: appointment detail with state buttons, «Atiende», cancel and reschedule |
 | T6 | S7 | inline | pending | frontend: «Cita de hoy» |
