@@ -27,8 +27,9 @@ final class AppointmentService
     public function book(Client $client, Service $service, User $specialist, string $date, string $time, User $actor): Appointment
     {
         return DB::transaction(function () use ($client, $service, $specialist, $date, $time, $actor): Appointment {
-            // Lock the specialist, so two bookings at once cannot both find her time free.
-            User::query()->lockForUpdate()->findOrFail($specialist->id);
+            // Lock the specialist, so two bookings at once cannot both find her time free. «No key update» still lets
+            // other bookings check her as a foreign key (booked by, moved by), so two of them cannot deadlock.
+            User::query()->lockForNoKeyUpdate()->findOrFail($specialist->id);
             $this->ensureFree($specialist, $service, $date, $time);
 
             // Read who has her now, locked, so two first appointments at once assign her only once.
