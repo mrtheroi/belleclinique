@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.14.0] - 2026-12-27
+
+### Cambiado
+
+- **Versión**: Sin cambios en el frontend; sube para seguir a la del backend, que agrega el catálogo de servicios. La pantalla de Roles ya muestra el módulo «Servicios», porque lo toma del backend
+
+---
+
 ## [0.13.0] - 2026-12-27
 
 ### Agregado
