@@ -279,4 +279,17 @@ describe('agenda of the day', () => {
     await user.click(screen.getByRole('option', { name: 'Todas las áreas' }))
     expect(await screen.findByRole('region', { name: 'Paola Ríos' })).toBeInTheDocument()
   })
+
+  it('keeps under the area filter the column of someone who no longer attends, by the areas of her appointments', async () => {
+    const user = userEvent.setup()
+    mockAgenda({ specialists: [{ ...paola, areas: ['facial'] }] })
+    renderApp('/agenda')
+    await screen.findByRole('region', { name: 'Lucía Medina' })
+
+    await user.click(screen.getByRole('combobox', { name: 'Área' }))
+    await user.click(screen.getByRole('option', { name: 'Corporales' }))
+
+    expect(screen.getByRole('region', { name: 'Lucía Medina' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Paola Ríos' })).not.toBeInTheDocument()
+  })
 })

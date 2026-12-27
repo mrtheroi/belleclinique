@@ -53,7 +53,14 @@ export function AgendaPage() {
       detail: `${areasPhrase(specialist.areas)}, ${specialist.room.toLowerCase()}`,
       appointments: [],
     })),
-    ...former.map(([id, name]) => ({ id, name, areas: [], detail: 'Ya no es especialista', appointments: [] })),
+    ...former.map(([id, name]) => ({
+      id,
+      name,
+      // She has no profile any more: the areas of her appointments that day stand for hers.
+      areas: [...new Set(ofDay.filter((item) => item.specialist_id === id).map((item) => item.area))],
+      detail: 'Ya no es especialista',
+      appointments: [],
+    })),
   ].map((column) => {
     const ofColumn = ofDay.filter((item) => item.specialist_id === column.id)
     return { ...column, appointments: ofColumn, lanes: lanesOf(ofColumn) }
