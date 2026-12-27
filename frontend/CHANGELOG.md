@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.13.0] - 2026-12-27
+
+### Agregado
+
+- **Historial de cambios de especialista**: La tarjeta «Especialista a cargo» muestra los últimos tres cambios, el más reciente primero, y «Ver los N cambios» para verlos todos
+  - «Se asignó a Y», «Se quitó a X» o «X → Y», con la fecha y quién lo hizo
+- **Datos personales**: «Especialista a cargo» con su nombre o «Sin asignar», y «Último cambio: fecha, quién»
+
+---
+
 ## [0.12.0] - 2026-12-27
 
 ### Agregado
