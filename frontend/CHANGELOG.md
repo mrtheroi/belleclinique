@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.23.1] - 2026-12-27
+
+### Corregido
+
+- **Nueva cita al cambiar de paciente**: Se elige la especialista a cargo del nuevo paciente, en lugar de la que se había elegido para el anterior
+- **Búsqueda de pacientes que falla**: «No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.» con «Reintentar», en lugar de no mostrar nada
+
+---
+
 ## [0.23.0] - 2026-12-27
 
 ### Agregado
@@ -16,6 +25,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - «Especialista» cuando varias atienden el área, con la que está a cargo ya elegida; la única del área se elige sola
   - «Ninguna especialista atiende {área}. Administración puede asignar esa área en Usuarios.» y no se agenda
   - Errores del servidor junto a cada campo; aviso «Cita agendada para {paciente} a las {hora} con {especialista}» y la agenda pasa al día de la cita
+  - Si los servicios no cargaron, «Nueva cita» avisa «No pudimos conectar con el sistema. Inténtalo de nuevo en unos minutos.» y los vuelve a pedir
 
 ---
 
