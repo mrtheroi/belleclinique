@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-27
+
+### Agregado
+
+- **Quitar como especialista**: Desde «Editar especialista», con «N pacientes a su cargo»
+  - «Pasar sus N pacientes a» otra especialista o «Dejarlos sin especialista a cargo»
+  - «Nuevo rol de su cuenta» (Asistente o Administración) cuando su rol es Especialista
+  - Muestra «Elige quién se queda con sus pacientes.» y «Elige su nuevo rol.» en su lugar, y avisa «X ya no es especialista» al terminar
+
+### Cambiado
+
+- **Rol Especialista**: Elegirlo para alguien sin perfil abre primero el diálogo de áreas y cabina; el rol y el perfil se guardan juntos
+
+---
+
 ## [0.8.0] - 2026-12-26
 
 ### Agregado
