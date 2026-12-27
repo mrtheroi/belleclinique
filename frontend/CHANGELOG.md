@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.19.0] - 2026-12-27
+
+### Cambiado
+
+- **Versión**: Sin cambios en el frontend; sube para seguir a la del backend, que agrega los estados de la cita y el cambio de especialista
+
+---
+
 ## [0.18.0] - 2026-12-27
 
 ### Cambiado
