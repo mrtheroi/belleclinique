@@ -15,4 +15,20 @@ enum AppointmentStatus: string
     case InProgress = 'in_progress';
     case Finished = 'finished';
     case NoShow = 'no_show';
+
+    /**
+     * Where it can go next: forward one step, or «No asistió» while the patient has not arrived.
+     *
+     * @return list<self>
+     */
+    public function next(): array
+    {
+        return match ($this) {
+            self::Pending => [self::Confirmed, self::NoShow],
+            self::Confirmed => [self::Waiting, self::NoShow],
+            self::Waiting => [self::InProgress],
+            self::InProgress => [self::Finished],
+            self::Finished, self::NoShow => [],
+        };
+    }
 }

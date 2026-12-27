@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Appointments\Http\Controllers;
 
+use App\Models\Appointment;
 use App\Modules\Appointments\Http\Requests\BookAppointmentRequest;
 use App\Modules\Appointments\Http\Requests\ListAppointmentsRequest;
+use App\Modules\Appointments\Http\Requests\UpdateAppointmentRequest;
 use App\Modules\Appointments\Http\Resources\AppointmentResource;
 use App\Modules\Appointments\Services\AppointmentService;
 use Illuminate\Http\JsonResponse;
@@ -32,5 +34,14 @@ final class AppointmentController
         );
 
         return AppointmentResource::make($appointment)->response()->setStatusCode(201);
+    }
+
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment): AppointmentResource
+    {
+        $specialist = $request->specialist();
+
+        return AppointmentResource::make($specialist === null
+            ? $this->appointments->changeStatus($appointment, $request->status())
+            : $this->appointments->reassign($appointment, $specialist));
     }
 }

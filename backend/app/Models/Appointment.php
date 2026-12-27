@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Modules\Appointments\Enums\AppointmentStatus;
+use App\Modules\Users\Enums\Role;
 use Database\Factories\AppointmentFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +60,34 @@ class Appointment extends Model
     public function specialist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'specialist_id');
+    }
+
+    /**
+     * The appointments this person may see: a specialist only her own, everyone else all of them.
+     *
+     * @param  Builder<Appointment>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $viewer): void
+    {
+        if ($viewer->hasRole(Role::Specialist->value)) {
+            $query->where('specialist_id', $viewer->id);
+        }
+    }
+
+    /**
+     * An appointment in a route is found only among those the signed-in person may see, so any other answers 404.
+     *
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    #[\Override]
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        $viewer = auth()->user();
+        $query = self::query()->where($field ?? $this->getRouteKeyName(), $value);
+
+        return $viewer instanceof User ? $query->visibleTo($viewer)->first() : $query->first();
     }
 
     /**
