@@ -45,6 +45,8 @@ function ChangeSpecialistForm({ patient, onClose }: { patient: Patient; onClose:
   const current = patient.specialist
   const chosen = specialists.find((specialist) => specialist.id === choice)
   const others = specialists.filter((specialist) => specialist.id !== current?.id)
+  // Only «Dejar sin especialista a cargo» sends nobody; a specialist gone from the list sends nothing.
+  const leavesNobody = choice === NOBODY
 
   const move = useMutation({
     mutationFn: (to: { id: string; name: string } | null) => moveClient(patient.id, to?.id ?? null),
@@ -123,7 +125,11 @@ function ChangeSpecialistForm({ patient, onClose }: { patient: Patient; onClose:
         <Button type="button" variant="outline" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="button" disabled={choice === '' || move.isPending} onClick={() => move.mutate(chosen ?? null)}>
+        <Button
+          type="button"
+          disabled={(!leavesNobody && chosen === undefined) || move.isPending}
+          onClick={() => (leavesNobody ? move.mutate(null) : chosen !== undefined && move.mutate(chosen))}
+        >
           {current === null
             ? 'Asignar especialista'
             : choice === NOBODY

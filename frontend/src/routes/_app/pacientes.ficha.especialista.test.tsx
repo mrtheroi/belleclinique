@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
+import { focusManager } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import {
   clientDocument,
@@ -272,5 +273,32 @@ describe('specialist in charge on the file', () => {
       new Response(JSON.stringify({ data: { type: 'specialist-changes', id: '7', attributes: {} } }), { status: 201 }),
     )
     expect(await screen.findByRole('status')).toHaveTextContent(`${lucia.name} ahora está a cargo de ${paola.name}`)
+  })
+  it('does not unassign the patient when the chosen specialist is gone from the list', async () => {
+    let paolaSuspended = false
+    const fetchMock = mockFileApi(lucia, (url) =>
+      url === '/api/specialists' && paolaSuspended
+        ? { status: 200, body: { ...specialists, data: [specialists.data[0]] } }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/pacientes/2')
+
+    const card = await screen.findByRole('region', { name: 'Especialista a cargo' })
+    await user.click(within(card).getByRole('button', { name: 'Cambiar especialista' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cambiar especialista' })
+    await user.click(await within(dialog).findByRole('radio', { name: new RegExp(paola.name) }))
+    paolaSuspended = true
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    expect(
+      await within(dialog).findByText('No hay otra especialista. Para agregar una, márcala en Usuarios.'),
+    ).toBeInTheDocument()
+
+    expect(within(dialog).getByRole('button', { name: 'Cambiar especialista' })).toBeDisabled()
+    expect(movesSent(fetchMock)).toEqual([])
+    focusManager.setFocused(undefined)
   })
 })
