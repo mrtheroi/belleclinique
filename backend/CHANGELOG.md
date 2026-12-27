@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.18.0] - 2026-12-27
+
+### Agregado
+
+- **Agenda**: Citas de un paciente con una especialista para un servicio, en un día y hora de la clínica
+  - `POST /api/appointments` (`appointments.create`): la cita copia la duración y el precio del servicio y empieza «Por confirmar»
+  - `GET /api/appointments?date=AAAA-MM-DD` (`appointments.view`): las citas del día en orden; una especialista ve solo las suyas
+  - Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados; la especialista debe atender el área del servicio
+  - No se empalman dos citas de la misma especialista («Paola Ríos ya atiende a Ana López a las 11:00. Elige otra hora.»); «No asistió» libera la hora
+  - Un paciente «Sin asignar» queda a cargo de la especialista de su primera cita, y el cambio queda en su historial
+
+---
+
 ## [0.17.0] - 2026-12-27
 
 ### Cambiado

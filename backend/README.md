@@ -56,6 +56,7 @@ app/
 │       ├── Resource.php                     # Recurso JSON:API con links.self
 │       └── ResourceCollection.php           # Colección con meta.page y links de paginación
 ├── Models/
+│   ├── Appointment.php                      # Cita: paciente, servicio, especialista, día y hora, con la duración y el precio de cuando se agendó
 │   ├── Client.php                           # Paciente y sus datos personales
 │   ├── ClientNote.php                       # Nota de evolución
 │   ├── ClientSpecialistChange.php           # Un cambio de especialista de un paciente
@@ -64,6 +65,19 @@ app/
 │   ├── Specialist.php                       # Perfil de quien atiende pacientes: áreas y cabina
 │   └── User.php                             # Persona del personal de la clínica
 └── Modules/
+    ├── Appointments/
+    │   ├── Enums/
+    │   │   └── AppointmentStatus.php        # Estados de una cita
+    │   ├── Http/
+    │   │   ├── Controllers/
+    │   │   │   └── AppointmentController.php # Agenda del día y alta de citas
+    │   │   ├── Requests/
+    │   │   │   ├── BookAppointmentRequest.php # Valida paciente, servicio, especialista, día y hora
+    │   │   │   └── ListAppointmentsRequest.php # Pide el día
+    │   │   └── Resources/
+    │   │       └── AppointmentResource.php  # Cita con lo que muestra la agenda
+    │   └── Services/
+    │       └── AppointmentService.php       # Agenda sin empalmes y asigna la especialista en la primera cita
     ├── Auth/
     │   ├── Http/
     │   │   ├── Controllers/
@@ -390,6 +404,43 @@ Respuesta `201` (el historial devuelve una lista de estos, del más reciente al 
   "links": { "self": "http://localhost:8000/api/clients/4/specialist-changes" }
 }
 ```
+
+### Agenda
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/appointments?date=2026-12-29` | `appointments.view` |
+| `POST` | `/api/appointments` | `appointments.create` |
+
+`POST /api/appointments`:
+
+```json
+{ "data": { "type": "appointments", "attributes": { "client_id": "12", "service_id": "3", "specialist_id": "7", "date": "2026-12-29", "time": "11:00" } } }
+```
+
+Respuesta:
+
+```json
+{
+  "data": {
+    "type": "appointments",
+    "id": "1",
+    "attributes": {
+      "date": "2026-12-29", "starts_at": "11:00", "ends_at": "11:45", "duration_minutes": 45, "price": 1400, "status": "pending",
+      "client_id": "12", "client_name": "Ana López", "service_id": "3", "service_name": "Peeling químico", "area": "facial",
+      "specialist_id": "7", "specialist_name": "Paola Ríos", "room": "Cabina 2"
+    },
+    "links": { "self": "http://localhost:8000/api/appointments/1" }
+  },
+  "links": { "self": "http://localhost:8000/api/appointments" }
+}
+```
+
+- Fecha y hora van en el reloj de la clínica (`CLINIC_TIMEZONE`). Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados.
+- La cita copia la duración y el precio del servicio: si el servicio cambia después, la cita conserva los suyos.
+- La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) libera su hora.
+- Si el paciente no tiene especialista a cargo, queda a cargo de la de su primera cita y el cambio queda en su historial. Agendar con otra especialista no cambia a la que está a cargo.
+- Estados: `pending` (Por confirmar), `confirmed`, `waiting`, `in_progress`, `finished`, `no_show`. Una especialista ve solo sus citas.
 
 ### Servicios
 
