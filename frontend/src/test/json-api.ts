@@ -187,6 +187,7 @@ export type ClientFixture = {
   email: string | null
   age: number | null
   registered_on: string
+  specialist: { id: string; name: string } | null
 }
 
 export function clientFixture(overrides: Partial<ClientFixture> & Pick<ClientFixture, 'id' | 'name'>): ClientFixture {
@@ -204,6 +205,7 @@ export function clientFixture(overrides: Partial<ClientFixture> & Pick<ClientFix
     email: 'paciente@example.com',
     age: 36,
     registered_on: '2026-12-23',
+    specialist: null,
     ...overrides,
   }
 }

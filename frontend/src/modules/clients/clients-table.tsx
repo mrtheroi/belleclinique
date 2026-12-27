@@ -21,6 +21,7 @@ export function ClientsTable({ clients, showAllergies, onOpenClient }: ClientsTa
             <TableHead className="pl-6">Paciente</TableHead>
             <TableHead>Teléfono</TableHead>
             {showAllergies && <TableHead>Alergias</TableHead>}
+            <TableHead>A cargo</TableHead>
             <TableHead>Cita de hoy</TableHead>
             <TableHead>Última visita</TableHead>
             <TableHead className="pr-6 text-right">Visitas</TableHead>
@@ -53,6 +54,9 @@ export function ClientsTable({ clients, showAllergies, onOpenClient }: ClientsTa
                   )}
                 </TableCell>
               )}
+              <TableCell>
+                {client.specialist?.name ?? <span className="text-muted-foreground">Sin asignar</span>}
+              </TableCell>
               {/* Appointments and visits come from the Agenda module, which does not exist yet: nobody has any. */}
               <TableCell className="text-muted-foreground">Sin cita</TableCell>
               <TableCell>Primera visita</TableCell>
