@@ -18,7 +18,7 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
-| T1 | S1, S2 | inline | pending | backend: appointments table, `POST /api/appointments` with its rules, `GET /api/appointments?date=` per role |
+| T1 | S1, S2 | inline | done (0033556, fix ed4970c) | backend: appointments table, `POST /api/appointments` with its rules, `GET /api/appointments?date=` per role |
 | T2 | S4, S5, S6 | inline | pending | backend: state changes, reassigning, cancel, reschedule, temporary file access |
 | T3 | S3 | inline | pending | frontend: day view |
 | T4 | S2 | inline | pending | frontend: «Nueva cita» dialog |
@@ -31,3 +31,4 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 - **L2 (2026-12-27):** "puede agendarla con otra especialista sin cambiar a quien está a cargo".
 - **L3 (2026-12-27):** The design has no cancel or reschedule. User: "si añadelos y dame el texto para que el diseño este acorde porfvaor". Proposed copy sent to Claude Design; S5 holds it as assumptions until the design answers.
 - Design map: day view per specialist, 9–18, 15-minute slots, Sundays closed; states pendiente/confirmada/espera/curso/terminada/falta; booking dialog picks the specialist among those attending the service's area.
+- **L4 (2026-12-27):** T1 done. `appointments` table (date, starts_at, ends_at on the clinic clock; duration and price copied from the service; status; booked_by), `POST /api/appointments` (`appointments.create`) and `GET /api/appointments?date=` (`appointments.view`, a specialist sees only hers). RED seen for each rule: booking, first-appointment assignment, keeping who is in charge, missing fields, unknown or unoffered patient/service/specialist, past day, Sunday, grid and opening hours, closing, overlaps (« u otra especialista» when another attends the area), day listing. Assumed copy: «Elige una hora.» Risk item 4: the specialist row is locked inside the transaction to stop double booking; the independent verifier found a PostgreSQL deadlock with `FOR UPDATE` against foreign-key checks, fixed with `FOR NO KEY UPDATE` (ed4970c). Not covered by tests: the locks (SQLite ignores them; testing needs a PostgreSQL connection). Open: an earlier time today is accepted. Pest 489/489, Larastan 0.
