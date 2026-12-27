@@ -22,6 +22,7 @@ const clients: ClientFixture[] = [
     age: 36,
     has_allergies: true,
     allergies: 'Penicilina',
+    specialist: { id: '7', name: 'Dra. Mariana Ortega' },
   }),
 ]
 
@@ -59,7 +60,7 @@ describe('clients screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Paciente', 'Teléfono', 'Alergias', 'Cita de hoy', 'Última visita', 'Visitas'])
+    ).toEqual(['Paciente', 'Teléfono', 'Alergias', 'A cargo', 'Cita de hoy', 'Última visita', 'Visitas'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -68,8 +69,16 @@ describe('clients screen', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['ALAna Lópezana@example.com', '33 9876 5432', 'Ninguna', 'Sin cita', 'Primera visita', '0'],
-      ['LFLucía Fernández Ortizlucia@example.com', '55 1234 5678', 'Penicilina', 'Sin cita', 'Primera visita', '0'],
+      ['ALAna Lópezana@example.com', '33 9876 5432', 'Ninguna', 'Sin asignar', 'Sin cita', 'Primera visita', '0'],
+      [
+        'LFLucía Fernández Ortizlucia@example.com',
+        '55 1234 5678',
+        'Penicilina',
+        'Dra. Mariana Ortega',
+        'Sin cita',
+        'Primera visita',
+        '0',
+      ],
     ])
     const listCall = fetchMock.mock.calls.map(([input]) => String(input)).find((url) => pathOf(url) === '/api/clients')
     expect(Object.fromEntries(new URL(listCall ?? '', 'http://localhost').searchParams)).toEqual({
@@ -108,7 +117,7 @@ describe('clients screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Paciente', 'Teléfono', 'Cita de hoy', 'Última visita', 'Visitas'])
+    ).toEqual(['Paciente', 'Teléfono', 'A cargo', 'Cita de hoy', 'Última visita', 'Visitas'])
     expect(within(table).queryByText('Penicilina')).not.toBeInTheDocument()
   })
 

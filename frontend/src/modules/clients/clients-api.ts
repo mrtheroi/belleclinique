@@ -36,6 +36,7 @@ const clientAttributes = {
   email: z.string().nullable(),
   age: z.number().nullable(),
   registered_on: z.string(),
+  specialist: z.object({ id: z.string(), name: z.string() }).nullable(),
 }
 
 const clientResourceSchema = resourceSchema('clients', clientAttributes)
