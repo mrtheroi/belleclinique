@@ -13,6 +13,7 @@ it('lists each role with its permissions, the administrator with all of them and
         'inventory.view', 'inventory.create', 'inventory.update', 'inventory.delete',
         'sales.view', 'sales.create', 'sales.update', 'sales.delete',
         'reports.view',
+        'services.view', 'services.create', 'services.update',
     ];
 
     $this->actingAs(userWithRole(Role::Administrator))

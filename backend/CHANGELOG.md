@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.14.0] - 2026-12-27
+
+### Agregado
+
+- **Catálogo de servicios**: Nombre, área, duración en minutos y precio en pesos; se apagan y encienden, no se borran
+  - `GET /api/services` (`services.view`), `POST /api/services` (`services.create`) y `PATCH /api/services/{service}` (`services.update`, también `is_active`)
+  - Duración de 15 a 240 minutos, de 5 en 5; precio desde 0, con centavos; el nombre no se repite, sin importar mayúsculas ni acentos
+  - Mensajes del diseño: «Escribe el nombre del servicio.», «Ya hay un servicio con ese nombre.», «Elige un área.», «De 15 a 240 minutos, de 5 en 5.», «Escribe el precio.»
+- **Permisos**: Módulo «Servicios» («Catálogo, duración y precios») con ver, crear y editar
+
+---
+
 ## [0.13.0] - 2026-12-27
 
 ### Cambiado

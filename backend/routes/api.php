@@ -8,6 +8,7 @@ use App\Modules\Clients\Http\Controllers\ClientNoteController;
 use App\Modules\Clients\Http\Controllers\ClinicalHistoryController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
+use App\Modules\Services\Http\Controllers\ServiceController;
 use App\Modules\Specialists\Http\Controllers\ClientSpecialistController;
 use App\Modules\Specialists\Http\Controllers\SpecialistController;
 use App\Modules\Users\Enums\Role;
@@ -27,6 +28,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/clients', [ClientController::class, 'store'])->middleware('can:clients.create');
     Route::patch('/clients/{client}', [ClientController::class, 'update'])->middleware('can:clients.update');
     Route::get('/specialists', [SpecialistController::class, 'index'])->middleware('can:clients.view');
+    Route::get('/services', [ServiceController::class, 'index'])->middleware('can:services.view');
+    Route::post('/services', [ServiceController::class, 'store'])->middleware('can:services.create');
+    Route::patch('/services/{service}', [ServiceController::class, 'update'])->middleware('can:services.update');
     Route::get('/clients/{client}/specialist-changes', [ClientSpecialistController::class, 'index'])->middleware('can:clients.view');
     Route::post('/clients/{client}/specialist-changes', [ClientSpecialistController::class, 'store'])->middleware('can:clients.update');
     Route::get('/clients/{client}/notes', [ClientNoteController::class, 'index'])->middleware('can:records.view');

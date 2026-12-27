@@ -59,6 +59,7 @@ app/
 │   ├── ClientNote.php                       # Nota de evolución
 │   ├── ClientSpecialistChange.php           # Un cambio de especialista de un paciente
 │   ├── ClinicalHistory.php                  # Historia clínica de un paciente
+│   ├── Service.php                          # Servicio: área, duración y precio; se apaga, no se borra
 │   ├── Specialist.php                       # Perfil de quien atiende pacientes: áreas y cabina
 │   └── User.php                             # Persona del personal de la clínica
 └── Modules/
@@ -109,6 +110,17 @@ app/
     │   └── Services/
     │       ├── PermissionCatalog.php        # Módulos y sus cuatro acciones
     │       └── RolePermissionService.php    # Da y quita permisos a un rol
+    ├── Services/
+    │   ├── Http/
+    │   │   ├── Controllers/
+    │   │   │   └── ServiceController.php    # Lista, agrega y corrige servicios
+    │   │   ├── Requests/
+    │   │   │   ├── CreateServiceRequest.php # Valida nombre, área, duración y precio
+    │   │   │   └── UpdateServiceRequest.php # Lo mismo, cada campo opcional, y el encendido
+    │   │   └── Resources/
+    │   │       └── ServiceResource.php      # Servicio con su precio en pesos
+    │   └── Services/
+    │       └── ServiceCatalogService.php    # Guarda el catálogo
     ├── Specialists/
     │   ├── Enums/
     │   │   └── Area.php                     # Áreas: facial, inyectable, corporal
@@ -377,6 +389,36 @@ Respuesta `201` (el historial devuelve una lista de estos, del más reciente al 
   "links": { "self": "http://localhost:8000/api/clients/4/specialist-changes" }
 }
 ```
+
+### Servicios
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/services` | `services.view` |
+| `POST` | `/api/services` | `services.create` |
+| `PATCH` | `/api/services/{service}` | `services.update` |
+
+`POST /api/services`:
+
+```json
+{ "data": { "type": "services", "attributes": { "name": "Limpieza facial profunda", "area": "facial", "duration_minutes": 60, "price": 950 } } }
+```
+
+Respuesta:
+
+```json
+{
+  "data": {
+    "type": "services",
+    "id": "1",
+    "attributes": { "name": "Limpieza facial profunda", "area": "facial", "duration_minutes": 60, "price": 950, "is_active": true },
+    "links": { "self": "http://localhost:8000/api/services/1" }
+  },
+  "links": { "self": "http://localhost:8000/api/services" }
+}
+```
+
+La duración va de 15 a 240 minutos, de 5 en 5; el precio va en pesos y acepta centavos (`900.5`); el nombre no se repite, sin importar mayúsculas ni acentos. Para apagar un servicio basta `{ "is_active": false }`; no se borran.
 
 ### Historia clínica
 
