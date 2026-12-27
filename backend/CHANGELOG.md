@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.15.0] - 2026-12-27
+
+### Agregado
+
+- **Servicios de ejemplo**: `ServiceSeeder` agrega los diez servicios del diseño, y `php artisan db:seed` lo corre junto al administrador inicial
+  - No repite ninguno ni cambia los que la clínica ya editó
+
+---
+
 ## [0.14.0] - 2026-12-27
 
 ### Agregado
