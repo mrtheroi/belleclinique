@@ -7,6 +7,7 @@ import {
   House,
   Package,
   ShieldCheck,
+  Sparkles,
   UserCog,
   Users,
   Wallet,
@@ -53,6 +54,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
   {
     label: 'Configuración',
     modules: [
+      { title: 'Servicios', to: '/servicios', icon: Sparkles, access: { kind: 'permission', module: 'services' } },
       { title: 'Usuarios', to: '/usuarios', icon: UserCog, access: { kind: 'administration' } },
       { title: 'Roles y permisos', to: '/roles', icon: ShieldCheck, access: { kind: 'administration' } },
     ],

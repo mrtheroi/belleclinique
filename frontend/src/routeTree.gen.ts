@@ -18,6 +18,7 @@ import { Route as AppExpedientesRouteImport } from './routes/_app/expedientes'
 import { Route as AppInventarioRouteImport } from './routes/_app/inventario'
 import { Route as AppReportesRouteImport } from './routes/_app/reportes'
 import { Route as AppRolesRouteImport } from './routes/_app/roles'
+import { Route as AppServiciosRouteImport } from './routes/_app/servicios'
 import { Route as AppUsuariosRouteImport } from './routes/_app/usuarios'
 import { Route as AppVentasRouteImport } from './routes/_app/ventas'
 import { Route as AppPacientesIndexRouteImport } from './routes/_app/pacientes.index'
@@ -68,6 +69,11 @@ const AppRolesRoute = AppRolesRouteImport.update({
   path: '/roles',
   getParentRoute: () => AppRoute,
 } as any)
+const AppServiciosRoute = AppServiciosRouteImport.update({
+  id: '/servicios',
+  path: '/servicios',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUsuariosRoute = AppUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/inventario': typeof AppInventarioRoute
   '/reportes': typeof AppReportesRoute
   '/roles': typeof AppRolesRoute
+  '/servicios': typeof AppServiciosRoute
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
   '/pacientes/': typeof AppPacientesIndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/inventario': typeof AppInventarioRoute
   '/reportes': typeof AppReportesRoute
   '/roles': typeof AppRolesRoute
+  '/servicios': typeof AppServiciosRoute
   '/usuarios': typeof AppUsuariosRoute
   '/ventas': typeof AppVentasRoute
   '/': typeof AppIndexRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_app/inventario': typeof AppInventarioRoute
   '/_app/reportes': typeof AppReportesRoute
   '/_app/roles': typeof AppRolesRoute
+  '/_app/servicios': typeof AppServiciosRoute
   '/_app/usuarios': typeof AppUsuariosRoute
   '/_app/ventas': typeof AppVentasRoute
   '/_app/': typeof AppIndexRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/reportes'
     | '/roles'
+    | '/servicios'
     | '/usuarios'
     | '/ventas'
     | '/pacientes/'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/reportes'
     | '/roles'
+    | '/servicios'
     | '/usuarios'
     | '/ventas'
     | '/'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_app/inventario'
     | '/_app/reportes'
     | '/_app/roles'
+    | '/_app/servicios'
     | '/_app/usuarios'
     | '/_app/ventas'
     | '/_app/'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRolesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/servicios': {
+      id: '/_app/servicios'
+      path: '/servicios'
+      fullPath: '/servicios'
+      preLoaderRoute: typeof AppServiciosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/usuarios': {
       id: '/_app/usuarios'
       path: '/usuarios'
@@ -307,6 +326,7 @@ interface AppRouteChildren {
   AppInventarioRoute: typeof AppInventarioRoute
   AppReportesRoute: typeof AppReportesRoute
   AppRolesRoute: typeof AppRolesRoute
+  AppServiciosRoute: typeof AppServiciosRoute
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppVentasRoute: typeof AppVentasRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -321,6 +341,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInventarioRoute: AppInventarioRoute,
   AppReportesRoute: AppReportesRoute,
   AppRolesRoute: AppRolesRoute,
+  AppServiciosRoute: AppServiciosRoute,
   AppUsuariosRoute: AppUsuariosRoute,
   AppVentasRoute: AppVentasRoute,
   AppIndexRoute: AppIndexRoute,
