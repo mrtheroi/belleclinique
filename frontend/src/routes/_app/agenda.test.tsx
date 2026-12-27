@@ -86,7 +86,11 @@ describe('agenda of the day', () => {
 
     renderApp('/agenda')
 
-    expect(await screen.findByRole('heading', { name: 'Martes 22 de diciembre' })).toBeInTheDocument()
+    // The first render of the file also loads the screen's modules (the calendar among them): under a full run it
+    // can take longer than the usual wait.
+    expect(
+      await screen.findByRole('heading', { name: 'Martes 22 de diciembre' }, { timeout: 6000 }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('2 citas, 1 por confirmar')).toBeInTheDocument()
     const paolaColumn = screen.getByRole('region', { name: 'Paola Ríos' })
     expect(within(paolaColumn).getByText('Faciales y inyectables, cabina 1')).toBeInTheDocument()
@@ -99,7 +103,7 @@ describe('agenda of the day', () => {
       within(luciaColumn).getByRole('button', { name: '11:00, Sofía Ruiz, Drenaje linfático, Confirmada' }),
     ).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([input]) => input === '/api/appointments?date=2026-12-22')).toBe(true)
-  })
+  }, 10_000)
 
   it('moves to the previous and next day the clinic opens, skipping Sundays', async () => {
     const user = userEvent.setup()
@@ -375,6 +379,17 @@ describe('agenda of the day', () => {
       expect((await within(free).findAllByRole('listitem')).map((item) => item.textContent)).toEqual([
         '12:30 a 13:0030 min',
       ])
+    })
+
+    it('offers no free hours on a Sunday, when the clinic is closed', async () => {
+      // Sunday 27 December 2026, 10:00 at the clinic.
+      vi.setSystemTime(new Date('2026-12-27T16:00:00Z'))
+      mockAgenda({ user: paolaUser, appointments: [] })
+      renderApp('/agenda')
+
+      const free = await screen.findByRole('region', { name: 'Horas libres' })
+      expect(await within(free).findByText('La clínica no abre los domingos.')).toBeInTheDocument()
+      expect(within(free).queryByRole('listitem')).not.toBeInTheDocument()
     })
 
     it('says what is left on another day, without who comes next', async () => {

@@ -13,7 +13,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Dependencia nueva: `react-day-picker`, en la que se basa el calendario de shadcn
 - **Panel de la agenda** con una sola columna, como en el diseño
   - «Sigue»: quién viene ahora, primero la que está en espera; solo hoy («No quedan citas por hoy.»)
-  - «Horas libres»: huecos de 30 minutos o más desde ahora, redondeado al cuarto de hora; una cita «No asistió» libera su hora («Este día ya pasó.», «No quedan huecos este día.»)
+  - «Horas libres»: huecos de 30 minutos o más desde ahora, redondeado al cuarto de hora; una cita «No asistió» libera su hora («Este día ya pasó.», «No quedan huecos este día.»); el domingo no ofrece horas («La clínica no abre los domingos.»)
 
 ---
 

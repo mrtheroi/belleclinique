@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card'
-import type { Appointment } from './agenda-api'
+import { type Appointment, calendarDay } from './agenda-api'
 import { AppointmentStatusBadge } from './appointment-status-badge'
 import { freeHours, lengthOf } from './day-grid'
 
@@ -30,7 +30,8 @@ export function DaySidePanel({
   const next =
     appointments.find((item) => item.status === 'waiting') ??
     appointments.find((item) => item.status === 'confirmed' || item.status === 'pending')
-  const gaps = day < today ? [] : freeHours(appointments, day === today ? timeNow : undefined)
+  const closed = calendarDay(day).getDay() === 0
+  const gaps = day < today || closed ? [] : freeHours(appointments, day === today ? timeNow : undefined)
 
   return (
     <aside className="space-y-4">
@@ -53,7 +54,11 @@ export function DaySidePanel({
       <PanelCard title="Horas libres">
         {gaps.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {day < today ? 'Este día ya pasó.' : 'No quedan huecos este día.'}
+            {day < today
+              ? 'Este día ya pasó.'
+              : closed
+                ? 'La clínica no abre los domingos.'
+                : 'No quedan huecos este día.'}
           </p>
         ) : (
           <ul className="space-y-1.5">
