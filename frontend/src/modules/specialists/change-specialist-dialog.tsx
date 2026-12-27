@@ -47,16 +47,16 @@ function ChangeSpecialistForm({ patient, onClose }: { patient: Patient; onClose:
   const others = specialists.filter((specialist) => specialist.id !== current?.id)
 
   const move = useMutation({
-    mutationFn: () => moveClient(patient.id, choice === NOBODY ? null : choice),
-    onSuccess: () => {
+    mutationFn: (to: { id: string; name: string } | null) => moveClient(patient.id, to?.id ?? null),
+    onSuccess: (_moved, to) => {
       void queryClient.invalidateQueries({ queryKey: ['client', patient.id] })
       void queryClient.invalidateQueries({ queryKey: ['clients'] })
       void queryClient.invalidateQueries({ queryKey: specialistsQuery.queryKey })
       onClose()
       notify(
-        chosen === undefined
+        to === null
           ? `${patient.name} quedó sin especialista a cargo`
-          : `${patient.name} ahora está a cargo de ${chosen.name}`,
+          : `${patient.name} ahora está a cargo de ${to.name}`,
       )
     },
   })
@@ -72,7 +72,13 @@ function ChangeSpecialistForm({ patient, onClose }: { patient: Patient; onClose:
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{patient.name} solo puede tener una especialista a cargo a la vez.</DialogDescription>
       </DialogHeader>
-      <RadioGroup aria-label="Especialista a cargo" value={choice} onValueChange={setChoice} className="grid gap-2">
+      <RadioGroup
+        aria-label="Especialista a cargo"
+        value={choice}
+        onValueChange={setChoice}
+        disabled={move.isPending}
+        className="grid gap-2"
+      >
         {specialists.map((specialist) => {
           const inCharge = specialist.id === current?.id
           return (
@@ -117,7 +123,7 @@ function ChangeSpecialistForm({ patient, onClose }: { patient: Patient; onClose:
         <Button type="button" variant="outline" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="button" disabled={choice === '' || move.isPending} onClick={() => move.mutate()}>
+        <Button type="button" disabled={choice === '' || move.isPending} onClick={() => move.mutate(chosen ?? null)}>
           {current === null
             ? 'Asignar especialista'
             : choice === NOBODY

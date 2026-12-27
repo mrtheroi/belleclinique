@@ -242,4 +242,35 @@ describe('specialist in charge on the file', () => {
       'No pudimos cambiar la especialista. Inténtalo de nuevo.',
     )
   })
+  it('keeps the choice while the change is being saved, and announces the one saved', async () => {
+    let moved = false
+    const fetchMock = mockFileApi(lucia, (url) =>
+      url === '/api/clients/2' && moved
+        ? { status: 200, body: clientDocument({ ...lucia, specialist: paola }) }
+        : undefined,
+    )
+    let answer: (response: Response) => void = () => undefined
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/clients/2/specialist-changes' && init?.method === 'POST'
+        ? new Promise<Response>((resolve) => {
+            answer = resolve
+          })
+        : fetchMock(input, init),
+    )
+    const user = userEvent.setup()
+    renderApp('/pacientes/2')
+
+    const card = await screen.findByRole('region', { name: 'Especialista a cargo' })
+    await user.click(within(card).getByRole('button', { name: 'Cambiar especialista' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cambiar especialista' })
+    await user.click(await within(dialog).findByRole('radio', { name: new RegExp(paola.name) }))
+    await user.click(within(dialog).getByRole('button', { name: 'Cambiar especialista' }))
+
+    expect(within(dialog).getByRole('radio', { name: 'Dejar sin especialista a cargo' })).toBeDisabled()
+    moved = true
+    answer(
+      new Response(JSON.stringify({ data: { type: 'specialist-changes', id: '7', attributes: {} } }), { status: 201 }),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(`${lucia.name} ahora está a cargo de ${paola.name}`)
+  })
 })
