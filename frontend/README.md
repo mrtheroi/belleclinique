@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.12.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.13.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -110,8 +110,10 @@ src/
 │   │   ├── area-badges.tsx              # Etiquetas de colores de las áreas
 │   │   ├── areas.ts                     # Áreas que atiende una especialista y sus nombres
 │   │   ├── change-specialist-dialog.tsx # Asignar, cambiar o quitar a la especialista a cargo de una paciente
+│   │   ├── specialist-change-history.tsx # Historial de cambios de especialista de una paciente
 │   │   ├── specialist-dialog.tsx        # Marcar, editar o quitar a una especialista: áreas, cabina y a quién pasan sus pacientes
 │   │   ├── specialist-in-charge-card.tsx # Tarjeta de la especialista a cargo en el expediente
+│   │   ├── specialist-in-charge-summary.tsx # Especialista a cargo y último cambio, en los datos personales
 │   │   └── specialist-profile-fields.tsx # Campos de áreas y cabina, al invitar y al editar
 │   └── users/
 │       ├── format-last-access.ts        # «Hace 5 minutos», «Ayer»…
