@@ -192,7 +192,7 @@ export function SignConsentDialog({ clientId, kind: fixedKind, onClose }: SignCo
         ) : (
           <>
             <ConsentText text={text.text} />
-            <SignaturePad onChange={setSignature} />
+            <SignaturePad disabled={busy} onChange={setSignature} />
             <label className="flex items-start gap-3 text-sm">
               <Checkbox
                 className="mt-0.5"

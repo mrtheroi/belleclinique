@@ -395,6 +395,11 @@ describe('consents of a patient', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: CONFIRMATION }))
     await user.click(within(dialog).getByRole('button', { name: 'Firmar consentimiento' }))
 
+    // What is on screen is what is being saved: it can be neither erased nor drawn over.
+    expect(within(dialog).getByRole('button', { name: 'Borrar' })).toBeDisabled()
+    const taken = vi.mocked(HTMLCanvasElement.prototype.toDataURL).mock.calls.length
+    draw(dialog)
+    expect(HTMLCanvasElement.prototype.toDataURL).toHaveBeenCalledTimes(taken)
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     release()
