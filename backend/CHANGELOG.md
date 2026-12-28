@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.27.0] - 2026-12-27
+
+### Agregado
+
+- **Cancelar cita**: `PATCH /api/appointments/{appointment}` con `status: cancelled` («Cancelada»)
+  - Desde `pending`, `confirmed` o `waiting`; desde cualquier otro estado responde «Esta cita ya no puede cambiar a ese estado.»
+  - No se borra nada: la cita cancelada libera su hora para otra cita y ya no aparece en `GET /api/appointments`
+  - Una cita cancelada de hoy no le da a la especialista acceso temporal al expediente
+  - La especialista no puede cancelar (403), ni sus propias citas
+
+---
+
 ## [0.26.0] - 2026-12-27
 
 ### Agregado

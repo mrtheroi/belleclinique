@@ -26,7 +26,9 @@ final class UpdateAppointmentRequest extends DocumentRequest
     {
         $user = $this->user();
 
-        return ! ($this->has('specialist_id') && $user instanceof User && $user->hasRole(Role::Specialist->value));
+        // A specialist moves her appointments along, but neither hands them to someone else nor cancels them.
+        return ! ($user instanceof User && $user->hasRole(Role::Specialist->value)
+            && ($this->has('specialist_id') || $this->input('status') === AppointmentStatus::Cancelled->value));
     }
 
     protected function resourceType(): string

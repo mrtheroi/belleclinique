@@ -81,7 +81,7 @@ final class AppointmentService
         return Appointment::query()
             ->where('specialist_id', $specialist->id)
             ->whereDate('date', $date)
-            ->whereNot('status', AppointmentStatus::NoShow)
+            ->whereNotIn('status', [AppointmentStatus::NoShow, AppointmentStatus::Cancelled])
             ->where('starts_at', '<', $endsAt)
             ->where('ends_at', '>', $startsAt)
             ->when($moving, fn ($query, Appointment $appointment) => $query->whereKeyNot($appointment->id))
@@ -112,7 +112,7 @@ final class AppointmentService
     }
 
     /**
-     * The appointments of one day, in the order they start; a specialist sees only her own.
+     * The appointments of one day, in the order they start, without the cancelled ones; a specialist sees only her own.
      *
      * @return Collection<int, Appointment>
      */
@@ -120,6 +120,7 @@ final class AppointmentService
     {
         $appointments = Appointment::query()
             ->whereDate('date', $date)
+            ->whereNot('status', AppointmentStatus::Cancelled)
             ->visibleTo($viewer)
             ->with(['client', 'service', 'specialist.specialist'])
             ->orderBy('starts_at')

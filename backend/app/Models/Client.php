@@ -139,7 +139,7 @@ class Client extends Model
                 ->select('client_id')
                 ->where('specialist_id', $viewer->id)
                 ->whereDate('date', CarbonImmutable::now(config()->string('clinic.timezone'))->toDateString())
-                ->whereNotIn('status', [AppointmentStatus::Finished, AppointmentStatus::NoShow])));
+                ->whereNotIn('status', [AppointmentStatus::Finished, AppointmentStatus::NoShow, AppointmentStatus::Cancelled])));
     }
 
     /**
