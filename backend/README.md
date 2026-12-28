@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.42.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.43.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -575,7 +575,7 @@ La duración va de 15 a 240 minutos, de 5 en 5; el precio va en pesos y acepta c
 | `PATCH` | `/api/inventory-items/{item}` | `inventory.update` |
 | `POST` | `/api/inventory-items/{item}/movements` | `inventory.update` |
 
-Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit` y `minimum`. Trae además `revision`; `stock`, el total, y `lots`, los lotes con existencia: primero el que caduca antes.
+Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit`, `minimum` y, si se vende, `price` en pesos. Trae además `revision`; `stock`, el total, y `lots`, los lotes con existencia: primero el que caduca antes.
 
 `POST /api/inventory-items/{item}/movements` responde con el artículo como queda:
 

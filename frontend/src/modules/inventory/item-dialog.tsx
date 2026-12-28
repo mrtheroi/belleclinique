@@ -36,6 +36,7 @@ export function ItemDialog({ item, onClose }: { item: InventoryItem | null; onCl
   const [type, setType] = useState<ItemType | ''>(item?.type ?? '')
   const [unit, setUnit] = useState(item?.unit ?? '')
   const [minimum, setMinimum] = useState(item === null ? '' : String(item.minimum))
+  const [price, setPrice] = useState(item?.price == null ? '' : String(item.price))
   const save = useMutation({
     networkMode: 'always',
     mutationFn: (fields: ItemFields) => (item === null ? addItem(fields) : correctItem(item.id, fields)),
@@ -55,6 +56,7 @@ export function ItemDialog({ item, onClose }: { item: InventoryItem | null; onCl
       type: type === '' ? null : type,
       unit: unit.trim(),
       minimum: minimum.trim() === '' ? null : Number(minimum),
+      price: type !== 'retail' || price.trim() === '' ? null : Number(price),
     })
   }
 
@@ -128,6 +130,22 @@ export function ItemDialog({ item, onClose }: { item: InventoryItem | null; onCl
                 <FieldError>{errors.minimum}</FieldError>
               </Field>
             </div>
+            {type === 'retail' && (
+              <Field data-invalid={errors.price !== undefined}>
+                <FieldLabel htmlFor="item-price">Precio de venta (pesos)</FieldLabel>
+                <Input
+                  id="item-price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  aria-invalid={errors.price !== undefined}
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">Sin precio no se ofrece en Ventas.</p>
+                <FieldError>{errors.price}</FieldError>
+              </Field>
+            )}
           </fieldset>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>

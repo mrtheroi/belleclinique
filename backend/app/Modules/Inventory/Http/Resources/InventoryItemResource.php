@@ -28,11 +28,15 @@ final class InventoryItemResource extends Resource
     #[\Override]
     public function toAttributes(Request $request): array
     {
+        $cents = $this->item->price_cents;
+
         return [
             'name' => $this->item->name,
             'type' => $this->item->type->value,
             'unit' => $this->item->unit,
             'minimum' => $this->item->minimum,
+            // Pesos, as the clinic writes them: 480 or 620.5.
+            'price' => $cents !== null && $cents % 100 === 0 ? intdiv($cents, 100) : ($cents === null ? null : $cents / 100),
             'revision' => $this->item->revision,
             'stock' => $this->item->availableLots->sum(fn (InventoryLot $lot): int => $lot->quantity),
             'lots' => $this->item->availableLots->map(fn (InventoryLot $lot): array => [

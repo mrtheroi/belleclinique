@@ -1,0 +1,29 @@
+# Sales and cash register
+
+Objective: fill «Ventas y caja» as in the design (version 1798475903-4800): charge services and products, and close the day's cash.
+Branch: one branch per PR, straight to `main`; Codex review after every push. Runners: Pest (backend), Vitest (frontend).
+
+## Specs
+
+- **S1 Price of what is sold.** Articles of type «Venta» have a price in pesos; the design offers for sale only the articles with a price. Assumption: without a price an article is kept in stock but not offered.
+- **S2 New sale.** «Nueva venta»: «Paciente», «Agregar servicio o producto» («Elige del catálogo», «{name}, {price}»), lines with «Quitar una unidad de X», «Agregar una unidad de X», «Eliminar X»; «Descuento» («Sin descuento», «5 %», «10 %», «15 %»), «Forma de pago» («Tarjeta», «Efectivo», «Transferencia»), «Subtotal», «Descuento», «Total», «Cobrar {total}». Empty: «Agrega un servicio o producto para cobrar.» Notice: «Venta cobrada: {total}». Offers active services, and articles with a price and stock, up to what there is.
+  - A sold product leaves the stock (design). Assumptions: it leaves the lot that expires first, never an expired one; each line keeps the name and price it was sold at; a retry after losing the answer never charges twice.
+- **S3 Sales of the day.** «Ventas de hoy»: «Folio» («V-1042») with its time, «Paciente» with what was sold, «Pago», «Total»; footer «Total del día». Tab «Nueva venta», or «Ventas» for who cannot charge.
+- **S4 Register.** «Caja abierta a las 8:55 por Claudia Mena, fondo de $2,000». The design does not show how it is opened. Assumption: someone opens it with its starting cash, one at a time, and without an open register nothing is charged.
+- **S5 «Corte de caja».** «Resumen por forma de pago», «Total cobrado»; «Conteo de efectivo» («Fondo de X más Y en ventas.»), «Efectivo esperado», «Efectivo contado», «La caja cuadra» / «Sobrante» / «Faltante», «Cerrar caja», notice «Corte de caja registrado».
+- **S6 Permissions.** See: `sales.view`; charge, open and close: `sales.create`, as in the design.
+- Open: how a mistaken sale is cancelled (the design does not show it).
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|----|-------|-------|--------|----------|
+| T1 | S1 | inline | done (0.43.0) | price of retail articles, API and dialog |
+| T2 | S4–S6 | inline · Risk item 4 | pending | backend: open and close the register |
+| T3 | S2, S3, S6 | inline · Risk item 4 | pending | backend: charge a sale |
+| T4 | S2–S4 | inline | pending | frontend: open the register, charge, sales of the day |
+| T5 | S5 | inline | pending | frontend: «Corte de caja» |
+
+## Log
+
+- **L1 (2026-12-28, user):** reports in the design come almost entirely from income, and no charge is registered yet. How to go on? Chosen: "Ventas primero". This replaces the earlier order that left sales as number 4.

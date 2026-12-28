@@ -26,12 +26,12 @@ final class InventoryController
 
     public function store(CreateInventoryItemRequest $request): JsonResponse
     {
-        return InventoryItemResource::make($this->inventory->add($request->validated()))->response()->setStatusCode(201);
+        return InventoryItemResource::make($this->inventory->add($request->item()))->response()->setStatusCode(201);
     }
 
     public function update(UpdateInventoryItemRequest $request, InventoryItem $item): InventoryItemResource
     {
-        return InventoryItemResource::make($this->inventory->correct($item, $request->validated()));
+        return InventoryItemResource::make($this->inventory->correct($item, $request->item()));
     }
 
     /**

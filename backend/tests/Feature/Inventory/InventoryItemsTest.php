@@ -31,7 +31,7 @@ it('adds an article, without stock until something comes in', function (): void 
         ->assertCreated()
         ->assertJsonPath('data.type', 'inventory-items')
         ->assertJsonPath('data.attributes', [
-            'name' => 'Toxina botulínica 100 U', 'type' => 'injectable', 'unit' => 'viales', 'minimum' => 4, 'revision' => 0, 'stock' => 0, 'lots' => [],
+            'name' => 'Toxina botulínica 100 U', 'type' => 'injectable', 'unit' => 'viales', 'minimum' => 4, 'price' => null, 'revision' => 0, 'stock' => 0, 'lots' => [],
         ]);
 });
 
@@ -48,8 +48,24 @@ it('says what is missing', function (array $attributes, array $errors): void {
     'negative minimum' => [['minimum' => -1], ['minimum' => 'Escribe un número entero, desde cero.']],
     'too high a minimum' => [['minimum' => 100001], ['minimum' => 'Escribe un mínimo menor.']],
     'too long a unit' => [['unit' => str_repeat('a', 51)], ['unit' => 'Escribe una unidad más corta.']],
+    'negative price' => [['price' => -1], ['price' => 'Escribe un precio válido, en pesos.']],
+    'less than a cent' => [['price' => 10.505], ['price' => 'Escribe un precio válido, en pesos.']],
+    'a price in words' => [['price' => 'mucho'], ['price' => 'Escribe un precio válido, en pesos.']],
     'part of a unit' => [['minimum' => 1.5], ['minimum' => 'Escribe un número entero, desde cero.']],
 ]);
+
+it('keeps what an article is sold at, until it is no longer sold', function (): void {
+    $this->actingAs($this->admin);
+    $id = $this->postJson('/api/inventory-items', document('inventory-items', ['name' => 'Protector solar', 'type' => 'retail', 'unit' => 'piezas', 'minimum' => 3, 'price' => 620.5]))
+        ->assertCreated()->assertJsonPath('data.attributes.price', 620.5)->json('data.id');
+
+    $this->patchJson("/api/inventory-items/{$id}", document('inventory-items', ['minimum' => 5], $id))
+        ->assertOk()->assertJsonPath('data.attributes.price', 620.5);
+    $this->patchJson("/api/inventory-items/{$id}", document('inventory-items', ['price' => 650], $id))
+        ->assertOk()->assertJsonPath('data.attributes.price', 650);
+    $this->patchJson("/api/inventory-items/{$id}", document('inventory-items', ['price' => null], $id))
+        ->assertOk()->assertJsonPath('data.attributes.price', null);
+});
 
 it('does not repeat a name, whatever its capitals and accents, but lets an article keep its own', function (): void {
     $item = InventoryItem::factory()->create(['name' => 'Ácido hialurónico']);

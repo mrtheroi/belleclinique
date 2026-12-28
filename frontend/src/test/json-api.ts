@@ -335,6 +335,7 @@ export type InventoryItemFixture = {
   type: 'injectable' | 'cabin' | 'retail'
   unit: string
   minimum: number
+  price: number | null
   revision: number
   stock: number
   lots: { id: string; lot: string | null; expires_on: string | null; quantity: number }[]
