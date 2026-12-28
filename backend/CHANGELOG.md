@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.36.1] - 2026-12-28
+
+### Seguridad
+
+- Actualizadas cuatro librerías con alertas de seguridad: `egulias/email-validator` 4.0.7, `league/commonmark` 2.12.0, `nesbot/carbon` 3.17.0 y `nette/utils` 4.1.7
+
+---
+
 ## [0.36.0] - 2026-12-28
 
 ### Agregado
