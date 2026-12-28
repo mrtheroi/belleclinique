@@ -50,6 +50,20 @@ function photoData(int $width = 30, int $height = 40, string $format = 'jpeg'): 
     return "data:image/{$format};base64,".base64_encode($bytes);
 }
 
+/** A blue photo of 40 × 80 with its top left corner in red, and the mark a phone leaves when it is held turned. */
+function turnedPhoto(int $orientation): string
+{
+    $image = imagecreatetruecolor(40, 80);
+    imagefill($image, 0, 0, imagecolorallocate($image, 0, 0, 255));
+    imagefilledrectangle($image, 0, 0, 19, 15, imagecolorallocate($image, 255, 0, 0));
+    ob_start();
+    imagejpeg($image, null, 100);
+    $bytes = (string) ob_get_clean();
+    $exif = "Exif\0\0MM\0*".pack('N', 8).pack('n', 1).pack('nnNnn', 0x0112, 3, 1, $orientation, 0).pack('N', 0);
+
+    return 'data:image/jpeg;base64,'.base64_encode(substr($bytes, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($bytes, 2));
+}
+
 function savePhoto(Appointment $session, string $slot = 'before/front', ?string $image = null, ?string $replaces = null): TestResponse
 {
     return test()->putJson(
@@ -93,6 +107,27 @@ it('writes the photo again without the metadata of the phone', function (): void
     expect($stored)->not->toContain('GPS')
         ->and(getimagesizefromstring($stored))->toMatchArray([0 => 30, 1 => 40, 'mime' => 'image/jpeg']);
 });
+
+it('turns the photo upright as the phone asks, before dropping that mark', function (int $orientation, array $size, array $corner): void {
+    $this->actingAs($this->admin);
+    savePhoto($this->session, image: turnedPhoto($orientation))->assertCreated();
+
+    $stored = imagecreatefromstring(Storage::disk('s3')->get(Storage::disk('s3')->allFiles()[0]));
+    expect([imagesx($stored), imagesy($stored)])->toBe($size);
+    // Where the red corner ends up, as a share of the width and the height.
+    [$x, $y] = [(int) ($corner[0] * $size[0]), (int) ($corner[1] * $size[1])];
+    $color = imagecolorsforindex($stored, imagecolorat($stored, $x, $y));
+    expect($color['red'])->toBeGreaterThan(200)->and($color['blue'])->toBeLessThan(80);
+})->with([
+    'upright' => [1, [40, 80], [.25, .1]],
+    'mirrored' => [2, [40, 80], [.75, .1]],
+    'upside down' => [3, [40, 80], [.75, .9]],
+    'mirrored upside down' => [4, [40, 80], [.25, .9]],
+    'mirrored on its side' => [5, [80, 40], [.1, .25]],
+    'on its right side' => [6, [80, 40], [.9, .25]],
+    'mirrored on its other side' => [7, [80, 40], [.9, .75]],
+    'on its left side' => [8, [80, 40], [.1, .75]],
+]);
 
 it('only takes a photo it can open, of a size it can handle', function (?string $image, string $error): void {
     $this->actingAs($this->admin);

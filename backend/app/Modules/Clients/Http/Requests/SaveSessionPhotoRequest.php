@@ -7,6 +7,7 @@ namespace App\Modules\Clients\Http\Requests;
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\Appointment;
 use App\Models\Client;
+use GdImage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Validator;
 
@@ -95,11 +96,44 @@ final class SaveSessionPhotoRequest extends DocumentRequest
             return self::UNREADABLE;
         }
 
+        $image = $this->upright($image, $bytes);
         ob_start();
         imagejpeg($image, null, 88);
         $this->jpeg = (string) ob_get_clean();
 
         return null;
+    }
+
+    /**
+     * Turns the pixels as the mark of a phone held on its side asks: the mark goes with the rest of the metadata.
+     */
+    private function upright(GdImage $image, string $bytes): GdImage
+    {
+        $stream = fopen('php://memory', 'r+b');
+        if ($stream === false) {
+            return $image;
+        }
+        fwrite($stream, $bytes);
+        rewind($stream);
+        $metadata = @exif_read_data($stream);
+        fclose($stream);
+
+        $orientation = $metadata === false ? 1 : ($metadata['Orientation'] ?? 1);
+        $degrees = match ($orientation) {
+            3 => 180,
+            5, 6 => 270,
+            7, 8 => 90,
+            default => 0,
+        };
+        $turned = $degrees === 0 ? $image : imagerotate($image, $degrees, 0);
+        $image = $turned === false ? $image : $turned;
+        if (in_array($orientation, [2, 5, 7], true)) {
+            imageflip($image, IMG_FLIP_HORIZONTAL);
+        } elseif ($orientation === 4) {
+            imageflip($image, IMG_FLIP_VERTICAL);
+        }
+
+        return $image;
     }
 
     /**
