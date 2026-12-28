@@ -5,6 +5,20 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.35.0] - 2026-12-28
+
+### Agregado
+
+- **Sesiones del paciente**: La pestaña «Sesiones» del expediente muestra cada cita en curso o terminada con su fecha, servicio, quién atendió, lote y dosis, y nota
+  - «Registrar» captura el lote, la dosis y la nota, también mientras la cita está en curso; «Editar» corrige lo ya registrado
+  - Si alguien más guardó la sesión mientras tanto, lo avisa en lugar de sobrescribirla
+
+### Cambiado
+
+- «Sesiones», «Fotos» y «Consentimientos» solo aparecen para quien puede ver expedientes
+
+---
+
 ## [0.34.0] - 2026-12-28
 
 ### Cambiado
