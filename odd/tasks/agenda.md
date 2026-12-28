@@ -21,7 +21,7 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 | T1 | S1, S2 | inline | done (PR #25, 0.18.0) | backend: appointments table, `POST /api/appointments` with its rules, `GET /api/appointments?date=` per role |
 | T2a | S4 | inline | done (PR #26, 0.19.0) | backend: state changes and reassigning («Atiende») |
 | T2b | S6 | inline | done (PR #27, 0.20.0) | backend: temporary file access during today's appointment |
-| T2c | S5 | inline | done: cancel (0.27.0, 41a8cc4), reschedule (0.28.0) | backend: cancel and reschedule |
+| T2c | S5 | inline | done: cancel (0.27.0, 41a8cc4), reschedule (0.28.0, 90a5c32) | backend: cancel and reschedule |
 | T3a | S3 | inline | done (PR #28, 0.21.0) | backend: specialists list for `appointments.view`; frontend: day view (header, columns, blocks, now line, area filter, empty states) |
 | T3b | S3 | inline | done (PR #29, 0.22.0) | frontend: date calendar and the single-column side panel («Sigue», «Horas libres») |
 | T4a | S2 | inline | done (PR #30 0.23.0, PR #31 0.23.1) | frontend: «Nueva cita» dialog (patient search, service, date, time; the only specialist or the one in charge), errors and notice |

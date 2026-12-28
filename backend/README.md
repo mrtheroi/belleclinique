@@ -461,6 +461,16 @@ Respuesta:
 - Una especialista mueve solo sus propias citas (las de otras responden 404) y no puede reasignarlas (403).
 - Mientras un paciente tiene una cita de hoy con una especialista que no está a su cargo, ella ve su expediente completo y puede escribir notas e historia clínica, hasta que la cita está Terminada, No asistió o Cancelada; no puede editar sus datos personales ni cambiar a la especialista a cargo (403). Una especialista solo agenda a los pacientes a su cargo.
 
+`POST /api/appointments/{appointment}/reschedule` la mueve a otro día, hora y especialista:
+
+```json
+{ "data": { "type": "appointments", "id": "1", "attributes": { "date": "2026-12-30", "time": "16:00", "specialist_id": "9" } } }
+```
+
+- Solo mientras está `pending` o `confirmed` («Esta cita ya no se puede reagendar.»), con las reglas de agendar para el día, la hora y la especialista; su propia hora anterior no cuenta como choque.
+- Vuelve a `pending` y conserva el servicio, la duración y el precio; la especialista a cargo del paciente no cambia.
+- La especialista no puede reagendar (403).
+
 ### Servicios
 
 | Método | Ruta | Permiso |
