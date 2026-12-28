@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Appointments\Http\Requests;
 
-use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Closure;
 
@@ -45,7 +44,7 @@ trait SchedulesInClinicHours
     protected function endsByClosing(string $attribute, mixed $value, Closure $fail): void
     {
         $minutes = is_string($value) ? self::minutes($value) : null;
-        if ($minutes !== null && $this->scheduledService() !== null && $minutes + $this->scheduledService()->duration_minutes > self::minutes(self::CLOSES_AT)) {
+        if ($minutes !== null && $this->scheduledMinutes() !== null && $minutes + $this->scheduledMinutes() > self::minutes(self::CLOSES_AT)) {
             $fail('La cita terminaría después del cierre, a las 18:00.');
         }
     }
@@ -56,6 +55,6 @@ trait SchedulesInClinicHours
         return preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $parts) === 1 ? (int) $parts[1] * 60 + (int) $parts[2] : null;
     }
 
-    /** The service whose duration must fit before closing; null while it is unknown. */
-    abstract protected function scheduledService(): ?Service;
+    /** How long the appointment lasts, which must fit before closing; null while it is unknown. */
+    abstract protected function scheduledMinutes(): ?int;
 }

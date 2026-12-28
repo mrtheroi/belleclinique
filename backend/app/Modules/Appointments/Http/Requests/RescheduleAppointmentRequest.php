@@ -6,7 +6,6 @@ namespace App\Modules\Appointments\Http\Requests;
 
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\Appointment;
-use App\Models\Service;
 use App\Models\User;
 use App\Modules\Specialists\Services\SpecialistService;
 use App\Modules\Users\Enums\Role;
@@ -35,9 +34,10 @@ final class RescheduleAppointmentRequest extends DocumentRequest
         return 'appointments';
     }
 
-    protected function scheduledService(): Service
+    /** A moved appointment keeps the duration it was booked with, even if the service changed since. */
+    protected function scheduledMinutes(): int
     {
-        return $this->appointment()->service;
+        return $this->appointment()->duration_minutes;
     }
 
     /**

@@ -77,6 +77,19 @@ it('follows the rules of booking for the new day, time and specialist', function
     'ending after closing' => ['2026-12-30', '17:30', 'time', 'La cita terminaría después del cierre, a las 18:00.'],
 ]);
 
+it('checks closing time with the duration the appointment keeps, not the one the service has now', function (): void {
+    $this->actingAs(userWithRole(Role::Administrator));
+
+    $this->service->update(['duration_minutes' => 30]);
+    $this->postJson("/api/appointments/{$this->appointment->id}/reschedule", rescheduling($this->appointment, '2026-12-30', '17:30', $this->paola))
+        ->assertJsonApiValidationErrors(['time' => 'La cita terminaría después del cierre, a las 18:00.']);
+
+    $this->service->update(['duration_minutes' => 120]);
+    $this->postJson("/api/appointments/{$this->appointment->id}/reschedule", rescheduling($this->appointment, '2026-12-30', '17:00', $this->paola))
+        ->assertOk()
+        ->assertJsonPath('data.attributes.ends_at', '18:00');
+});
+
 it('gives it only to a specialist who attends the area of its service', function (): void {
     $lucia = specialistAttending('Lucía Medina', ['body']);
 

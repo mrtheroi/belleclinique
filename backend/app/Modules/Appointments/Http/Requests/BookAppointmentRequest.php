@@ -24,9 +24,10 @@ final class BookAppointmentRequest extends DocumentRequest
 
     private ?User $specialist = null;
 
-    protected function scheduledService(): ?Service
+    /** A new appointment lasts what its service lasts. */
+    protected function scheduledMinutes(): ?int
     {
-        return $this->service;
+        return $this->service?->duration_minutes;
     }
 
     protected function resourceType(): string
