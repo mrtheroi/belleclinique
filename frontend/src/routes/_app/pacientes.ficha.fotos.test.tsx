@@ -240,6 +240,26 @@ describe('photos of a patient', () => {
 
     expect(await screen.findByRole('img', { name: 'Antes, Frente' })).toBeInTheDocument()
     expect(screen.getByText(meanwhile)).toBeInTheDocument()
+    // Once it is looked at, the message has done its work.
+    await user.click(screen.getByRole('button', { name: 'Ver foto: Antes, Frente' }))
+    expect(screen.queryByText(meanwhile)).not.toBeInTheDocument()
+  })
+
+  it('does not say a photo was not saved next to it, when only the answer was lost', async () => {
+    let list: Photo[] = []
+    mockPhotos({
+      list: () => ({ status: 200, body: { data: list.map(resource) } }),
+      save: () => {
+        list = [front]
+        return { status: 504 }
+      },
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.upload(await screen.findByLabelText('Agregar foto: Antes, Frente'), file)
+
+    expect(await screen.findByRole('img', { name: 'Antes, Frente' })).toBeInTheDocument()
+    expect(screen.queryByText('No pudimos guardar la foto. Inténtalo de nuevo.')).not.toBeInTheDocument()
   })
 
   it('shows in the open photo the one someone else left meanwhile, and replaces that one', async () => {

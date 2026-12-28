@@ -53,5 +53,11 @@ export function useSavePhoto(clientId: string, slot: PhotoSlot) {
   // Also the one still under way from before leaving the tab and coming back.
   const saving = useIsMutating({ mutationKey }) > 0
 
-  return { save, saving, failure: save.error === null ? undefined : reasonOf(save.error) }
+  return {
+    save,
+    saving,
+    failure: save.error === null ? undefined : reasonOf(save.error),
+    /** Whether the server said no, instead of not being heard. */
+    refused: Object.keys(validationErrors(save.error)).length > 0,
+  }
 }
