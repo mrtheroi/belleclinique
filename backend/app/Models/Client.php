@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -39,6 +40,8 @@ use Illuminate\Support\Str;
  * @property string|null $email
  * @property Carbon $created_at
  * @property int|null $specialist_id the user in charge of her, when someone is
+ * @property-read int $visits_count loaded by ClientService
+ * @property-read Carbon|null $visits_max_date the day of the latest visit, loaded by ClientService
  * @property-read ClinicalHistory|null $clinicalHistory
  * @property-read User|null $specialist
  */
@@ -66,6 +69,16 @@ class Client extends Model
         return $this->hasOne(ClinicalHistory::class);
     }
 
+    /**
+     * The times the clinic attended her: her finished appointments.
+     *
+     * @return HasMany<Appointment, $this>
+     */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(Appointment::class)->where('status', AppointmentStatus::Finished);
+    }
+
     public static function searchable(string $text): string
     {
         return Str::lower(Str::ascii($text));
@@ -81,6 +94,7 @@ class Client extends Model
             'birth_date' => 'date',
             'marital_status' => MaritalStatus::class,
             'has_allergies' => 'boolean',
+            'visits_max_date' => 'date',
         ];
     }
 

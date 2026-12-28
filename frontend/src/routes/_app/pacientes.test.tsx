@@ -90,6 +90,36 @@ describe('clients screen', () => {
     })
   })
 
+  it('shows how many times each patient was attended and when was the latest', async () => {
+    mockClientsApi((url) =>
+      pathOf(url) === '/api/clients'
+        ? {
+            status: 200,
+            body: clientsDocument([
+              clientFixture({ id: 1, name: 'Ana López', visits_count: 4, last_visit_on: '2026-12-22' }),
+              clientFixture({ id: 2, name: 'Berta Ruiz', visits_count: 1, last_visit_on: '2026-11-03' }),
+            ]),
+          }
+        : undefined,
+    )
+    const user = userEvent.setup()
+    renderApp('/pacientes')
+
+    const ana = (await screen.findByRole('button', { name: /Ana López/ })).closest('tr')!
+    expect(
+      within(ana)
+        .getAllByRole('cell')
+        .slice(-2)
+        .map((cell) => cell.textContent),
+    ).toEqual(['22 dic 2026', '4'])
+
+    await user.click(screen.getByRole('button', { name: /Ana López/ }))
+    expect(within(await screen.findByRole('dialog')).getByText('4 visitas')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: /Berta Ruiz/ }))
+    expect(within(await screen.findByRole('dialog')).getByText('1 visita')).toBeInTheDocument()
+  })
+
   it('shows the appointment of today still to come, or the first one when all are over', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     // Tuesday 22 December 2026, 12:20 at the clinic.

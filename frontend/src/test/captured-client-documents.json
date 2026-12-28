@@ -18,6 +18,8 @@
                 "email": "l@example.com",
                 "age": 36,
                 "registered_on": "2026-12-23",
+                "visits_count": 0,
+                "last_visit_on": null,
                 "specialist": null
             },
             "links": {
@@ -47,6 +49,8 @@
                 "email": "l@example.com",
                 "age": 36,
                 "registered_on": "2026-12-23",
+                "visits_count": 0,
+                "last_visit_on": null,
                 "specialist": null
             },
             "links": {
@@ -77,6 +81,8 @@
                     "email": "jettie.hermiston@example.com",
                     "age": 44,
                     "registered_on": "2026-12-23",
+                    "visits_count": 0,
+                    "last_visit_on": null,
                     "specialist": null
                 },
                 "links": {
@@ -101,6 +107,8 @@
                     "email": "cormier.nelle@example.org",
                     "age": 46,
                     "registered_on": "2026-12-23",
+                    "visits_count": 0,
+                    "last_visit_on": null,
                     "specialist": null
                 },
                 "links": {

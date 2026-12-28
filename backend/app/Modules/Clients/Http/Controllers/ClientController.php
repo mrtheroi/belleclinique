@@ -24,7 +24,7 @@ final class ClientController
 
     public function show(Client $client): ClientResource
     {
-        return ClientResource::make($client);
+        return ClientResource::make($this->clients->withVisits($client));
     }
 
     public function store(CreateClientRequest $request): JsonResponse

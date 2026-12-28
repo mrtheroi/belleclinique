@@ -36,6 +36,9 @@ const clientAttributes = {
   email: z.string().nullable(),
   age: z.number().nullable(),
   registered_on: z.string(),
+  // A visit is a finished appointment.
+  visits_count: z.number(),
+  last_visit_on: z.string().nullable(),
   specialist: z.object({ id: z.string(), name: z.string() }).nullable(),
 }
 

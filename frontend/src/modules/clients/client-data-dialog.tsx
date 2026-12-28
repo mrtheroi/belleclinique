@@ -147,7 +147,9 @@ export function ClientDataDialog({ client, onClose, linksToFile, onSaved }: Clie
               </Avatar>
               <div className="min-w-0">
                 <div className="truncate text-base font-medium">{client.name}</div>
-                <div className="truncate text-xs text-muted-foreground">0 visitas</div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {client.visits_count === 1 ? '1 visita' : `${client.visits_count} visitas`}
+                </div>
               </div>
             </div>
             {seesRecords &&

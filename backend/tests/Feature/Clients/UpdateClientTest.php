@@ -23,12 +23,12 @@ it('corrects the personal data of a client', function (): void {
             'data' => [
                 'type' => 'clients',
                 'id' => (string) $client->id,
-                'attributes' => [...$corrected, 'age' => 36, 'registered_on' => '2026-12-01', 'specialist' => null],
+                'attributes' => [...$corrected, 'age' => 36, 'registered_on' => '2026-12-01', 'visits_count' => 0, 'last_visit_on' => null, 'specialist' => null],
                 'links' => ['self' => url('/api/clients/'.$client->id)],
             ],
             'links' => ['self' => url('/api/clients/'.$client->id)],
         ]);
-    $this->getJson('/api/clients/'.$client->id)->assertJsonPath('data.attributes', [...$corrected, 'age' => 36, 'registered_on' => '2026-12-01', 'specialist' => null]);
+    $this->getJson('/api/clients/'.$client->id)->assertJsonPath('data.attributes', [...$corrected, 'age' => 36, 'registered_on' => '2026-12-01', 'visits_count' => 0, 'last_visit_on' => null, 'specialist' => null]);
 });
 
 it('finds the client by the corrected name', function (): void {
