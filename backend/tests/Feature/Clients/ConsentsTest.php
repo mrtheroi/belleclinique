@@ -8,7 +8,9 @@ use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
-const DRAWING = 'data:image/png;base64,iVBORw0KGgo=';
+// PNGs that can be opened: one of 1 × 1 and another of 2 × 1.
+const DRAWING = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR42mNgAAAAAgAB5Sfe/AAAAABJRU5ErkJggg==';
+const ANOTHER_DRAWING = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAAAAADRSSBWAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
 beforeEach(function (): void {
     config()->set('clinic.timezone', 'America/Mexico_City');
@@ -148,6 +150,9 @@ it('is not signed without the drawing, the confirmation or the very text that wa
     'not a drawing' => [['signature' => 'data:text/html;base64,PGI+'], ['signature' => 'Falta la firma del paciente.']],
     'an empty drawing' => [['signature' => 'data:image/png;base64,'], ['signature' => 'Falta la firma del paciente.']],
     'something else than a PNG' => [['signature' => 'data:image/png;base64,PHNjcmlwdD4='], ['signature' => 'Falta la firma del paciente.']],
+    'only the first bytes of a PNG' => [['signature' => 'data:image/png;base64,iVBORw0KGgo='], ['signature' => 'Falta la firma del paciente.']],
+    'a PNG without its drawing' => [['signature' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV'], ['signature' => 'Falta la firma del paciente.']],
+    'an image too large to be a signature' => [['signature' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAD6EAAAABCAAAAAAA3mVCAAAAG0lEQVR42u3BMQEAAADCoPVPbQwfoAAAAIC/AQ+iAAG7cm5dAAAAAElFTkSuQmCC'], ['signature' => 'La firma es demasiado grande. Bórrala y vuelve a firmar.']],
     'a drawing PostgreSQL would cut' => [['signature' => DRAWING."\0AA"], ['signature' => 'Falta la firma del paciente.']],
     'not confirmed' => [['confirmed' => false], ['confirmed' => 'Confirma que el paciente leyó el consentimiento.']],
     'no text read' => [['text_hash' => null], ['text_hash' => 'El texto cambió desde que se leyó. Vuelve a leerlo antes de firmar.']],
@@ -203,7 +208,7 @@ it('keeps one consent when the same signature is sent again, as after losing the
     $first = signConsent($this->client, 'photos')->assertCreated()->json('data.id');
 
     signConsent($this->client, 'photos')->assertCreated()->assertJsonPath('data.id', $first);
-    signConsent($this->client, 'photos', ['signature' => 'data:image/png;base64,iVBORw0KGgoAAAA='])->assertCreated();
+    signConsent($this->client, 'photos', ['signature' => ANOTHER_DRAWING])->assertCreated();
     $this->assertDatabaseCount('consents', 2);
 });
 
