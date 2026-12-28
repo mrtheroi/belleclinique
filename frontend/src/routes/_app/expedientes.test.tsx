@@ -100,6 +100,15 @@ describe('records screen', () => {
     expect((await rows()).map((cells) => cells[1])).toEqual(['Completa', 'Pendiente', 'Pendiente'])
   })
 
+  it('is closed to who cannot see the records, instead of calling pending what it does not know', async () => {
+    const fetchMock = mockRecords({ user: { role: 'Asistente', permissions: ['clients.view'] } })
+    renderApp('/expedientes')
+
+    expect(await screen.findByText('No tienes acceso a esta pantalla.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/clients'))).toBe(false)
+  })
+
   it('finds a patient by name or phone without changing how many histories are pending', async () => {
     const fetchMock = mockRecords({
       list: (params) => ({

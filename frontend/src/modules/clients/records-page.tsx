@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ListPager } from '@/components/list-pager'
 import { PageHeader } from '@/components/page-header'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
+import { ApiError } from '@/lib/api-client'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
@@ -15,12 +16,14 @@ export function RecordsPage() {
   const [pageNumber, setPageNumber] = useState(1)
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search.trim(), SEARCH_DELAY_MS)
-  const { data: page, error } = useQuery(clientsQuery(pageNumber, term))
+  // The list also answers without this permission, but leaves out what this screen is about.
+  const seesRecords = can(me, 'records.view')
+  const { data: page, error } = useQuery({ ...clientsQuery(pageNumber, term), enabled: seesRecords })
   // Counts every patient, also while a search narrows the list.
-  const { data: pending } = useQuery(pendingHistoriesQuery)
+  const { data: pending } = useQuery({ ...pendingHistoriesQuery, enabled: seesRecords })
 
-  if (error !== null) {
-    return <ScreenLoadError title="Expedientes clínicos" error={error} />
+  if (!seesRecords || error !== null) {
+    return <ScreenLoadError title="Expedientes clínicos" error={error ?? new ApiError(403, null)} />
   }
 
   const subtitle =
