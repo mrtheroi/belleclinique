@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.36.0] - 2026-12-28
+
+### Agregado
+
+- **Consentimientos firmados en pantalla**: los tres del formato en papel (procedimiento, fotografías y colocación de producto), con su texto ya lleno para leerlo antes de firmar
+  - El texto y la firma se guardan tal como se firmaron; un consentimiento firmado no se cambia ni se borra
+  - La firma debe ser una imagen PNG que se pueda abrir; requiere la extensión `gd` de PHP
+  - Requiere correr las migraciones (tabla `consents`) y configurar `CLINIC_PHYSICIAN_NAME` y `CLINIC_PHYSICIAN_LICENSE`
+
+---
+
 ## [0.35.0] - 2026-12-28
 
 ### Cambiado

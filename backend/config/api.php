@@ -7,6 +7,6 @@ return [
     /*
     | The API version, following Semantic Versioning. Keep it in step with CHANGELOG.md.
     */
-    'version' => env('API_VERSION', '0.35.0'),
+    'version' => env('API_VERSION', '0.36.0'),
 
 ];

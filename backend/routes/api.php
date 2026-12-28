@@ -7,6 +7,7 @@ use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Clients\Http\Controllers\ClientController;
 use App\Modules\Clients\Http\Controllers\ClientNoteController;
 use App\Modules\Clients\Http\Controllers\ClinicalHistoryController;
+use App\Modules\Clients\Http\Controllers\ConsentController;
 use App\Modules\Clients\Http\Controllers\TreatmentSessionController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
@@ -43,6 +44,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/clients/{client}/notes', [ClientNoteController::class, 'store'])->middleware('can:records.create');
     Route::get('/clients/{client}/sessions', [TreatmentSessionController::class, 'index'])->middleware('can:records.view');
     Route::put('/clients/{client}/sessions/{session}', [TreatmentSessionController::class, 'update'])->middleware('can:records.create')->whereNumber('session');
+    Route::get('/clients/{client}/consents', [ConsentController::class, 'index'])->middleware('can:records.view');
+    Route::get('/clients/{client}/consents/{consent}', [ConsentController::class, 'show'])->middleware('can:records.view')->whereNumber('consent');
+    Route::post('/clients/{client}/consents', [ConsentController::class, 'store'])->middleware('can:records.create');
+    Route::post('/clients/{client}/consents/preview', [ConsentController::class, 'preview'])->middleware('can:records.create');
     Route::get('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'show'])->middleware('can:records.view');
     Route::put('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'update'])->middleware('can:records.create');
 
