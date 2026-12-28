@@ -219,6 +219,17 @@ it('keeps the file of a photo that was recorded, though the answer of the databa
     expect(Storage::disk('s3')->allFiles())->toBe(DB::table('session_photos')->pluck('path')->all())->toHaveCount(1);
 });
 
+it('deletes the replaced file though the answer of the database was lost', function (): void {
+    $this->actingAs($this->admin);
+    $first = savePhoto($this->session)->json('data.id');
+    $old = Storage::disk('s3')->allFiles()[0];
+    Event::listen(TransactionCommitted::class, fn () => throw new RuntimeException('Connection lost'));
+
+    savePhoto($this->session, replaces: $first)->assertServerError();
+    expect(Storage::disk('s3')->allFiles())->toBe(DB::table('session_photos')->pluck('path')->all())
+        ->toHaveCount(1)->not->toContain($old);
+});
+
 it('reports an old file that could not be deleted, as nothing else would tell it is still there', function (): void {
     Exceptions::fake();
     $this->actingAs($this->admin);

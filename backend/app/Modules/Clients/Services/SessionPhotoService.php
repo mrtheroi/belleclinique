@@ -63,11 +63,13 @@ final class SessionPhotoService
 
         // Stored before it is recorded: a row never points to a file that is not there.
         $path = "session-photos/{$session->id}/".Str::uuid().'.jpg';
+        $oldPath = null;
+
         try {
             // Laravel Cloud sets the disk up so that a failure only answers false, whatever config/filesystems.php says.
             throw_unless($this->storage()->put($path, $jpeg), RuntimeException::class, 'The photo could not be stored.');
 
-            [$photo, $oldPath] = DB::transaction(function () use ($session, $actor, $moment, $angle, $path, $replaces): array {
+            $photo = DB::transaction(function () use ($session, $actor, $moment, $angle, $path, $replaces, &$oldPath): SessionPhoto {
                 Appointment::query()->lockForNoKeyUpdate()->findOrFail($session->id);
                 $current = SessionPhoto::query()->where(['appointment_id' => $session->id, 'moment' => $moment, 'angle' => $angle])->first();
                 if (($current === null ? null : (string) $current->id) !== $replaces) {
@@ -76,6 +78,8 @@ final class SessionPhotoService
                 if ($current !== null && ! $actor->can('records.update')) {
                     throw new AuthorizationException;
                 }
+                // Kept outside: if it is recorded and the answer is lost, nothing else says which file was replaced.
+                $oldPath = $current?->path;
                 $current?->delete();
 
                 $photo = new SessionPhoto;
@@ -86,15 +90,16 @@ final class SessionPhotoService
                 $photo->uploadedBy()->associate($actor);
                 $photo->save();
 
-                return [$photo, $current?->path];
+                return $photo;
             });
         } catch (Throwable $exception) {
             $this->discard($path);
 
             throw $exception;
-        }
-        if ($oldPath !== null) {
-            $this->discard($oldPath);
+        } finally {
+            if ($oldPath !== null) {
+                $this->discard($oldPath);
+            }
         }
 
         return $photo;
