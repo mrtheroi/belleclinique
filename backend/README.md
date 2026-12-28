@@ -431,7 +431,7 @@ Respuesta:
     "attributes": {
       "date": "2026-12-29", "starts_at": "11:00", "ends_at": "11:45", "duration_minutes": 45, "price": 1400, "status": "pending",
       "client_id": "12", "client_name": "Ana López", "service_id": "3", "service_name": "Peeling químico", "area": "facial",
-      "specialist_id": "7", "specialist_name": "Paola Ríos", "room": "Cabina 2"
+      "specialist_id": "7", "specialist_name": "Paola Ríos", "room": "Cabina 2", "can_view_client": true
     },
     "links": { "self": "http://localhost:8000/api/appointments/1" }
   },
@@ -439,6 +439,7 @@ Respuesta:
 }
 ```
 
+- `can_view_client` dice si quien consulta puede abrir el expediente del paciente, con la misma regla que protege el expediente: `clients.view` y, para la especialista, el acceso temporal el día de la cita hasta que termina.
 - Fecha y hora van en el reloj de la clínica (`CLINIC_TIMEZONE`). Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados.
 - La cita copia la duración y el precio del servicio: si el servicio cambia después, la cita conserva los suyos.
 - La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) libera su hora.
