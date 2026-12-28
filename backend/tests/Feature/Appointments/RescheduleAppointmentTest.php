@@ -73,6 +73,7 @@ it('follows the rules of booking for the new day, time and specialist', function
 })->with([
     'a past day' => ['2026-12-27', '11:00', 'date', 'Elige una fecha.'],
     'a Sunday' => ['2027-01-03', '11:00', 'date', 'La clínica no abre los domingos.'],
+    'a time today that already passed' => ['2026-12-28', '09:45', 'time', 'Esa hora ya pasó. Elige una más tarde.'],
     'off the quarter' => ['2026-12-30', '11:10', 'time', 'Elige una hora.'],
     'ending after closing' => ['2026-12-30', '17:30', 'time', 'La cita terminaría después del cierre, a las 18:00.'],
 ]);

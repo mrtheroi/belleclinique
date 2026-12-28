@@ -48,7 +48,7 @@ final class RescheduleAppointmentRequest extends DocumentRequest
         return [
             'specialist_id' => ['required', 'string', $this->attendingSpecialist(...)],
             'date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.$this->today(), $this->openDay(...)],
-            'time' => ['bail', 'required', 'date_format:H:i', $this->openSlot(...), $this->endsByClosing(...)],
+            'time' => ['bail', 'required', 'date_format:H:i', $this->openSlot(...), $this->notPast(...), $this->endsByClosing(...)],
         ];
     }
 
