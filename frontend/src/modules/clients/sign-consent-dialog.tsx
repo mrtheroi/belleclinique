@@ -64,10 +64,11 @@ export function SignConsentDialog({ clientId, kind: fixedKind, onClose }: SignCo
       queryClient.setQueryData(queryKey, (consents) =>
         consents === undefined ? undefined : [consent, ...consents.filter(({ id }) => id !== consent.id)],
       )
-      void queryClient.invalidateQueries({ queryKey })
       notify('Consentimiento firmado')
       onClose()
     },
+    // Also when it fails: it may have been saved and only the answer lost.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: consentsQuery(clientId).queryKey }),
   })
   const text = preview.data
   const busy = preview.isPending || sign.isPending
@@ -118,8 +119,9 @@ export function SignConsentDialog({ clientId, kind: fixedKind, onClose }: SignCo
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
         className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl"
-        // A touch outside while signing must not lose the signature.
+        // Neither a touch outside nor Escape may lose the signature.
         onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => text !== undefined && event.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle>{fixedKind === undefined ? 'Nuevo consentimiento' : KINDS[fixedKind]}</DialogTitle>

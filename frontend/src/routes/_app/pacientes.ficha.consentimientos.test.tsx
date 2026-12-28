@@ -322,6 +322,38 @@ describe('consents of a patient', () => {
     expect(await screen.findByText('Consentimiento firmado')).toBeInTheDocument()
   })
 
+  it('asks for the list again when the answer is lost, as it may have been saved', async () => {
+    let list: Consent[] = [photos]
+    mockConsents({
+      list: () => ({ status: 200, body: { data: list.map((consent) => resource(consent)) } }),
+      sign: () => {
+        list = [toxin, photos]
+        return { status: 500 }
+      },
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    const dialog = await readProcedure(user)
+    draw(dialog)
+    await user.click(within(dialog).getByRole('checkbox', { name: CONFIRMATION }))
+    await user.click(within(dialog).getByRole('button', { name: 'Firmar consentimiento' }))
+    await within(dialog).findByText('No pudimos guardar el consentimiento. Inténtalo de nuevo.')
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    expect(await screen.findByRole('cell', { name: toxin.title })).toBeInTheDocument()
+  })
+
+  it('does not lose the signature by pressing Escape', async () => {
+    mockConsents()
+    const user = userEvent.setup()
+    await openTab(user)
+    const dialog = await readProcedure(user)
+    draw(dialog)
+    await user.keyboard('{Escape}')
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
   it('stays open while it is being signed, and does not close by touching outside', async () => {
     let release: () => void = () => {}
     const pending = new Promise<void>((resolve) => {
