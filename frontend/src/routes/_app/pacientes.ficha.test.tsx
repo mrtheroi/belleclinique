@@ -56,6 +56,7 @@ function mockClientApi(
     if (pathOf(url) === '/api/appointments') return { status: 200, body: appointmentsDocument(appointments) }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(user) }
     if (pathOf(url) === `/api/clients/${client.id}/sessions`) return { status: 200, body: { data: [] } }
+    if (pathOf(url) === `/api/clients/${client.id}/consents`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === `/api/clients/${client.id}/notes`) return { status: 200, body: notes }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
     if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([client]) }
@@ -203,7 +204,7 @@ describe('client file', () => {
     await user.click(screen.getByRole('tab', { name: 'Fotos' }))
     expect(await screen.findByText('Todavía no hay fotos.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Consentimientos' }))
-    expect(await screen.findByText('Todavía no hay consentimientos firmados.')).toBeInTheDocument()
+    expect(await screen.findByText('Por firmar')).toBeInTheDocument()
   })
 
   it('shows the evolution notes, newest first, with their date and author', async () => {

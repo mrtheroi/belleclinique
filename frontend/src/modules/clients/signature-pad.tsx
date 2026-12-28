@@ -5,8 +5,14 @@ import { Button } from '@/components/ui/button'
 const WIDTH = 600
 const HEIGHT = 150
 
+type SignaturePadProps = {
+  onChange: (signature: string | null) => void
+  /** While the drawing is being saved, so what is on screen stays what was sent. */
+  disabled?: boolean
+}
+
 /** «Firma del paciente»: drawn with the finger, a pen or the mouse; hands over the drawing as a PNG. */
-export function SignaturePad({ onChange }: { onChange: (signature: string | null) => void }) {
+export function SignaturePad({ onChange, disabled = false }: SignaturePadProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
   const drawn = useRef(false)
@@ -27,6 +33,7 @@ export function SignaturePad({ onChange }: { onChange: (signature: string | null
           type="button"
           size="sm"
           variant="ghost"
+          disabled={disabled}
           onClick={() => {
             canvas.current?.getContext('2d')?.clearRect(0, 0, WIDTH, HEIGHT)
             drawn.current = false
@@ -44,6 +51,7 @@ export function SignaturePad({ onChange }: { onChange: (signature: string | null
         aria-label="Área de firma"
         className="h-36 w-full touch-none rounded-md border border-dashed border-input bg-muted"
         onPointerDown={(event) => {
+          if (disabled) return
           drawing.current = true
           event.currentTarget.setPointerCapture(event.pointerId)
           const pen = event.currentTarget.getContext('2d')
@@ -62,6 +70,7 @@ export function SignaturePad({ onChange }: { onChange: (signature: string | null
           drawn.current = true
         }}
         onPointerUp={(event) => {
+          if (!drawing.current) return
           drawing.current = false
           if (drawn.current) onChange(event.currentTarget.toDataURL('image/png'))
         }}

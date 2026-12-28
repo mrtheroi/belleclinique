@@ -22,6 +22,7 @@ import { warnings } from './clinical-history-form'
 import { ClientNotesCard } from './client-notes-card'
 import { SpecialistInChargeCard } from '@/modules/specialists/specialist-in-charge-card'
 import { clientQuery, formatPhone } from './clients-api'
+import { ConsentsTab } from './consents-tab'
 import { TreatmentSessionsTab } from './treatment-sessions-tab'
 
 function EmptyTab({ children }: { children: string }) {
@@ -177,7 +178,7 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           <EmptyTab>Todavía no hay fotos.</EmptyTab>
         </TabsContent>
         <TabsContent value="consentimientos">
-          <EmptyTab>Todavía no hay consentimientos firmados.</EmptyTab>
+          <ConsentsTab clientId={clientId} canSign={can(me, 'records.create')} />
         </TabsContent>
       </Tabs>
       <ClientDataDialog

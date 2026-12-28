@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.37.0] - 2026-12-28
+
+### Agregado
+
+- **Consentimientos del paciente**: La pestaña «Consentimientos» del expediente muestra los firmados con su fecha, y avisa mientras falte el de fotografías
+  - «Nuevo consentimiento» llena el de procedimiento, fotografías o colocación de producto; el paciente lee el texto y firma en la pantalla
+  - «Ver» abre el texto y la firma tal como quedaron
+
+---
+
 ## [0.36.1] - 2026-12-28
 
 ### Cambiado
