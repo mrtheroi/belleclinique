@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.41.0] - 2026-12-28
+
+### Agregado
+
+- **Inventario**: Artículos con tipo, unidad y mínimo, y su existencia por lote y caducidad (`/api/inventory-items`)
+- **Movimientos de inventario**: Entradas y salidas con su motivo, sobre el lote que corresponde; queda registrado quién las hizo
+  - Si la existencia cambió mientras se registraba, avisa en lugar de contar dos veces
+  - Requiere correr las migraciones (tablas `inventory_items`, `inventory_lots` e `inventory_movements`)
+
+---
+
 ## [0.40.0] - 2026-12-28
 
 ### Agregado
