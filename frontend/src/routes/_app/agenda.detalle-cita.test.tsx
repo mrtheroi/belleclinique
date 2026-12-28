@@ -173,6 +173,25 @@ describe('appointment detail', () => {
     expect(sentDocument(patch?.[1])).toMatchObject({ data: { attributes: { specialist_id: '13' } } })
   }, 10_000)
 
+  it('keeps showing who attends it when she no longer attends the area', async () => {
+    const user = userEvent.setup()
+    // Laura left the clinic: she is no longer among the specialists, but her appointment still is hers.
+    mockDetail({
+      appointments: [appointment({ specialist_id: 20, specialist_name: 'Laura Pérez', room: 'Cabina 5' })],
+    })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    const attends = within(dialog).getByRole('combobox', { name: 'Atiende' })
+    expect(attends).toHaveTextContent('Laura Pérez')
+    await user.click(attends)
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      'Laura Pérez',
+      'Paola Ríos',
+      'Mariana Ortega',
+    ])
+  }, 10_000)
+
   it('shows what the server refuses', async () => {
     const user = userEvent.setup()
     mockDetail({

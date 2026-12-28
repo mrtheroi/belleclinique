@@ -117,6 +117,10 @@ function AppointmentDetail({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      {!attending.some((specialist) => specialist.id === appointment.specialist_id) && (
+                        // She no longer attends the area (or left the clinic), yet the appointment is still hers.
+                        <SelectItem value={appointment.specialist_id}>{appointment.specialist_name}</SelectItem>
+                      )}
                       {attending.map((specialist) => (
                         <SelectItem key={specialist.id} value={specialist.id}>
                           {busyUntil(others, specialist.id, appointment.starts_at, appointment.duration_minutes) !==
