@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.41.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.42.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 

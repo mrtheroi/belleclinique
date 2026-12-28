@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.41.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.42.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -62,7 +62,8 @@ El backend revisa el permiso de cada petición; la tabla dice dónde aparece el 
 | `/pacientes/$clientId` | Expediente: historia clínica y notas de evolución | `clients.view` (historia y notas con `records.view`) |
 | `/pacientes/$clientId/historia` | Captura de la historia clínica | `records.create` |
 | `/expedientes` | Avance de los expedientes: historia clínica y consentimientos pendientes | `clients.view` y `records.view` |
-| `/ventas`, `/inventario`, `/reportes` | Próximamente | el permiso `.view` del módulo |
+| `/inventario` | Existencias por lote y movimientos | `inventory.view` (agregar artículos con `inventory.create`; corregirlos y registrar movimientos con `inventory.update`) |
+| `/ventas`, `/reportes` | Próximamente | el permiso `.view` del módulo |
 
 ## Arquitectura
 

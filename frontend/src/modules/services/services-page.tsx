@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { searchable } from '@/lib/searchable'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
 import { validationErrors } from '@/lib/validation-errors'
@@ -17,14 +18,6 @@ import { specialistsQuery } from '@/modules/specialists/specialists-api'
 import { ServiceDialog } from './service-dialog'
 import { type Service, type ServiceFields, addService, servicesQuery, updateService } from './services-api'
 import { ServicesTable } from './services-table'
-
-/** «Valoración» and «VALORACION» are the same search. */
-function searchable(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
 
 const EVERY_AREA = 'all'
 
