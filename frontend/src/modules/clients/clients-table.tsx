@@ -6,7 +6,7 @@ import { UserIdentity } from '@/components/user-identity'
 import type { Appointment } from '@/modules/agenda/agenda-api'
 import { AppointmentStatusBadge } from '@/modules/agenda/appointment-status-badge'
 import { appointmentOfToday } from '@/modules/agenda/today-appointment'
-import { type Client, formatPhone } from './clients-api'
+import { type Client, formatPhone, formatShortDate } from './clients-api'
 
 type ClientsTableProps = {
   clients: Client[]
@@ -77,9 +77,10 @@ export function ClientsTable({
                   )}
                 </TableCell>
               )}
-              {/* Visits come from finished appointments, which the list does not count yet. */}
-              <TableCell>Primera visita</TableCell>
-              <TableCell className="pr-6 text-right tabular-nums">0</TableCell>
+              <TableCell>
+                {client.last_visit_on === null ? 'Primera visita' : formatShortDate(client.last_visit_on)}
+              </TableCell>
+              <TableCell className="pr-6 text-right tabular-nums">{client.visits_count}</TableCell>
             </TableRow>
           ))}
         </TableBody>

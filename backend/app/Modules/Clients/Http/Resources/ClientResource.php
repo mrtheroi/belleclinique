@@ -45,6 +45,8 @@ final class ClientResource extends Resource
             'email' => $this->client->email,
             'age' => $this->client->age(),
             'registered_on' => $this->client->registeredOn(),
+            'visits_count' => $this->client->visits_count,
+            'last_visit_on' => $this->client->visits_max_date?->toDateString(),
             'specialist' => $this->client->specialist === null
                 ? null
                 : ['id' => (string) $this->client->specialist->id, 'name' => $this->client->specialist->name],

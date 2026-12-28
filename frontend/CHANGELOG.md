@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.33.0] - 2026-12-28
+
+### Agregado
+
+- **Visitas**: La lista de pacientes muestra la fecha de la última visita y cuántas lleva cada paciente, y «Datos personales» también dice cuántas
+  - Una visita es una cita «Terminada»; sin ninguna, sigue diciendo «Primera visita»
+
+---
+
 ## [0.32.1] - 2026-12-28
 
 ### Corregido

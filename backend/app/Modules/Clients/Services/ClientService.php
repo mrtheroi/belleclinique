@@ -16,7 +16,7 @@ final class ClientService
      */
     public function register(array $personalData): Client
     {
-        return Client::query()->create($personalData);
+        return $this->withVisits(Client::query()->create($personalData));
     }
 
     /**
@@ -26,7 +26,15 @@ final class ClientService
     {
         $client->update($personalData);
 
-        return $client;
+        return $this->withVisits($client);
+    }
+
+    /**
+     * Loads how many times she has been attended and when was the latest.
+     */
+    public function withVisits(Client $client): Client
+    {
+        return $client->loadCount('visits')->loadMax('visits', 'date');
     }
 
     /**
@@ -38,6 +46,7 @@ final class ClientService
         $digits = preg_replace('/\D/', '', $search) ?? '';
 
         return Client::query()->visibleTo($viewer)->with('specialist')
+            ->withCount('visits')->withMax('visits', 'date')
             ->when($isPhone, fn (Builder $query) => $query->whereRaw("phone like ? escape '\\'", [self::escapeLike($digits).'%']))
             ->when($search !== '' && ! $isPhone, fn (Builder $query) => $query->whereRaw(
                 "search_name like ? escape '\\'", ['%'.self::escapeLike(Client::searchable($search)).'%']
