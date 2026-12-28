@@ -36,6 +36,35 @@ describe('app shell', () => {
     }
   })
 
+  it('offers «Expedientes» only to who can also see the patients it lists', async () => {
+    mockApi((url) =>
+      url.startsWith('/api/me')
+        ? { status: 200, body: meDocument({ ...adminUser, role: 'Asistente', permissions: ['records.view'] }) }
+        : undefined,
+    )
+    renderApp('/')
+
+    const menu = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(within(menu).queryByRole('link', { name: 'Expedientes' })).not.toBeInTheDocument()
+  })
+
+  it('leaves «Expedientes» out of the menu of a specialist, whose patients are all in «Pacientes»', async () => {
+    const permissions = ['appointments.view', 'clients.view', 'records.view']
+    mockApi((url) =>
+      url.startsWith('/api/me')
+        ? { status: 200, body: meDocument({ ...adminUser, role: 'Especialista', permissions }) }
+        : undefined,
+    )
+    renderApp('/')
+
+    const menu = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Inicio', 'Agenda', 'Pacientes'])
+  })
+
   it('shows the signed-in user with their role at the foot of the menu, as in the design', async () => {
     mockSignedIn()
 

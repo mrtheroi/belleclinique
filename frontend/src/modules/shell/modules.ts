@@ -13,14 +13,19 @@ import {
   Wallet,
 } from 'lucide-react'
 
-/** Who sees a module: everyone, only Administración, or roles with that module's view permission. */
-export type ModuleAccess = { kind: 'everyone' } | { kind: 'administration' } | { kind: 'permission'; module: string }
+/** Who sees a module: everyone, only Administración, or roles with the view permission of all it shows. */
+export type ModuleAccess =
+  | { kind: 'everyone' }
+  | { kind: 'administration' }
+  | { kind: 'permission'; module: string; alsoNeeds?: string }
 
 export type AppModule = {
   title: string
   to: NonNullable<LinkProps['to']>
   icon: LucideIcon
   access: ModuleAccess
+  /** Left out for a specialist, who has the same patients in another module. */
+  notForSpecialists?: true
 }
 
 export type ModuleGroup = {
@@ -39,7 +44,8 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         title: 'Expedientes',
         to: '/expedientes',
         icon: ClipboardPlus,
-        access: { kind: 'permission', module: 'records' },
+        access: { kind: 'permission', module: 'records', alsoNeeds: 'clients' },
+        notForSpecialists: true,
       },
     ],
   },
@@ -63,10 +69,13 @@ export const MODULE_GROUPS: ModuleGroup[] = [
 
 /** The menu groups this user can see, without empty groups. */
 export function visibleModuleGroups(user: { role: string | null; permissions: string[] }): ModuleGroup[] {
-  const canSee = ({ access }: AppModule): boolean => {
+  const canSee = ({ access, notForSpecialists }: AppModule): boolean => {
+    if (notForSpecialists && user.role === 'Especialista') return false
     if (access.kind === 'everyone' || user.role === 'Administración') return true
     if (access.kind === 'administration') return false
-    return user.permissions.includes(`${access.module}.view`)
+    return [access.module, access.alsoNeeds].every(
+      (module) => module === undefined || user.permissions.includes(`${module}.view`),
+    )
   }
   return MODULE_GROUPS.map((group) => ({ ...group, modules: group.modules.filter(canSee) })).filter(
     (group) => group.modules.length > 0,

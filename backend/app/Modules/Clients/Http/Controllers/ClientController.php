@@ -19,12 +19,14 @@ final class ClientController
 
     public function index(ListClientsRequest $request): AnonymousResourceCollection
     {
-        return ClientResource::collection($this->clients->list($request->viewer(), $request->pageNumber(), $request->pageSize(), $request->search()));
+        return ClientResource::collection($this->clients->list(
+            $request->viewer(), $request->pageNumber(), $request->pageSize(), $request->search(), $request->onlyIncompleteHistories(),
+        ));
     }
 
     public function show(Client $client): ClientResource
     {
-        return ClientResource::make($this->clients->withVisits($client));
+        return ClientResource::make($this->clients->withSummary($client));
     }
 
     public function store(CreateClientRequest $request): JsonResponse

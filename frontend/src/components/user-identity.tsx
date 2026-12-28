@@ -3,7 +3,7 @@ import { initials } from '@/lib/initials'
 
 type UserIdentityProps = {
   name: string
-  detail: string
+  detail?: string
 }
 
 export function UserIdentity({ name, detail }: UserIdentityProps) {
@@ -16,7 +16,7 @@ export function UserIdentity({ name, detail }: UserIdentityProps) {
       </Avatar>
       <div className="min-w-0 text-left">
         <div className="truncate font-medium">{name}</div>
-        <div className="truncate text-xs text-muted-foreground">{detail}</div>
+        {detail !== undefined && <div className="truncate text-xs text-muted-foreground">{detail}</div>}
       </div>
     </div>
   )

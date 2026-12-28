@@ -5,6 +5,8 @@ import { requestDocument, resourceSchema } from '@/lib/json-api'
 
 export const CLIENTS_PAGE_SIZE = 25
 
+export const SEARCH_DELAY_MS = 300
+
 export const SEXES = ['female', 'male'] as const
 export type Sex = (typeof SEXES)[number]
 
@@ -29,9 +31,12 @@ const clientAttributes = {
   language: z.string().nullable(),
   religion: z.string().nullable(),
   address: z.string().nullable(),
-  // Only people who can see the clinical records get the allergies; null means nobody asked yet.
+  // Only people who can see the clinical records get these four. Null allergies: nobody asked yet.
   has_allergies: z.boolean().nullable().optional(),
   allergies: z.string().nullable().optional(),
+  // Null while nobody has started it.
+  clinical_history_status: z.enum(['draft', 'complete']).nullable().optional(),
+  photos_consent_signed: z.boolean().optional(),
   phone: z.string(),
   email: z.string().nullable(),
   age: z.number().nullable(),
@@ -74,6 +79,15 @@ export function clientsQuery(pageNumber: number, search = '') {
     },
   })
 }
+
+/** How many patients still need their clinical history completed. */
+export const pendingHistoriesQuery = queryOptions({
+  queryKey: ['clients', 'pending-histories'],
+  queryFn: async (): Promise<number> => {
+    const query = new URLSearchParams({ 'filter[clinical_history]': 'incomplete', 'page[size]': '1' })
+    return clientsDocumentSchema.parse(await apiRequest(`/api/clients?${query.toString()}`)).meta.page.total
+  },
+})
 
 /** A ten-digit phone the way people read it: 55 1234 5678. */
 export function formatPhone(phone: string): string {

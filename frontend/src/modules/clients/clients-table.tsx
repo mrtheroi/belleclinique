@@ -1,11 +1,10 @@
-import { TriangleAlert } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { UserIdentity } from '@/components/user-identity'
 import type { Appointment } from '@/modules/agenda/agenda-api'
 import { AppointmentStatusBadge } from '@/modules/agenda/appointment-status-badge'
 import { appointmentOfToday } from '@/modules/agenda/today-appointment'
+import { AllergiesCell } from './allergies-cell'
 import { type Client, formatPhone, formatShortDate } from './clients-api'
 
 type ClientsTableProps = {
@@ -55,16 +54,7 @@ export function ClientsTable({
               <TableCell className="tabular-nums">{formatPhone(client.phone)}</TableCell>
               {showAllergies && (
                 <TableCell>
-                  {client.has_allergies === true ? (
-                    <Badge variant="danger">
-                      <TriangleAlert />
-                      {client.allergies}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      {client.has_allergies === false ? 'Ninguna' : 'Sin preguntar'}
-                    </span>
-                  )}
+                  <AllergiesCell client={client} />
                 </TableCell>
               )}
               <TableCell>

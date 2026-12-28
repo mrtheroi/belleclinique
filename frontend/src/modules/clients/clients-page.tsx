@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Search, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { ListPager } from '@/components/list-pager'
 import { PageHeader } from '@/components/page-header'
 import { ScreenLoadError } from '@/components/system/screen-load-error'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
@@ -15,11 +13,10 @@ import { can } from '@/modules/auth/can'
 import { appointmentsQuery, clinicClock } from '@/modules/agenda/agenda-api'
 import { useNow } from '@/modules/agenda/use-now'
 import { ClientDataDialog } from './client-data-dialog'
-import { type Client, clientsQuery, registerClient } from './clients-api'
+import { ClientSearch, NobodyFound } from './client-search'
+import { type Client, clientsQuery, registerClient, SEARCH_DELAY_MS } from './clients-api'
 import { ClientsTable } from './clients-table'
 import { NewClientDialog, type NewClientErrors } from './new-client-dialog'
-
-const SEARCH_DELAY_MS = 300
 
 export function ClientsPage() {
   const { data: me } = useSuspenseQuery(currentUserQuery)
@@ -66,20 +63,13 @@ export function ClientsPage() {
   return (
     <>
       <PageHeader title="Pacientes" {...(subtitle === undefined ? {} : { subtitle })}>
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Buscar por nombre o teléfono"
-            placeholder="Buscar por nombre o teléfono"
-            className="w-72 pl-8"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setPageNumber(1)
-            }}
-          />
-        </div>
+        <ClientSearch
+          value={search}
+          onChange={(value) => {
+            setSearch(value)
+            setPageNumber(1)
+          }}
+        />
         {can(me, 'clients.create') && (
           <Button
             onClick={() => {
@@ -94,9 +84,7 @@ export function ClientsPage() {
       </PageHeader>
       {page !== undefined &&
         (page.clients.length === 0 && term !== '' ? (
-          <Card className="px-6 py-10 text-center text-sm text-muted-foreground">
-            Nadie coincide con “{term}”. Revisa el nombre o prueba con el teléfono.
-          </Card>
+          <NobodyFound term={term} />
         ) : (
           <ClientsTable
             clients={page.clients}

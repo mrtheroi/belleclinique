@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.40.0] - 2026-12-28
+
+### Agregado
+
+- La lista de pacientes dice, con permiso para ver expedientes, cómo va la historia clínica de cada uno (`clinical_history_status`) y si firmó el consentimiento de fotografías (`photos_consent_signed`)
+- `filter[clinical_history]=incomplete` trae solo a quienes les falta completar la historia clínica, con su total
+
+---
+
 ## [0.39.0] - 2026-12-28
 
 ### Cambiado
