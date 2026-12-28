@@ -145,6 +145,26 @@ describe('new appointment', () => {
     expect(await screen.findByRole('button', { name: /^15:00, Ana López/ })).toBeInTheDocument()
   }, 10_000)
 
+  it('offers today only the hours that have not passed yet', async () => {
+    // 12:15 at the clinic: that quarter can still be booked.
+    vi.setSystemTime(new Date('2026-12-22T18:15:00Z'))
+    const user = userEvent.setup()
+    mockBooking()
+    renderApp('/agenda')
+
+    const dialog = await openNewAppointment(user)
+    await user.click(within(dialog).getByRole('combobox', { name: 'Hora' }))
+    let hours = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(hours[0]).toBe('12:15')
+    expect(hours.at(-1)).toBe('17:45')
+    await user.keyboard('{Escape}')
+
+    await user.clear(within(dialog).getByLabelText('Fecha'))
+    await user.type(within(dialog).getByLabelText('Fecha'), '2026-12-23')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Hora' }))
+    hours = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(hours[0]).toBe('09:00')
+  }, 10_000)
   it('shows what the server refuses next to each field and keeps the dialog open', async () => {
     const user = userEvent.setup()
     mockBooking({

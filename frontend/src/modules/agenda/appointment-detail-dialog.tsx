@@ -61,6 +61,7 @@ type AppointmentDetailDialogProps = {
   specialists: Specialist[]
   /** The clinic's today: an appointment cannot move to a day before it. */
   today: string
+  timeNow: string
   canUpdate: boolean
   /** A specialist never hands her appointment to someone else, so she does not see «Atiende». */
   viewerIsSpecialist: boolean
@@ -88,6 +89,7 @@ function AppointmentView({
       appointment={props.appointment}
       specialists={props.specialists}
       today={props.today}
+      timeNow={props.timeNow}
       onBack={() => setRescheduling(false)}
       onDone={onClose}
     />
@@ -103,7 +105,10 @@ function AppointmentDetail({
   canUpdate,
   viewerIsSpecialist,
   onReschedule,
-}: Omit<AppointmentDetailDialogProps, 'onClose' | 'today'> & { appointment: Appointment; onReschedule: () => void }) {
+}: Omit<AppointmentDetailDialogProps, 'onClose' | 'today' | 'timeNow'> & {
+  appointment: Appointment
+  onReschedule: () => void
+}) {
   const queryClient = useQueryClient()
   const notify = useNotify()
   const change = useMutation({
@@ -256,12 +261,14 @@ function RescheduleForm({
   appointment,
   specialists,
   today,
+  timeNow,
   onBack,
   onDone,
 }: {
   appointment: Appointment
   specialists: Specialist[]
   today: string
+  timeNow: string
   onBack: () => void
   onDone: () => void
 }) {
@@ -328,6 +335,7 @@ function RescheduleForm({
         <fieldset disabled={move.isPending} className="grid gap-4">
           <ScheduleFields
             today={today}
+            timeNow={timeNow}
             date={date}
             onDateChange={setDate}
             time={time}

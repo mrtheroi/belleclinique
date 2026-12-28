@@ -202,6 +202,7 @@ export function AgendaPage() {
         dayAppointments={appointments ?? []}
         specialists={specialists ?? []}
         today={today}
+        timeNow={timeNow}
         canUpdate={can(me, 'appointments.update')}
         viewerIsSpecialist={mine}
         onClose={() => setOpenId(null)}
@@ -210,6 +211,7 @@ export function AgendaPage() {
         open={booking !== null}
         date={booking?.date ?? day}
         today={today}
+        timeNow={timeNow}
         time={booking?.time ?? '15:00'}
         services={services ?? []}
         specialists={specialists ?? []}
