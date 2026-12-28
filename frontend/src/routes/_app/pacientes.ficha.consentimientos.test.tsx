@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import {
@@ -341,6 +342,27 @@ describe('consents of a patient', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     expect(await screen.findByRole('cell', { name: toxin.title })).toBeInTheDocument()
+  })
+
+  it('says so and keeps the signature when the connection is lost, instead of waiting without a word', async () => {
+    const respond = mockConsents().getMockImplementation()!
+    const user = userEvent.setup()
+    await openTab(user)
+    const dialog = await readProcedure(user)
+    draw(dialog)
+    await user.click(within(dialog).getByRole('checkbox', { name: CONFIRMATION }))
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'))
+    onlineManager.setOnline(false)
+    try {
+      await user.click(within(dialog).getByRole('button', { name: 'Firmar consentimiento' }))
+      expect(await within(dialog).findByText('No pudimos guardar el consentimiento. Inténtalo de nuevo.')).toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
+
+    vi.mocked(fetch).mockImplementation(respond)
+    await user.click(within(dialog).getByRole('button', { name: 'Firmar consentimiento' }))
+    expect(await screen.findByText('Consentimiento firmado')).toBeInTheDocument()
   })
 
   it('does not lose the signature by pressing Escape', async () => {

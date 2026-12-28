@@ -54,8 +54,10 @@ export function SignConsentDialog({ clientId, kind: fixedKind, onClose }: SignCo
   const [confirmed, setConfirmed] = useState(false)
   const details = detailsOf(kind, values)
 
-  const preview = useMutation({ mutationFn: () => previewConsent(clientId, details) })
+  // Without a connection they fail and say so; by default they would wait for it in silence, with the dialog locked.
+  const preview = useMutation({ networkMode: 'always', mutationFn: () => previewConsent(clientId, details) })
   const sign = useMutation({
+    networkMode: 'always',
     mutationFn: (signed: { text_hash: string; signature: string }) =>
       signConsent(clientId, details, { ...signed, confirmed: true }),
     onSuccess: (consent) => {
