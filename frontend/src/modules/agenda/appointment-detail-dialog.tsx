@@ -1,6 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { FolderOpen, TriangleAlert } from 'lucide-react'
+import { CalendarClock, FolderOpen, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { SAVE_FAILED_MESSAGE } from '@/components/system/messages'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -29,10 +30,26 @@ import { validationErrors } from '@/lib/validation-errors'
 import { formatPrice } from '@/modules/services/services-api'
 import { AreaBadge } from '@/modules/specialists/area-badges'
 import type { Specialist } from '@/modules/specialists/specialists-api'
-import { type Appointment, type AppointmentStatus, dayTitle, updateAppointment } from './agenda-api'
-import { APPOINTMENT_STATES, CANCELLABLE, MAY_NOT_SHOW, NEXT_STEP, REASSIGNABLE } from './appointment-states'
+import {
+  type Appointment,
+  type AppointmentStatus,
+  type Reschedule,
+  appointmentsQuery,
+  dayTitle,
+  rescheduleAppointment,
+  updateAppointment,
+} from './agenda-api'
+import {
+  APPOINTMENT_STATES,
+  CANCELLABLE,
+  MAY_NOT_SHOW,
+  NEXT_STEP,
+  REASSIGNABLE,
+  RESCHEDULABLE,
+} from './appointment-states'
 import { AppointmentStatusBadge } from './appointment-status-badge'
 import { busyUntil } from './day-grid'
+import { ScheduleFields } from './schedule-fields'
 
 type Change = { status: AppointmentStatus } | { specialist_id: string }
 
@@ -42,6 +59,8 @@ type AppointmentDetailDialogProps = {
   /** Her appointments that day, to say who else is busy at that time. */
   dayAppointments: Appointment[]
   specialists: Specialist[]
+  /** The clinic's today: an appointment cannot move to a day before it. */
+  today: string
   canUpdate: boolean
   /** A specialist never hands her appointment to someone else, so she does not see «Atiende». */
   viewerIsSpecialist: boolean
@@ -52,9 +71,28 @@ export function AppointmentDetailDialog({ appointment, onClose, ...rest }: Appoi
   return (
     <Dialog open={appointment !== undefined} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
-        {appointment !== undefined && <AppointmentDetail appointment={appointment} {...rest} />}
+        {appointment !== undefined && <AppointmentView appointment={appointment} onClose={onClose} {...rest} />}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The detail, or the form that reschedules it, in the same window as in the design. */
+function AppointmentView({
+  onClose,
+  ...props
+}: Omit<AppointmentDetailDialogProps, 'appointment'> & { appointment: Appointment }) {
+  const [rescheduling, setRescheduling] = useState(false)
+  return rescheduling ? (
+    <RescheduleForm
+      appointment={props.appointment}
+      specialists={props.specialists}
+      today={props.today}
+      onBack={() => setRescheduling(false)}
+      onDone={onClose}
+    />
+  ) : (
+    <AppointmentDetail {...props} onReschedule={() => setRescheduling(true)} />
   )
 }
 
@@ -64,7 +102,8 @@ function AppointmentDetail({
   specialists,
   canUpdate,
   viewerIsSpecialist,
-}: Omit<AppointmentDetailDialogProps, 'onClose'> & { appointment: Appointment }) {
+  onReschedule,
+}: Omit<AppointmentDetailDialogProps, 'onClose' | 'today'> & { appointment: Appointment; onReschedule: () => void }) {
   const queryClient = useQueryClient()
   const notify = useNotify()
   const change = useMutation({
@@ -160,6 +199,12 @@ function AppointmentDetail({
             {next.label}
           </Button>
         )}
+        {canUpdate && !viewerIsSpecialist && RESCHEDULABLE.includes(appointment.status) && (
+          <Button variant="outline" disabled={change.isPending} onClick={onReschedule}>
+            <CalendarClock aria-hidden />
+            Reagendar
+          </Button>
+        )}
         {canUpdate && MAY_NOT_SHOW.includes(appointment.status) && (
           <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate({ status: 'no_show' })}>
             <NoShowIcon aria-hidden />
@@ -203,6 +248,110 @@ function AppointmentDetail({
           </Button>
         )}
       </DialogFooter>
+    </>
+  )
+}
+
+function RescheduleForm({
+  appointment,
+  specialists,
+  today,
+  onBack,
+  onDone,
+}: {
+  appointment: Appointment
+  specialists: Specialist[]
+  today: string
+  onBack: () => void
+  onDone: () => void
+}) {
+  const queryClient = useQueryClient()
+  const notify = useNotify()
+  const [date, setDate] = useState(appointment.date)
+  const [time, setTime] = useState(appointment.starts_at)
+  const [picked, setPicked] = useState<string | null>(null)
+  const attending = specialists.filter((specialist) => specialist.areas.includes(appointment.area))
+  // Unless she picks someone, it stays with hers; if hers no longer attends the area, with the only one who does.
+  const specialistId =
+    picked ??
+    (attending.some((specialist) => specialist.id === appointment.specialist_id) || attending.length !== 1
+      ? appointment.specialist_id
+      : attending[0]!.id)
+  // Who is free then, leaving aside this appointment, which is the one moving.
+  const { data: thatDay } = useQuery({ ...appointmentsQuery(date), enabled: attending.length > 1 && date !== '' })
+  const others = thatDay?.filter((item) => item.id !== appointment.id)
+  const move = useMutation({
+    mutationFn: (changes: Reschedule) => rescheduleAppointment(appointment.id, changes),
+    onSuccess: (_, changes) => {
+      void queryClient.invalidateQueries({ queryKey: ['appointments'] })
+      const name = specialists.find((specialist) => specialist.id === changes.specialist_id)?.name ?? ''
+      notify(
+        `Cita de ${appointment.client_name} movida al ${dayTitle(changes.date).toLowerCase()} a las ${changes.time} con ${name}`,
+      )
+      onDone()
+    },
+  })
+  const errors = validationErrors(move.error)
+  const unchanged =
+    date === appointment.date && time === appointment.starts_at && specialistId === appointment.specialist_id
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Reagendar cita</DialogTitle>
+        <DialogDescription>Conserva el servicio, la duración y el precio.</DialogDescription>
+      </DialogHeader>
+      <form
+        className="grid gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          move.mutate({ date, time, specialist_id: specialistId })
+        }}
+      >
+        {move.error !== null && Object.keys(errors).length === 0 && (
+          <Alert variant="destructive">
+            <TriangleAlert aria-hidden="true" />
+            <AlertDescription>{SAVE_FAILED_MESSAGE}</AlertDescription>
+          </Alert>
+        )}
+        <dl className="grid grid-cols-2 gap-4 text-sm [&_dt]:text-muted-foreground">
+          <div>
+            <dt>Paciente</dt>
+            <dd className="mt-0.5 font-medium">{appointment.client_name}</dd>
+          </div>
+          <div>
+            <dt>Servicio</dt>
+            <dd className="mt-0.5 font-medium">{`${appointment.service_name}, ${appointment.duration_minutes} min`}</dd>
+          </div>
+        </dl>
+        <fieldset disabled={move.isPending} className="grid gap-4">
+          <ScheduleFields
+            today={today}
+            date={date}
+            onDateChange={setDate}
+            time={time}
+            onTimeChange={setTime}
+            attending={attending}
+            specialistId={specialistId}
+            onPick={setPicked}
+            minutes={appointment.duration_minutes}
+            dayAppointments={others}
+            errors={errors}
+          />
+          {attending.length <= 1 && errors.specialist_id !== undefined && (
+            <p className="text-sm text-destructive">{errors.specialist_id}</p>
+          )}
+        </fieldset>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onBack} disabled={move.isPending}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={move.isPending || unchanged}>
+            Reagendar cita
+          </Button>
+        </DialogFooter>
+      </form>
     </>
   )
 }

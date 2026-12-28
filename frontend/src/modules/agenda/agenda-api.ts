@@ -90,6 +90,16 @@ export async function updateAppointment(
   await apiRequest(`/api/appointments/${id}`, { method: 'PATCH', body: requestDocument('appointments', changes, id) })
 }
 
+export type Reschedule = { date: string; time: string; specialist_id: string }
+
+/** Moves it to another day, time and specialist; it keeps its service, duration and price. */
+export async function rescheduleAppointment(id: string, changes: Reschedule): Promise<void> {
+  await apiRequest(`/api/appointments/${id}/reschedule`, {
+    method: 'POST',
+    body: requestDocument('appointments', changes, id),
+  })
+}
+
 /** «2026-12-22» for a day of the local calendar. */
 export function isoDate(day: Date): string {
   const month = String(day.getMonth() + 1).padStart(2, '0')

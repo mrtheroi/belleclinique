@@ -201,6 +201,7 @@ export function AgendaPage() {
         appointment={appointments?.find((item) => item.id === openId)}
         dayAppointments={appointments ?? []}
         specialists={specialists ?? []}
+        today={today}
         canUpdate={can(me, 'appointments.update')}
         viewerIsSpecialist={mine}
         onClose={() => setOpenId(null)}
