@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.31.0] - 2026-12-27
+
+### Agregado
+
+- **Cita de hoy**: En la lista de pacientes y en el expediente, de la agenda de hoy en la clínica
+  - Lista: la hora y el estado de la cita, o «Sin cita»
+  - Expediente: la hora, el estado, el servicio y quién la atiende (la especialista no ve su propio nombre), o «No tiene cita hoy.»
+  - Con varias citas hoy, la primera que sigue por atender; si todas pasaron, la primera del día
+  - Solo para quien puede ver la agenda (`appointments.view`)
+
+---
+
 ## [0.30.0] - 2026-12-27
 
 ### Agregado

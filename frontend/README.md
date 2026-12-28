@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.30.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.31.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -88,6 +88,7 @@ src/
 │   │   ├── day-side-panel.tsx           # Sigue y Horas libres
 │   │   ├── new-appointment-dialog.tsx   # Nueva cita: paciente, servicio, fecha, hora y especialista
 │   │   ├── schedule-fields.tsx          # Fecha, hora y especialista, compartidos por Nueva cita y Reagendar cita
+│   │   ├── today-appointment.ts         # Qué cita de hoy se muestra de cada paciente
 │   │   └── use-now.ts                   # La hora actual, cada minuto
 │   ├── auth/
 │   │   ├── auth-api.ts                  # Login, logout y usuario actual
@@ -98,12 +99,12 @@ src/
 │   │   └── login-page.tsx               # Página de acceso y sus mensajes
 │   ├── clients/
 │   │   ├── client-data-dialog.tsx       # Diálogo de datos personales y su edición
-│   │   ├── client-file-page.tsx         # Expediente del paciente
+│   │   ├── client-file-page.tsx         # Expediente del paciente, con su cita de hoy
 │   │   ├── client-history-card.tsx      # Tarjeta de la historia en el expediente
 │   │   ├── client-notes-card.tsx        # Notas de evolución
 │   │   ├── clients-api.ts               # API de pacientes y notas
 │   │   ├── clients-page.tsx             # Lista, búsqueda y alta
-│   │   ├── clients-table.tsx            # Tabla de pacientes
+│   │   ├── clients-table.tsx            # Tabla de pacientes, con su cita de hoy
 │   │   ├── clinical-history-api.ts      # API de la historia clínica
 │   │   ├── clinical-history-form.ts     # Secciones, preguntas, límites y avisos
 │   │   ├── clinical-history-page.tsx    # Captura sección por sección
