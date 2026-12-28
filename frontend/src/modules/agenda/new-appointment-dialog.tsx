@@ -29,6 +29,7 @@ type NewAppointmentDialogProps = {
   /** The day it starts on: the agenda's, or today when the agenda is on a past day. */
   date: string
   today: string
+  timeNow: string
   /** The time it starts on: 15:00, or the free hour it was opened from. */
   time: string
   services: Service[]
@@ -55,6 +56,7 @@ export function NewAppointmentDialog({ open, onClose, isSubmitting, ...rest }: N
 function NewAppointmentForm({
   date: startDate,
   today,
+  timeNow,
   time: startTime,
   services,
   specialists,
@@ -149,6 +151,7 @@ function NewAppointmentForm({
           </Field>
           <ScheduleFields
             today={today}
+            timeNow={timeNow}
             date={date}
             onDateChange={setDate}
             time={time}

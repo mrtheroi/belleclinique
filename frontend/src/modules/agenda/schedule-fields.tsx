@@ -14,6 +14,8 @@ const TIMES = Array.from({ length: (CLOSES_AT_HOUR - OPENS_AT_HOUR) * 4 }, (_, i
 
 type ScheduleFieldsProps = {
   today: string
+  /** The time at the clinic now: today, the hours before it are gone. */
+  timeNow: string
   date: string
   onDateChange: (date: string) => void
   time: string
@@ -34,6 +36,7 @@ type ScheduleFieldsProps = {
 /** «Fecha», «Hora» and «Especialista», as booking and rescheduling ask them. */
 export function ScheduleFields({
   today,
+  timeNow,
   date,
   onDateChange,
   time,
@@ -47,6 +50,8 @@ export function ScheduleFields({
   inChargeId,
   errors,
 }: ScheduleFieldsProps) {
+  // The chosen time stays listed even if it passed, so the field never shows empty; the server says why it is refused.
+  const times = TIMES.filter((option) => date !== today || option >= timeNow || option === time)
   return (
     <>
       <div className="grid grid-cols-2 items-start gap-4">
@@ -69,7 +74,7 @@ export function ScheduleFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {TIMES.map((option) => (
+              {times.map((option) => (
                 <SelectItem key={option} value={option}>
                   {option}
                 </SelectItem>
