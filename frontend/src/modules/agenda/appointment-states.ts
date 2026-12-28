@@ -34,3 +34,6 @@ export const MAY_NOT_SHOW: readonly AppointmentStatus[] = ['pending', 'confirmed
 
 /** «Cancelar cita» is offered until the patient is attended, and never to a specialist. */
 export const CANCELLABLE: readonly AppointmentStatus[] = ['pending', 'confirmed', 'waiting']
+
+/** «Reagendar» is offered until the patient arrives, and never to a specialist. */
+export const RESCHEDULABLE: readonly AppointmentStatus[] = ['pending', 'confirmed']
