@@ -58,7 +58,8 @@ type TextKey = 'name' | 'email' | 'birth_date' | 'occupation' | 'language' | 're
 
 export function NewClientDialog({ open, onOpenChange, ...formProps }: NewClientDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    // While a registration is on its way the dialog stays: its answer would close a form opened since.
+    <Dialog open={open} onOpenChange={(next) => !formProps.isSubmitting && onOpenChange(next)}>
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Nuevo paciente</DialogTitle>
