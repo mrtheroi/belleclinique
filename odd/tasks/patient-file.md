@@ -13,7 +13,9 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
   - Assumptions: the text shown and the drawing are kept as signed, and a signed consent is never edited or deleted; signing again adds another. The photographs one says «Por firmar» until it is signed; the other two are added when they are needed. See: `records.view`; sign: `records.create`.
   - The paper asks the clinic's representative to sign the photographs one: the text names the person signed in, without a second drawing (to confirm with the clinic).
   - The physician's name and licence are printed on the paper form. The repository is public, so they come from `CLINIC_PHYSICIAN_NAME` and `CLINIC_PHYSICIAN_LICENSE`; without them the procedure and product consents cannot be signed.
-- **S6 Photos.** «Antes» / «Después» by «Frente», «Perfil izq.», «Perfil der.», per service. Needs the photographs consent and private storage.
+- **S6 Photos.** Design: tab «Fotos», one card per service («Mismo ángulo y misma luz antes y después, para poder comparar.») with «Antes» / «Después» by «Frente», «Perfil izq.», «Perfil der.». Kept in a private S3 ("podemos guardarlas en un s3 en la nube").
+  - Assumptions: the card is a session, one photo per moment and angle; «Después» can be added days later. Nothing is uploaded until the photographs consent is signed. See: `records.view`; add: `records.create`; replace: also `records.update`, and the old file is deleted. No deleting without replacing (not in the design).
+  - The photo is written again as JPEG, up to 2000 px a side, without the metadata of the phone (place, device). It is seen through links that last 15 minutes.
 - **S7 «Expedientes» screen.** «Expedientes clínicos», «N historias clínicas por completar», columns «Paciente», «Historia clínica», «Alergias», «Consentimientos», «Última visita», «Visitas». Not in a specialist's menu.
 
 ## Tasks
@@ -24,7 +26,8 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 | T2 | S1–S4 | inline | done (0.35.0) | frontend: «Sesiones» tab and capture dialog |
 | T3a | S5 | inline · Risk item 2 (clinical data by permission) | done (0.36.0) | backend: `consents` table, list, one, preview and sign |
 | T3b | S5 | inline | done (0.37.0) | frontend: «Consentimientos» tab, reading and signing |
-| T4 | S6 | – | pending | photos |
+| T4a | S6 | inline · Risk items 2 and 5 (patients' photos, new storage) | done (0.38.0) | backend: `session_photos` table, list and save, private S3 |
+| T4b | S6 | inline | pending | frontend: «Fotos» tab |
 | T5 | S7 | – | pending | «Expedientes» screen |
 
 ## Log
@@ -40,3 +43,4 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 - **L9 (2026-12-28):** Independent verifier: no way past permissions or between patients. Fixed, tests first: a null character cut the stored text on PostgreSQL; an empty or non-PNG signature was accepted; the text now says «el médico» and «cédula profesional» as the paper does, and the representative's role («nombre y cargo»); the date of signing is the one on the text; line breaks in names; the list is asked again when a save fails; Escape does not close while signing. To confirm with the clinic: the photographs text shows only the options chosen, not the four checkboxes. The clinical history accepts an empty drawing too (older code, not touched).
 - **L10 (2026-12-28):** The user approved the native review: approved, no blockers. Fixed after it, before publishing: without a connection the signing dialog waited in silence, locked; `consents` has an index by patient. Left as known: a PNG header alone passes as a signature through the API; a retry whose text changed (midnight, a renamed patient) asks to read again; rolling back the migration drops the signed consents. The other dialogs of the app also wait in silence without a connection. #46 merged; sessions screen is PR #47.
 - **L11 (2026-12-28):** Codex on #48: the signature has to open as a PNG, not only start like one. Fixed, tests first; needs the `gd` extension, now declared. Photos (S6), user: "si creo que es necesario que podamos guardar las fotos, podemos guardarlas en un s3 en la nube, dejame ponerlo porfvaor": private S3, which the user sets up.
+- **L12 (2026-12-28, user):** "por otro lado ya estan las variables de entorno para el s3 listas porfvaor". Photos start.

@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.38.0] - 2026-12-28
+
+### Agregado
+
+- **Fotos de las sesiones**: antes y después, de frente y de cada perfil, en un almacenamiento privado; se ven con enlaces que caducan a los 15 minutos
+  - Solo se reciben si el paciente firmó el consentimiento de fotografías, y se guardan sin la ubicación ni los datos del teléfono
+  - Se guardan derechas aunque el teléfono se haya sostenido de lado; requiere las extensiones `exif` y `gd` de PHP
+  - Requiere correr `composer install` y las migraciones (tabla `session_photos`), y configurar las variables `AWS_*`
+
+---
+
 ## [0.37.0] - 2026-12-28
 
 ### Cambiado

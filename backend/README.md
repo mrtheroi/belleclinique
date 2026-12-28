@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.37.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.38.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -22,6 +22,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 | `MAIL_MAILER`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` | Envío de correos con Resend |
 | `CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD` | Administrador inicial que crea el seeder |
 | `CLINIC_PHYSICIAN_NAME`, `CLINIC_PHYSICIAN_LICENSE` | Nombre y cédula de la médica responsable, para los consentimientos de procedimiento y de producto |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT` | Almacenamiento **privado** (S3 o compatible) donde se guardan las fotos de los pacientes |
 | `CLINIC_TIMEZONE` | Zona horaria de la clínica (por omisión `America/Mexico_City`) |
 | `API_VERSION` | Sobrescribe la versión de la API (opcional) |
 
@@ -328,6 +329,8 @@ Respuesta de `GET /api/roles/2`:
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
 | `GET` | `/api/clients/{client}/sessions` | `records.view` |
 | `PUT` | `/api/clients/{client}/sessions/{session}` | `records.create`; cambiar una ya registrada, también `records.update` |
+| `GET` | `/api/clients/{client}/photos` | `records.view` |
+| `PUT` | `/api/clients/{client}/sessions/{session}/photos/{moment}/{angle}` | `records.create`; reemplazar también `records.update` |
 | `GET` | `/api/clients/{client}/consents` | `records.view` |
 | `GET` | `/api/clients/{client}/consents/{consent}` | `records.view` |
 | `POST` | `/api/clients/{client}/consents/preview` | `records.create` |
@@ -427,6 +430,14 @@ Respuesta `200`: `title`, `text` y `text_hash`. Para firmar, `POST …/consents`
 ```
 
 La lista no trae `text` ni `signature`.
+
+**Fotos.** Una por sesión, momento (`before`, `after`) y ángulo (`front`, `left`, `right`). Exige que el paciente haya firmado el consentimiento de fotografías; si no, responde `422`. `image` es un JPEG de hasta 2000 px por lado; se vuelve a escribir sin los metadatos del teléfono. `replaces` lleva el id de la foto que se reemplaza, o `null` si no había; si alguien la cambió mientras tanto, responde `422`.
+
+```json
+{ "data": { "type": "session-photos", "attributes": { "image": "data:image/jpeg;base64,…", "replaces": null } } }
+```
+
+Cada foto trae `session_id`, `moment`, `angle`, `uploaded_by_name` y `url`, un enlace firmado que caduca a los 15 minutos.
 
 ### Especialistas
 
