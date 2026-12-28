@@ -1,0 +1,225 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  type AppointmentFixture,
+  type SpecialistFixture,
+  appointmentsDocument,
+  meDocument,
+  sentDocument,
+  servicesDocument,
+  specialistsDocument,
+  validationErrorDocument,
+} from '@/test/json-api'
+import { mockApi, renderApp } from '@/test/render-app'
+
+const me = { id: 1, name: 'Adriana Belmonte', email: 'adriana@belleclinique.test' }
+const paola: SpecialistFixture = { id: 7, name: 'Paola Ríos', areas: ['facial', 'injectable'], room: 'Cabina 1' }
+const mariana: SpecialistFixture = { id: 11, name: 'Mariana Ortega', areas: ['facial'], room: 'Cabina 3' }
+const lucia: SpecialistFixture = { id: 9, name: 'Lucía Medina', areas: ['body'], room: 'Cabina 2' }
+
+function appointment(overrides: Partial<AppointmentFixture> = {}): AppointmentFixture {
+  return {
+    id: 30,
+    date: '2026-12-22',
+    starts_at: '10:00',
+    ends_at: '11:00',
+    duration_minutes: 60,
+    price: 950,
+    status: 'pending',
+    client_id: 12,
+    client_name: 'Ana López',
+    service_id: 2,
+    service_name: 'Limpieza facial',
+    area: 'facial',
+    specialist_id: paola.id,
+    specialist_name: paola.name,
+    room: paola.room,
+    ...overrides,
+  }
+}
+
+function mockDetail({
+  user = me,
+  specialists = [paola, mariana, lucia],
+  appointments = [appointment()],
+  update,
+}: {
+  user?: Parameters<typeof meDocument>[0]
+  specialists?: SpecialistFixture[]
+  appointments?: AppointmentFixture[]
+  update?: (changes: Record<string, unknown>) => { status: number; body?: unknown } | undefined
+} = {}) {
+  const agenda = appointments.map((item) => ({ ...item }))
+  return mockApi((url, init) => {
+    if (url.startsWith('/api/me')) return { status: 200, body: meDocument(user) }
+    if (url === '/api/specialists') return { status: 200, body: specialistsDocument(specialists) }
+    if (url === '/api/services') return { status: 200, body: servicesDocument([]) }
+    const patch = url.match(/^\/api\/appointments\/(\d+)$/)
+    if (patch !== null && init?.method === 'PATCH') {
+      const changes = (sentDocument(init) as { data: { attributes: Record<string, unknown> } }).data.attributes
+      const refused = update?.(changes)
+      if (refused !== undefined) return refused
+      const item = agenda.find((candidate) => String(candidate.id) === patch[1])!
+      if (typeof changes.status === 'string') item.status = changes.status as AppointmentFixture['status']
+      if (typeof changes.specialist_id === 'string') {
+        const specialist = specialists.find((candidate) => String(candidate.id) === changes.specialist_id)!
+        Object.assign(item, { specialist_id: specialist.id, specialist_name: specialist.name, room: specialist.room })
+      }
+      return { status: 200, body: { data: {} } }
+    }
+    if (url.startsWith('/api/appointments?date=')) {
+      const date = new URL(url, 'http://localhost').searchParams.get('date')
+      return { status: 200, body: appointmentsDocument(agenda.filter((item) => item.date === date)) }
+    }
+    return undefined
+  })
+}
+
+async function openDetail(user: ReturnType<typeof userEvent.setup>, name = /^10:00, Ana López/) {
+  // The first render of the file loads the agenda and its calendar, which is slow under the whole suite.
+  await user.click(await screen.findByRole('button', { name }, { timeout: 6000 }))
+  return screen.findByRole('dialog', { name: 'Ana López' })
+}
+
+describe('appointment detail', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Tuesday 22 December 2026, 12:20 at the clinic.
+    vi.setSystemTime(new Date('2026-12-22T18:20:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the appointment as in the design and moves it to its next state', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockDetail()
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    expect(within(dialog).getByText('Martes 22 de diciembre, 10:00')).toBeInTheDocument()
+    expect(within(dialog).getByText('Por confirmar')).toBeInTheDocument()
+    expect(within(dialog).getByText('Facial')).toBeInTheDocument()
+    const facts = Object.fromEntries(
+      within(dialog)
+        .getAllByRole('term')
+        .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+    )
+    expect(facts).toMatchObject({ Servicio: 'Limpieza facial', Duración: '60 min', Lugar: 'Cabina 1', Precio: '$950' })
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar cita' }))
+
+    expect(await screen.findByText('Ana López: confirmada')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(
+      ([input, init]) => input === '/api/appointments/30' && init?.method === 'PATCH',
+    )
+    expect(sentDocument(patch?.[1])).toEqual({
+      data: { type: 'appointments', id: '30', attributes: { status: 'confirmed' } },
+    })
+    expect(await within(dialog).findByRole('button', { name: 'Registrar llegada' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Confirmada')).toBeInTheDocument()
+  }, 10_000)
+
+  it('marks that she did not come only before she arrives, and offers nothing once it is over', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockDetail({
+      appointments: [appointment(), appointment({ id: 31, starts_at: '11:00', ends_at: '12:00', status: 'finished' })],
+    })
+    renderApp('/agenda')
+
+    let dialog = await openDetail(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar que no asistió' }))
+    expect(await screen.findByText('Ana López: no asistió')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(
+      ([input, init]) => input === '/api/appointments/30' && init?.method === 'PATCH',
+    )
+    expect(sentDocument(patch?.[1])).toMatchObject({ data: { attributes: { status: 'no_show' } } })
+    expect(await within(dialog).findByText('No asistió')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Marcar que no asistió' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Confirmar cita' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    dialog = await openDetail(user, /^11:00, Ana López/)
+    expect(within(dialog).getByText('Terminada')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /cita|llegada|atención|asistió/ })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox', { name: 'Atiende' })).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Paola Ríos')).toBeInTheDocument()
+  }, 10_000)
+
+  it('hands it to another specialist of the area, saying who is busy at that time', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockDetail({
+      appointments: [
+        appointment(),
+        appointment({ id: 32, starts_at: '10:30', ends_at: '11:30', client_name: 'Sofía Ruiz', specialist_id: 11 }),
+      ],
+      specialists: [paola, mariana, lucia, { id: 13, name: 'Renata Gil', areas: ['facial'], room: 'Cabina 4' }],
+    })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    await user.click(within(dialog).getByRole('combobox', { name: 'Atiende' }))
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      'Paola Ríos',
+      'Mariana Ortega (ocupada)',
+      'Renata Gil',
+    ])
+    await user.click(screen.getByRole('option', { name: 'Renata Gil' }))
+
+    expect(await screen.findByText('Ahora la atiende Renata Gil')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(
+      ([input, init]) => input === '/api/appointments/30' && init?.method === 'PATCH',
+    )
+    expect(sentDocument(patch?.[1])).toMatchObject({ data: { attributes: { specialist_id: '13' } } })
+  }, 10_000)
+
+  it('shows what the server refuses', async () => {
+    const user = userEvent.setup()
+    mockDetail({
+      update: () => ({
+        status: 422,
+        body: validationErrorDocument({ specialist_id: 'Mariana Ortega ya atiende a Sofía Ruiz a las 10:30.' }),
+      }),
+    })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    await user.click(within(dialog).getByRole('combobox', { name: 'Atiende' }))
+    await user.click(await screen.findByRole('option', { name: 'Mariana Ortega' }))
+
+    expect(await within(dialog).findByText('Mariana Ortega ya atiende a Sofía Ruiz a las 10:30.')).toBeInTheDocument()
+  }, 10_000)
+
+  it('lets a specialist move her appointment along, without handing it to someone else', async () => {
+    const user = userEvent.setup()
+    mockDetail({
+      user: {
+        id: paola.id,
+        name: paola.name,
+        email: 'paola@belleclinique.test',
+        role: 'Especialista' as const,
+        permissions: ['appointments.view', 'appointments.update'],
+      },
+    })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    expect(within(dialog).getByRole('button', { name: 'Confirmar cita' })).toBeInTheDocument()
+    expect(within(dialog).queryByText('Atiende')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
+  }, 10_000)
+
+  it('only shows the appointment to whoever may not change it, and opens the file to whoever may see it', async () => {
+    const user = userEvent.setup()
+    mockDetail({ user: { ...me, role: 'Asistente' as const, permissions: ['appointments.view', 'clients.view'] } })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    expect(
+      within(dialog).queryByRole('button', { name: /Confirmar cita|Marcar que no asistió/ }),
+    ).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox', { name: 'Atiende' })).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Paola Ríos')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/pacientes/12')
+  }, 10_000)
+})

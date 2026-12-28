@@ -72,6 +72,14 @@ export async function bookAppointment(appointment: NewAppointment): Promise<void
   await apiRequest('/api/appointments', { method: 'POST', body: requestDocument('appointments', appointment) })
 }
 
+/** Moves it to another state, or gives it to another specialist; never both at once. */
+export async function updateAppointment(
+  id: string,
+  changes: { status: AppointmentStatus } | { specialist_id: string },
+): Promise<void> {
+  await apiRequest(`/api/appointments/${id}`, { method: 'PATCH', body: requestDocument('appointments', changes, id) })
+}
+
 /** «2026-12-22» for a day of the local calendar. */
 export function isoDate(day: Date): string {
   const month = String(day.getMonth() + 1).padStart(2, '0')

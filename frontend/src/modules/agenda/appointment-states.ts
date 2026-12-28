@@ -16,3 +16,17 @@ export const APPOINTMENT_STATES: Record<AppointmentStatus, StateLook> = {
   finished: { label: 'Terminada', variant: 'success', icon: Check },
   no_show: { label: 'No asistió', variant: 'danger', icon: UserX },
 }
+
+/** The button that moves an appointment along, as the design words it; none once it is over. */
+export const NEXT_STEP: Partial<Record<AppointmentStatus, { status: AppointmentStatus; label: string }>> = {
+  pending: { status: 'confirmed', label: 'Confirmar cita' },
+  confirmed: { status: 'waiting', label: 'Registrar llegada' },
+  waiting: { status: 'in_progress', label: 'Iniciar atención' },
+  in_progress: { status: 'finished', label: 'Terminar cita' },
+}
+
+/** Who attends it can change only until the appointment starts. */
+export const REASSIGNABLE: readonly AppointmentStatus[] = ['pending', 'confirmed', 'waiting']
+
+/** «Marcar que no asistió» is offered only before she arrives. */
+export const MAY_NOT_SHOW: readonly AppointmentStatus[] = ['pending', 'confirmed']

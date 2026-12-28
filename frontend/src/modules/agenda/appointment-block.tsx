@@ -15,11 +15,13 @@ export function AppointmentBlock({
   appointment,
   lane = 0,
   lanes = 1,
+  onOpen,
 }: {
   appointment: Appointment
   /** Its place among the appointments it overlaps, side by side. */
   lane?: number
   lanes?: number
+  onOpen?: (() => void) | undefined
 }) {
   const state = APPOINTMENT_STATES[appointment.status]
   const Icon = state.icon
@@ -37,6 +39,7 @@ export function AppointmentBlock({
     >
       <button
         type="button"
+        onClick={onOpen}
         aria-label={`${appointment.starts_at}, ${appointment.client_name}, ${appointment.service_name}, ${state.label}`}
         className={cn(
           'flex size-full flex-col overflow-hidden rounded-md border px-2.5 text-left text-xs leading-4 transition-shadow hover:shadow-md',
