@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Clients\Services;
+
+use App\Models\Appointment;
+use App\Models\Client;
+use App\Models\SessionPhoto;
+use App\Models\User;
+use App\Modules\Clients\Enums\ConsentKind;
+use App\Modules\Clients\Enums\PhotoAngle;
+use App\Modules\Clients\Enums\PhotoMoment;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * The photos of a patient's sessions. The files are private: they are only seen through links that expire.
+ */
+final class SessionPhotoService
+{
+    private const int LINK_MINUTES = 15;
+
+    /**
+     * @return Collection<int, SessionPhoto>
+     */
+    public function of(Client $client): Collection
+    {
+        return SessionPhoto::query()
+            ->whereIn('appointment_id', $client->treatmentSessions()->select('id'))
+            ->with('uploadedBy')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public static function link(SessionPhoto $photo): string
+    {
+        return Storage::disk('s3')->temporaryUrl($photo->path, now()->addMinutes(self::LINK_MINUTES));
+    }
+
+    /**
+     * Adds a photo, or replaces the one the person had in front of them, which also takes records.update. The session
+     * is locked, so of two people saving the same photo at once the second finds out.
+     *
+     * @param  string  $jpeg  the bytes of the image
+     * @param  string|null  $replaces  the id of the photo it takes the place of
+     *
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function save(Client $client, Appointment $session, User $actor, PhotoMoment $moment, PhotoAngle $angle, string $jpeg, ?string $replaces): SessionPhoto
+    {
+        if (! $client->consents()->where('kind', ConsentKind::Photos)->exists()) {
+            throw ValidationException::withMessages(['consent' => 'Falta que el paciente firme el consentimiento de fotografías.']);
+        }
+
+        // Stored before it is recorded: a row never points to a file that is not there.
+        $path = "session-photos/{$session->id}/".Str::uuid().'.jpg';
+        $this->storage()->put($path, $jpeg);
+
+        try {
+            [$photo, $oldPath] = DB::transaction(function () use ($session, $actor, $moment, $angle, $path, $replaces): array {
+                Appointment::query()->lockForNoKeyUpdate()->findOrFail($session->id);
+                $current = SessionPhoto::query()->where(['appointment_id' => $session->id, 'moment' => $moment, 'angle' => $angle])->first();
+                if (($current === null ? null : (string) $current->id) !== $replaces) {
+                    throw ValidationException::withMessages(['replaces' => 'Alguien más cambió esta foto mientras tanto. Revísala antes de reemplazarla.']);
+                }
+                if ($current !== null && ! $actor->can('records.update')) {
+                    throw new AuthorizationException;
+                }
+                $current?->delete();
+
+                $photo = new SessionPhoto;
+                $photo->appointment_id = $session->id;
+                $photo->moment = $moment;
+                $photo->angle = $angle;
+                $photo->path = $path;
+                $photo->uploadedBy()->associate($actor);
+                $photo->save();
+
+                return [$photo, $current?->path];
+            });
+        } catch (Throwable $exception) {
+            $this->discard($path);
+
+            throw $exception;
+        }
+        if ($oldPath !== null) {
+            $this->discard($oldPath);
+        }
+
+        return $photo;
+    }
+
+    /**
+     * Deletes a file no photo points to. What the person asked for is already settled, so a failure is only reported.
+     */
+    private function discard(string $path): void
+    {
+        rescue(fn (): bool => $this->storage()->delete($path));
+    }
+
+    private function storage(): Filesystem
+    {
+        return Storage::disk('s3');
+    }
+}
