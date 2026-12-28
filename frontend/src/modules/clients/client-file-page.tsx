@@ -11,6 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { initials } from '@/lib/initials'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
+import { type Appointment, appointmentsQuery, clinicClock } from '@/modules/agenda/agenda-api'
+import { AppointmentStatusBadge } from '@/modules/agenda/appointment-status-badge'
+import { useNow } from '@/modules/agenda/use-now'
+import { appointmentOfToday } from '@/modules/agenda/today-appointment'
 import { ClientDataDialog } from './client-data-dialog'
 import { ClientHistoryCard } from './client-history-card'
 import { clinicalHistoryQuery } from './clinical-history-api'
@@ -27,6 +31,12 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
   const { data: client, error } = useQuery(clientQuery(clientId))
   const seesRecords = can(me, 'records.view')
+  const seesAgenda = can(me, 'appointments.view')
+  const now = useNow()
+  const { data: todayAppointments } = useQuery({
+    ...appointmentsQuery(clinicClock(now).date),
+    enabled: seesAgenda,
+  })
   const {
     data: history,
     isError: historyFailed,
@@ -134,12 +144,21 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
               specialist={client.specialist}
               canChange={can(me, 'clients.update') && me?.role !== 'Especialista'}
             />
-            <Card role="region" aria-labelledby="client-today" className="gap-4">
-              <CardHeader>
-                <CardTitle id="client-today">Cita de hoy</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">No tiene cita hoy.</CardContent>
-            </Card>
+            {seesAgenda && (
+              <Card role="region" aria-labelledby="client-today" className="gap-4">
+                <CardHeader>
+                  <CardTitle id="client-today">Cita de hoy</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm">
+                  {todayAppointments !== undefined && (
+                    <TodayAppointment
+                      appointment={appointmentOfToday(todayAppointments, client.id)}
+                      showsSpecialist={me?.role !== 'Especialista'}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
         <TabsContent value="sesiones">
@@ -159,5 +178,28 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
         linksToFile={false}
       />
     </>
+  )
+}
+
+/** As in the design: the time and its state, then the service and, unless she is the one, who attends her. */
+function TodayAppointment({
+  appointment,
+  showsSpecialist,
+}: {
+  appointment: Appointment | undefined
+  showsSpecialist: boolean
+}) {
+  if (appointment === undefined) return <p className="text-muted-foreground">No tiene cita hoy.</p>
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-lg font-medium tabular-nums">{appointment.starts_at}</span>
+        <AppointmentStatusBadge status={appointment.status} />
+      </div>
+      <div>
+        {appointment.service_name}
+        {showsSpecialist && <div className="text-muted-foreground">{appointment.specialist_name}</div>}
+      </div>
+    </div>
   )
 }

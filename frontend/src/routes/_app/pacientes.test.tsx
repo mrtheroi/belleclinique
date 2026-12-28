@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  type AppointmentFixture,
+  appointmentsDocument,
   clientDocument,
   clientFixture,
   clientsDocument,
@@ -40,6 +42,7 @@ function mockClientsApi(extra: Handler = () => undefined) {
     if (/^\/api\/clients\/\d+\/clinical-history$/.test(pathOf(url))) return { status: 200, body: { data: null } }
     if (pathOf(url) === '/api/clients' && (init?.method ?? 'GET') === 'GET')
       return { status: 200, body: clientsDocument(clients) }
+    if (pathOf(url) === '/api/appointments') return { status: 200, body: appointmentsDocument([]) }
     return undefined
   })
 }
@@ -87,6 +90,71 @@ describe('clients screen', () => {
     })
   })
 
+  it('shows the appointment of today still to come, or the first one when all are over', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Tuesday 22 December 2026, 12:20 at the clinic.
+    vi.setSystemTime(new Date('2026-12-22T18:20:00Z'))
+    const today = (overrides: Partial<AppointmentFixture>): AppointmentFixture => ({
+      id: 30,
+      date: '2026-12-22',
+      starts_at: '09:30',
+      ends_at: '10:30',
+      duration_minutes: 60,
+      price: 950,
+      status: 'finished',
+      client_id: 1,
+      client_name: 'Ana López',
+      service_id: 2,
+      service_name: 'Limpieza facial',
+      area: 'facial',
+      specialist_id: 7,
+      specialist_name: 'Paola Ríos',
+      room: 'Cabina 1',
+      ...overrides,
+    })
+    const fetchMock = mockClientsApi((url) =>
+      pathOf(url) === '/api/appointments'
+        ? {
+            status: 200,
+            body: appointmentsDocument([
+              today({}),
+              today({ id: 31, starts_at: '15:00', ends_at: '16:00', status: 'confirmed' }),
+              today({ id: 32, client_id: 2, starts_at: '11:00', ends_at: '12:00', status: 'no_show' }),
+              today({ id: 33, client_id: 2, status: 'finished' }),
+            ]),
+          }
+        : undefined,
+    )
+    renderApp('/pacientes')
+
+    const table = await screen.findByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1)
+    await waitFor(() => expect(within(rows[0]!).getAllByRole('cell')[4]).toHaveTextContent('15:00Confirmada'))
+    expect(within(rows[1]!).getAllByRole('cell')[4]).toHaveTextContent('09:30Terminada')
+    const dayCall = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .find((url) => pathOf(url) === '/api/appointments')
+    expect(new URL(dayCall ?? '', 'http://localhost').searchParams.get('date')).toBe('2026-12-22')
+    vi.useRealTimers()
+  })
+
+  it("leaves today's appointment out for people who cannot see the agenda", async () => {
+    const fetchMock = mockClientsApi((url) =>
+      pathOf(url) === '/api/me'
+        ? { status: 200, body: meDocument({ ...me, role: 'Asistente', permissions: ['clients.view'] }) }
+        : undefined,
+    )
+    renderApp('/pacientes')
+
+    const table = await screen.findByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Paciente', 'Teléfono', 'A cargo', 'Última visita', 'Visitas'])
+    expect(fetchMock.mock.calls.some(([input]) => pathOf(String(input)) === '/api/appointments')).toBe(false)
+  })
+
   it('says when nobody asked about allergies yet, and when there is no email', async () => {
     mockClientsApi((url) =>
       pathOf(url) === '/api/clients'
@@ -117,7 +185,7 @@ describe('clients screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Paciente', 'Teléfono', 'A cargo', 'Cita de hoy', 'Última visita', 'Visitas'])
+    ).toEqual(['Paciente', 'Teléfono', 'A cargo', 'Última visita', 'Visitas'])
     expect(within(table).queryByText('Penicilina')).not.toBeInTheDocument()
   })
 

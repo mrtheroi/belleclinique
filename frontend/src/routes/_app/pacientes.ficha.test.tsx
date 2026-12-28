@@ -1,6 +1,13 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { clientDocument, clientFixture, clientsDocument, meDocument } from '@/test/json-api'
+import {
+  type AppointmentFixture,
+  appointmentsDocument,
+  clientDocument,
+  clientFixture,
+  clientsDocument,
+  meDocument,
+} from '@/test/json-api'
 import { mockApi, renderApp } from '@/test/render-app'
 
 const me = { id: 1, name: 'Adriana Belmonte', email: 'adriana@belleclinique.test' }
@@ -40,8 +47,13 @@ const notes = {
   ],
 }
 
-function mockClientApi(client = lucia, user: Parameters<typeof meDocument>[0] = me) {
+function mockClientApi(
+  client = lucia,
+  user: Parameters<typeof meDocument>[0] = me,
+  appointments: AppointmentFixture[] = [],
+) {
   return mockApi((url) => {
+    if (pathOf(url) === '/api/appointments') return { status: 200, body: appointmentsDocument(appointments) }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(user) }
     if (pathOf(url) === `/api/clients/${client.id}/notes`) return { status: 200, body: notes }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
@@ -57,6 +69,72 @@ afterEach(() => {
 })
 
 describe('client file', () => {
+  it('shows her appointment of today: time, state, service and who attends her', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Tuesday 22 December 2026, 12:20 at the clinic.
+    vi.setSystemTime(new Date('2026-12-22T18:20:00Z'))
+    const appointment: AppointmentFixture = {
+      id: 31,
+      date: '2026-12-22',
+      starts_at: '15:00',
+      ends_at: '16:00',
+      duration_minutes: 60,
+      price: 950,
+      status: 'confirmed',
+      client_id: 2,
+      client_name: lucia.name,
+      service_id: 2,
+      service_name: 'Limpieza facial',
+      area: 'facial',
+      specialist_id: 11,
+      specialist_name: 'Mariana Ortega',
+      room: 'Cabina 3',
+    }
+    const otherPatient = {
+      ...appointment,
+      id: 30,
+      starts_at: '10:00',
+      ends_at: '11:00',
+      client_id: 1,
+      client_name: 'Ana López',
+    }
+    const fetchMock = mockClientApi(lucia, me, [otherPatient, appointment])
+    renderApp('/pacientes/2')
+
+    const today = await screen.findByRole('region', { name: 'Cita de hoy' })
+    expect(await within(today).findByText('15:00')).toBeInTheDocument()
+    expect(today).toHaveTextContent('15:00ConfirmadaLimpieza facialMariana Ortega')
+    const dayCall = fetchMock.mock.calls
+      .map(([input]) => String(input))
+      .find((url) => pathOf(url) === '/api/appointments')
+    expect(new URL(dayCall ?? '', 'http://localhost').searchParams.get('date')).toBe('2026-12-22')
+
+    cleanup()
+    const specialist = {
+      id: 11,
+      name: 'Mariana Ortega',
+      email: 'mariana@belleclinique.test',
+      role: 'Especialista' as const,
+      permissions: ['clients.view', 'appointments.view'],
+    }
+    mockClientApi(lucia, specialist, [appointment])
+    renderApp('/pacientes/2')
+    const hers = await screen.findByRole('region', { name: 'Cita de hoy' })
+    expect(await within(hers).findByText('15:00')).toBeInTheDocument()
+    expect(hers).toHaveTextContent('15:00ConfirmadaLimpieza facial')
+    expect(within(hers).queryByText('Mariana Ortega')).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it("leaves today's appointment out for people who cannot see the agenda", async () => {
+    const fetchMock = mockClientApi(lucia, { ...me, role: 'Asistente', permissions: ['clients.view'] })
+    renderApp('/pacientes/2')
+
+    expect(await screen.findByRole('heading', { name: lucia.name })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Cita de hoy' })).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([input]) => pathOf(String(input)) === '/api/appointments')).toBe(false)
+  })
+
   it('opens the personal data from the file, without a link back to the file', async () => {
     mockClientApi()
     const user = userEvent.setup()

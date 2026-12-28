@@ -12,6 +12,8 @@ import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { validationErrors } from '@/lib/validation-errors'
 import { currentUserQuery } from '@/modules/auth/auth-api'
 import { can } from '@/modules/auth/can'
+import { appointmentsQuery, clinicClock } from '@/modules/agenda/agenda-api'
+import { useNow } from '@/modules/agenda/use-now'
 import { ClientDataDialog } from './client-data-dialog'
 import { type Client, clientsQuery, registerClient } from './clients-api'
 import { ClientsTable } from './clients-table'
@@ -29,6 +31,12 @@ export function ClientsPage() {
   const { data: page, error } = useQuery(clientsQuery(pageNumber, term))
   // The header always counts every client, also while a search narrows the list.
   const { data: everyone } = useQuery(clientsQuery(1))
+  const showToday = can(me, 'appointments.view')
+  const now = useNow()
+  const { data: todayAppointments } = useQuery({
+    ...appointmentsQuery(clinicClock(now).date),
+    enabled: showToday,
+  })
 
   const [openClient, setOpenClient] = useState<Client | null>(null)
   const [newClientOpen, setNewClientOpen] = useState(false)
@@ -90,7 +98,13 @@ export function ClientsPage() {
             Nadie coincide con “{term}”. Revisa el nombre o prueba con el teléfono.
           </Card>
         ) : (
-          <ClientsTable clients={page.clients} showAllergies={can(me, 'records.view')} onOpenClient={setOpenClient} />
+          <ClientsTable
+            clients={page.clients}
+            showAllergies={can(me, 'records.view')}
+            showToday={showToday}
+            todayAppointments={todayAppointments}
+            onOpenClient={setOpenClient}
+          />
         ))}
       {page !== undefined && (
         <ListPager
