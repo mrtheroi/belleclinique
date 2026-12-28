@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.32.0] - 2026-12-27
+
+### Agregado
+
+- **Horas que ya pasaron**: En «Nueva cita» y «Reagendar cita», si la fecha es hoy, «Hora» ofrece solo las que no han pasado en la clínica
+  - El cuarto de hora actual todavía se ofrece, como lo acepta el servidor
+  - La hora ya elegida sigue en la lista aunque haya pasado, para que el campo no quede vacío
+
+---
+
 ## [0.31.1] - 2026-12-27
 
 ### Cambiado
