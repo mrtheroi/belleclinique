@@ -63,10 +63,10 @@ final class SessionPhotoService
 
         // Stored before it is recorded: a row never points to a file that is not there.
         $path = "session-photos/{$session->id}/".Str::uuid().'.jpg';
-        // Laravel Cloud sets the disk up so that a failure only answers false, whatever config/filesystems.php says.
-        throw_unless($this->storage()->put($path, $jpeg), RuntimeException::class, 'The photo could not be stored.');
-
         try {
+            // Laravel Cloud sets the disk up so that a failure only answers false, whatever config/filesystems.php says.
+            throw_unless($this->storage()->put($path, $jpeg), RuntimeException::class, 'The photo could not be stored.');
+
             [$photo, $oldPath] = DB::transaction(function () use ($session, $actor, $moment, $angle, $path, $replaces): array {
                 Appointment::query()->lockForNoKeyUpdate()->findOrFail($session->id);
                 $current = SessionPhoto::query()->where(['appointment_id' => $session->id, 'moment' => $moment, 'angle' => $angle])->first();
@@ -101,11 +101,17 @@ final class SessionPhotoService
     }
 
     /**
-     * Deletes a file no photo points to. What the person asked for is already settled, so a failure is only reported.
+     * Deletes a file unless a photo points to it, as when it was recorded and only the answer of the database was lost.
+     * What the person asked for is already settled, so a failure is only reported.
      */
     private function discard(string $path): void
     {
-        rescue(fn () => throw_unless($this->storage()->delete($path), RuntimeException::class, "The photo file could not be deleted: $path"));
+        rescue(function () use ($path): void {
+            if (SessionPhoto::query()->where('path', $path)->exists()) {
+                return;
+            }
+            throw_unless($this->storage()->delete($path), RuntimeException::class, "The photo file could not be deleted: $path");
+        });
     }
 
     private function storage(): Filesystem

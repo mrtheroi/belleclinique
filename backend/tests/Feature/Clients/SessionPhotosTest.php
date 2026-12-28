@@ -11,7 +11,9 @@ use App\Modules\Clients\Enums\ConsentKind;
 use App\Modules\Clients\Services\SessionPhotoService;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -194,6 +196,28 @@ it('keeps the old photo when the new one cannot be stored', function (bool $thro
     // Laravel Cloud sets the disk up on its own, and there it only answers false.
     'and only answers false' => false,
 ]);
+
+it('leaves no file behind when the storage takes it and its answer is lost', function (): void {
+    $this->actingAs($this->admin);
+    $real = Storage::disk('s3');
+    $disk = Mockery::mock($real)->makePartial();
+    $disk->shouldReceive('put')->andReturnUsing(function (string $path, string $contents) use ($real): never {
+        $real->put($path, $contents);
+        throw new RuntimeException('Timed out');
+    });
+    Storage::set('s3', $disk);
+
+    savePhoto($this->session)->assertServerError();
+    expect($real->allFiles())->toBeEmpty();
+});
+
+it('keeps the file of a photo that was recorded, though the answer of the database was lost', function (): void {
+    $this->actingAs($this->admin);
+    Event::listen(TransactionCommitted::class, fn () => throw new RuntimeException('Connection lost'));
+
+    savePhoto($this->session)->assertServerError();
+    expect(Storage::disk('s3')->allFiles())->toBe(DB::table('session_photos')->pluck('path')->all())->toHaveCount(1);
+});
 
 it('reports an old file that could not be deleted, as nothing else would tell it is still there', function (): void {
     Exceptions::fake();
