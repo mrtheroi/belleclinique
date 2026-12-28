@@ -46,7 +46,8 @@ final class ConsentService
             $consent->title = $text->title;
             $consent->text = $text->text;
             $consent->signature = $signature;
-            $consent->signed_at = now();
+            // The day the text carries, even if midnight passed since.
+            $consent->signed_at = $text->writtenAt;
             $consent->capturedBy()->associate($capturer);
             $consent->save();
 

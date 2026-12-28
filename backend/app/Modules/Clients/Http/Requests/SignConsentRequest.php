@@ -23,7 +23,8 @@ final class SignConsentRequest extends PreviewConsentRequest
         return [
             ...parent::rules(),
             'text_hash' => ['present'],
-            'signature' => ['required', 'string', 'starts_with:data:image/png;base64,', 'max:500000'],
+            // A PNG for real: what follows the comma starts as every PNG does.
+            'signature' => ['bail', 'required', 'string', 'max:500000', 'regex:/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+\/]*+={0,2}$/D'],
             'confirmed' => ['accepted'],
         ];
     }

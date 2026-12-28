@@ -25,6 +25,9 @@ class PreviewConsentRequest extends DocumentRequest
         'product' => ['treatment', 'product', 'zones'],
     ];
 
+    /** PostgreSQL cuts a text at a null character, and the rest have no place in a document either. */
+    private const string NO_CONTROL_CHARACTERS = 'not_regex:/[\x00-\x1F\x7F]/';
+
     private ?ConsentText $consentText = null;
 
     protected function resourceType(): string
@@ -50,12 +53,12 @@ class PreviewConsentRequest extends DocumentRequest
     {
         return [
             'kind' => ['bail', 'required', 'string', Rule::enum(ConsentKind::class)],
-            'procedure' => ['exclude_unless:kind,procedure', 'required', 'string', 'max:200'],
+            'procedure' => ['exclude_unless:kind,procedure', 'required', 'string', 'max:200', self::NO_CONTROL_CHARACTERS],
             'use' => ['exclude_unless:kind,photos', 'required', 'string', Rule::in(['clinical', 'promotional'])],
             'face' => ['exclude_unless:kind,photos', 'required', 'string', Rule::in(['shown', 'hidden'])],
-            'treatment' => ['exclude_unless:kind,product', 'required', 'string', 'max:200'],
-            'product' => ['exclude_unless:kind,product', 'required', 'string', 'max:200'],
-            'zones' => ['exclude_unless:kind,product', 'required', 'string', 'max:200'],
+            'treatment' => ['exclude_unless:kind,product', 'required', 'string', 'max:200', self::NO_CONTROL_CHARACTERS],
+            'product' => ['exclude_unless:kind,product', 'required', 'string', 'max:200', self::NO_CONTROL_CHARACTERS],
+            'zones' => ['exclude_unless:kind,product', 'required', 'string', 'max:200', self::NO_CONTROL_CHARACTERS],
         ];
     }
 
@@ -77,6 +80,7 @@ class PreviewConsentRequest extends DocumentRequest
     public function messages(): array
     {
         return [
+            'not_regex' => 'Quita los caracteres no válidos.',
             'max' => 'Usa :max caracteres o menos.',
             'kind' => 'Elige un consentimiento.',
             'procedure' => 'Escribe el procedimiento.',

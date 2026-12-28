@@ -7,6 +7,8 @@ namespace App\Modules\Clients\Consents;
 use App\Models\Client;
 use App\Models\User;
 use App\Modules\Clients\Enums\ConsentKind;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * The wording of the clinic's paper consents (pages 6 to 8 of its clinical history), filled in for one patient.
@@ -21,11 +23,15 @@ final readonly class ConsentText
 
     public string $text;
 
+    /** The moment whose date the text carries: the one it is signed at. */
+    public Carbon $writtenAt;
+
     /**
      * @param  array<string, string>  $details  what the consent of that kind asks for
      */
     public function __construct(ConsentKind $kind, array $details, Client $client, User $capturer)
     {
+        $this->writtenAt = now();
         $this->title = match ($kind) {
             ConsentKind::Procedure => 'Procedimiento: '.$details['procedure'],
             ConsentKind::Photos => 'Toma y uso de fotografías',
@@ -33,13 +39,13 @@ final readonly class ConsentText
         };
         $this->text = implode("\n\n", [
             'Consentimiento informado',
-            'Fecha: '.Client::clinicToday()->format('d/m/Y'),
+            'Fecha: '.$this->writtenAt->copy()->setTimezone(Client::clinicTimezone())->format('d/m/Y'),
             ...match ($kind) {
                 ConsentKind::Procedure => $this->procedure($details['procedure']),
                 ConsentKind::Photos => $this->photos($details['use'], $details['face'], $client, $capturer),
                 ConsentKind::Product => $this->product($details['treatment'], $details['product'], $details['zones']),
             },
-            'Nombre del paciente: '.$client->name,
+            'Nombre del paciente: '.Str::squish($client->name),
         ]);
     }
 
@@ -64,7 +70,7 @@ final readonly class ConsentText
         return [
             'En pleno uso de mis facultades y en ejercicio de mi capacidad legal, declaro lo siguiente:',
             "Expreso mi libre voluntad para la realización de: $procedure.",
-            'Que '.$this->physician().' me ha proporcionado la información completa con respecto a la patología, de forma amplia, precisa y suficiente, en lenguaje claro y sencillo, haciéndome saber los posibles riesgos y complicaciones.',
+            'Que el médico '.$this->physician().' me ha proporcionado la información completa con respecto a la patología, de forma amplia, precisa y suficiente, en lenguaje claro y sencillo, haciéndome saber los posibles riesgos y complicaciones.',
             "Autorizo el procedimiento: $procedure.",
             self::PURPOSE,
             self::COMPLICATIONS,
@@ -77,9 +83,11 @@ final readonly class ConsentText
     private function photos(string $use, string $face, Client $client, User $capturer): array
     {
         $clinic = config()->string('clinic.name');
+        // A line break would start another paragraph.
+        $patient = Str::squish($client->name);
 
         return [
-            "Yo, $client->name, autorizo a la clínica $clinic y a su personal autorizado a tomar fotografías de mi persona antes, durante y después de los tratamientos médicos/estéticos que se me realicen.",
+            "Yo, $patient, autorizo a la clínica $clinic y a su personal autorizado a tomar fotografías de mi persona antes, durante y después de los tratamientos médicos/estéticos que se me realicen.",
             'Se me ha explicado que:',
             'Las fotografías serán utilizadas con fines clínicos (seguimiento médico), y también educativos o promocionales, si así lo autorizo más abajo.',
             'Las imágenes podrán incluir partes de mi cuerpo o rostro, según el tratamiento recibido.',
@@ -92,7 +100,7 @@ final readonly class ConsentText
                 ? 'Autorizo que se muestre mi rostro completo en dichas imágenes.'
                 : 'No autorizo que se muestre mi rostro completo (se puede cubrir o difuminar).',
             'Declaro que he leído y comprendido este consentimiento, y firmo libre y voluntariamente.',
-            'Responsable de la clínica: '.$capturer->name,
+            'Responsable de la clínica: '.Str::squish($capturer->name).', '.$capturer->getRoleNames()->implode(', '),
         ];
     }
 
@@ -104,11 +112,11 @@ final readonly class ConsentText
         $physician = $this->physician();
 
         return [
-            "Por medio del presente documento, manifiesto que he sido debidamente informado(a) por $physician sobre la aplicación del siguiente tratamiento estético: $treatment.",
+            "Por medio del presente documento, manifiesto que he sido debidamente informado(a) por el profesional $physician sobre la aplicación del siguiente tratamiento estético: $treatment.",
             "Nombre del producto a aplicar: $product.",
             "Zona(s) a tratar: $zones.",
             "Expreso mi libre voluntad para la colocación del producto: $product.",
-            "Que $physician me ha proporcionado la información completa con respecto a la colocación del producto, de forma amplia, precisa y suficiente, en lenguaje claro y sencillo, haciéndome saber los posibles riesgos y complicaciones.",
+            "Que el médico $physician me ha proporcionado la información completa con respecto a la colocación del producto, de forma amplia, precisa y suficiente, en lenguaje claro y sencillo, haciéndome saber los posibles riesgos y complicaciones.",
             "Autorizo la colocación del producto: $product.",
             self::PURPOSE,
             self::COMPLICATIONS,
@@ -117,6 +125,6 @@ final readonly class ConsentText
 
     private function physician(): string
     {
-        return sprintf('el profesional %s, con número de cédula %s,', config()->string('clinic.physician.name'), config()->string('clinic.physician.license'));
+        return sprintf('%s, con número de cédula profesional %s,', config()->string('clinic.physician.name'), config()->string('clinic.physician.license'));
     }
 }
