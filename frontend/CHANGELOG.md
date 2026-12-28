@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.30.0] - 2026-12-27
+
+### Agregado
+
+- **Reagendar cita**: En el detalle de la cita, mientras está «Por confirmar» o «Confirmada»
+  - Para quien puede cambiar citas (`appointments.update`); la especialista no lo ve
+  - La misma ventana pasa a «Reagendar cita»: Paciente y Servicio fijos; Fecha, Hora y Especialista como en «Nueva cita»
+  - Quién está libre a esa hora no cuenta la propia cita que se mueve
+  - «Reagendar cita» se activa hasta que algo cambia; el motivo de un rechazo sale en su campo; «Cancelar» regresa al detalle
+  - Aviso «Cita de {paciente} movida al {día} a las {hora} con {especialista}»
+
+### Cambiado
+
+- **Fecha, hora y especialista**: «Nueva cita» y «Reagendar cita» comparten los mismos campos (`schedule-fields.tsx`)
+
+---
+
 ## [0.29.0] - 2026-12-27
 
 ### Agregado
