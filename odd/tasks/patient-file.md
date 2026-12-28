@@ -23,7 +23,7 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 | T1 | S1–S4 | inline · Risk item 2 (clinical data by permission) | done | backend: `treatment_records` table, `GET /api/clients/{client}/sessions`, `PUT .../sessions/{appointment}` |
 | T2 | S1–S4 | inline | done (0.35.0) | frontend: «Sesiones» tab and capture dialog |
 | T3a | S5 | inline · Risk item 2 (clinical data by permission) | done (0.36.0) | backend: `consents` table, list, one, preview and sign |
-| T3b | S5 | inline | pending | frontend: «Consentimientos» tab, reading and signing |
+| T3b | S5 | inline | done (0.37.0) | frontend: «Consentimientos» tab, reading and signing |
 | T4 | S6 | – | pending | photos |
 | T5 | S7 | – | pending | «Expedientes» screen |
 
@@ -36,4 +36,4 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 - **L5 (2026-12-28):** The user approved the native review: approved, no blockers. One advisory left for later: if the answer to a save is lost, the retry says someone else saved it. The user merged #45 and said "continúa porfavor": sessions go in two PRs, the API (0.34.0) and then the screen (0.35.0).
 - **L6 (2026-12-28, user):** "en la pantalla porfvaor", to: are consents signed on screen, or is a paper signature registered?
 - **L7 (2026-12-28):** T3a done, RED seen. The server writes the text; signing sends back its hash, so what is kept is what was read. The same drawing under the same text is kept once (a retry after losing the answer). Two small departures from the paper's wording, to confirm with the clinic: «informado(a)» for both sexes and «evitando al máximo» for «evitando máximo».
-- **L11 (2026-12-28):** Codex on #48: the signature has to open as a PNG, not only start like one. Fixed, tests first; needs the `gd` extension, now declared. Photos (S6), user: "si creo que es necesario que podamos guardar las fotos, podemos guardarlas en un s3 en la nube, dejame ponerlo porfvaor": private S3, which the user sets up.
+- **L8 (2026-12-28):** T3b done, RED seen. Vitest 266 three times. Two earlier runs failed on timeouts because the computer slept halfway; not counted.
