@@ -20,6 +20,8 @@ const appointmentResourceSchema = resourceSchema('appointments', {
   service_name: z.string(),
   area: areaSchema,
   specialist_id: z.string(),
+  /** Whether the reader may open the patient's file: the server's own rule, a specialist's temporary access included. */
+  can_view_client: z.boolean(),
   specialist_name: z.string(),
   room: z.string().nullable(),
 })

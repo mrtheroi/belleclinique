@@ -101,3 +101,35 @@ it('does not let her book a patient she only attends today, so she cannot take c
     expect($nobody->fresh()->specialist_id)->toBeNull();
     expect(Appointment::query()->count())->toBe(1);
 });
+
+it('tells in each appointment whether she may open the patient\'s file, by the same rule', function (): void {
+    $role = Spatie\Permission\Models\Role::findByName(Role::Specialist->value, 'web');
+    $this->actingAs(userWithRole(Role::Administrator))->putJson("/api/roles/{$role->id}/permissions/appointments.view")->assertSuccessful();
+    $mine = Client::factory()->create(['specialist_id' => $this->paola->id]);
+    $sofia = Client::factory()->create(['specialist_id' => userWithRole(Role::Specialist)->id]);
+    $today = appointmentWith($this->paola, $this->ana, ['starts_at' => '11:00:00', 'ends_at' => '12:00:00']);
+    $over = appointmentWith($this->paola, $sofia, ['starts_at' => '09:00:00', 'ends_at' => '10:00:00', 'status' => 'finished']);
+    $inHerCharge = appointmentWith($this->paola, $mine, ['starts_at' => '13:00:00', 'ends_at' => '14:00:00', 'status' => 'finished']);
+    $tomorrow = appointmentWith($this->paola, $sofia, ['date' => '2026-12-30']);
+
+    $this->actingAs($this->paola->fresh())->getJson('/api/appointments?date=2026-12-29')->assertOk()
+        ->assertJsonPath('data.*.id', [(string) $over->id, (string) $today->id, (string) $inHerCharge->id])
+        ->assertJsonPath('data.*.attributes.can_view_client', [false, true, true]);
+    $this->getJson('/api/appointments?date=2026-12-30')->assertOk()
+        ->assertJsonPath('data.*.id', [(string) $tomorrow->id])
+        ->assertJsonPath('data.*.attributes.can_view_client', [false]);
+});
+
+it('tells whoever sees every patient that she may open any file, and whoever may not see patients that she may not', function (): void {
+    $appointment = appointmentWith($this->paola, $this->ana);
+    $assistant = userWithRole(Role::Assistant);
+    $role = Spatie\Permission\Models\Role::findByName(Role::Assistant->value, 'web');
+    $this->actingAs(userWithRole(Role::Administrator))->putJson("/api/roles/{$role->id}/permissions/appointments.view")->assertSuccessful();
+
+    $this->getJson('/api/appointments?date=2026-12-29')->assertOk()->assertJsonPath('data.0.attributes.can_view_client', true);
+    $this->actingAs($assistant->fresh())->getJson('/api/appointments?date=2026-12-29')->assertOk()
+        ->assertJsonPath('data.0.attributes.can_view_client', false);
+    $this->actingAs(userWithRole(Role::Administrator))
+        ->patchJson("/api/appointments/{$appointment->id}", ['data' => ['type' => 'appointments', 'id' => (string) $appointment->id, 'attributes' => ['status' => 'confirmed']]])
+        ->assertOk()->assertJsonPath('data.attributes.can_view_client', true);
+});

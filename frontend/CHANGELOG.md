@@ -13,7 +13,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Paciente, día y hora, estado y área; Servicio, Duración, Atiende, Lugar y Precio
   - El siguiente paso («Confirmar cita», «Registrar llegada», «Iniciar atención», «Terminar cita») y «Marcar que no asistió» antes de que llegue, con `appointments.update`; aviso «{paciente}: {estado}»
   - «Atiende» pasa la cita a otra especialista del área mientras no empieza, con «(ocupada)» junto a las que tienen otra cita a esa hora; aviso «Ahora la atiende {especialista}»; la especialista no lo ve
-  - «Abrir expediente» para quien puede ver pacientes; los errores del servidor aparecen en el modal
+  - «Abrir expediente» solo cuando el servidor dice que se puede abrir (`can_view_client`), así la especialista no lo ve en citas que ya no le dan acceso; los errores del servidor aparecen en el modal
 
 ### Corregido
 

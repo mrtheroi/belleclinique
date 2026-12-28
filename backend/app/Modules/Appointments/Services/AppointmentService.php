@@ -118,13 +118,33 @@ final class AppointmentService
      */
     public function day(string $date, User $viewer): Collection
     {
-        return Appointment::query()
+        $appointments = Appointment::query()
             ->whereDate('date', $date)
             ->visibleTo($viewer)
             ->with(['client', 'service', 'specialist.specialist'])
             ->orderBy('starts_at')
             ->orderBy('id')
             ->get();
+
+        return $this->withClientAccess($appointments, $viewer);
+    }
+
+    /**
+     * Marks whether the viewer may open each patient's file, with the very rule that guards the file
+     * (Client::visibleTo), in one query for the whole list.
+     *
+     * @param  Collection<int, Appointment>  $appointments
+     * @return Collection<int, Appointment>
+     */
+    public function withClientAccess(Collection $appointments, User $viewer): Collection
+    {
+        $visible = $viewer->can('clients.view')
+            ? Client::query()->visibleTo($viewer)->whereIn('id', $appointments->pluck('client_id')->unique())->pluck('id')->all()
+            : [];
+
+        return $appointments->each(function (Appointment $appointment) use ($visible): void {
+            $appointment->viewerMayOpenClient = in_array($appointment->client_id, $visible, true);
+        });
     }
 
     /**

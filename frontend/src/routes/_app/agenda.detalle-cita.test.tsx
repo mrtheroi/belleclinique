@@ -219,12 +219,39 @@ describe('appointment detail', () => {
         role: 'Especialista' as const,
         permissions: ['appointments.view', 'appointments.update'],
       },
+      // Without clients.view the server says she may not open the file.
+      appointments: [appointment({ can_view_client: false })],
     })
     renderApp('/agenda')
 
     const dialog = await openDetail(user)
     expect(within(dialog).getByRole('button', { name: 'Confirmar cita' })).toBeInTheDocument()
     expect(within(dialog).queryByText('Atiende')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
+  }, 10_000)
+
+  it('opens the file only when the server says she may, as for a patient she attends but is not in her charge', async () => {
+    const user = userEvent.setup()
+    mockDetail({
+      user: {
+        id: paola.id,
+        name: paola.name,
+        email: 'paola@belleclinique.test',
+        role: 'Especialista' as const,
+        permissions: ['appointments.view', 'clients.view'],
+      },
+      appointments: [
+        appointment({ can_view_client: true }),
+        appointment({ id: 31, starts_at: '11:00', ends_at: '12:00', status: 'finished', can_view_client: false }),
+      ],
+    })
+    renderApp('/agenda')
+
+    let dialog = await openDetail(user)
+    expect(within(dialog).getByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/pacientes/12')
+    await user.keyboard('{Escape}')
+
+    dialog = await openDetail(user, /^11:00, Ana López/)
     expect(within(dialog).queryByRole('link', { name: 'Abrir expediente' })).not.toBeInTheDocument()
   }, 10_000)
 

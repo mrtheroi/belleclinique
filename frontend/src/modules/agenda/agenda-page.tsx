@@ -203,7 +203,6 @@ export function AgendaPage() {
         specialists={specialists ?? []}
         canUpdate={can(me, 'appointments.update')}
         viewerIsSpecialist={mine}
-        canOpenFile={can(me, 'clients.view')}
         onClose={() => setOpenId(null)}
       />
       <NewAppointmentDialog

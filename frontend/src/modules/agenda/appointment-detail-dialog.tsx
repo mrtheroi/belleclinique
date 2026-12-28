@@ -34,7 +34,6 @@ type AppointmentDetailDialogProps = {
   canUpdate: boolean
   /** A specialist never hands her appointment to someone else, so she does not see «Atiende». */
   viewerIsSpecialist: boolean
-  canOpenFile: boolean
   onClose: () => void
 }
 
@@ -54,7 +53,6 @@ function AppointmentDetail({
   specialists,
   canUpdate,
   viewerIsSpecialist,
-  canOpenFile,
 }: Omit<AppointmentDetailDialogProps, 'onClose'> & { appointment: Appointment }) {
   const queryClient = useQueryClient()
   const notify = useNotify()
@@ -156,7 +154,7 @@ function AppointmentDetail({
             Marcar que no asistió
           </Button>
         )}
-        {canOpenFile && (
+        {appointment.can_view_client && (
           <Button variant="outline" asChild>
             <Link to="/pacientes/$clientId" params={{ clientId: appointment.client_id }}>
               <FolderOpen aria-hidden />
