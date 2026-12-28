@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('consents', function (Blueprint $table): void {
             $table->id();
             // A signed document: it goes nowhere because a patient is deleted.
-            $table->foreignId('client_id')->constrained();
+            $table->foreignId('client_id')->index()->constrained();
             $table->string('kind');
             $table->string('title');
             // The text exactly as it was read and signed; later changes to the wording or the patient do not touch it.
