@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.39.0] - 2026-12-28
+
+### Agregado
+
+- **Fotos del paciente**: La pestaña «Fotos» del expediente muestra cada sesión con sus fotos de antes y después, de frente y de cada perfil
+  - Se agregan desde un archivo o con la cámara de la tableta o el teléfono, y se reducen antes de enviarlas
+  - Si falta el consentimiento de fotografías, lo avisa y no permite agregarlas
+  - Al abrir una foto se puede reemplazar, con permiso para editar expedientes
+
+---
+
 ## [0.38.0] - 2026-12-28
 
 ### Cambiado
