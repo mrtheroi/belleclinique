@@ -21,6 +21,7 @@ Copia `.env.example` a `.env` y llena estas variables (los valores nunca se sube
 | `SESSION_DOMAIN` | Dominio de la cookie de sesión |
 | `MAIL_MAILER`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` | Envío de correos con Resend |
 | `CLINIC_ADMIN_NAME`, `CLINIC_ADMIN_EMAIL`, `CLINIC_ADMIN_PASSWORD` | Administrador inicial que crea el seeder |
+| `CLINIC_PHYSICIAN_NAME`, `CLINIC_PHYSICIAN_LICENSE` | Nombre y cédula de la médica responsable, para los consentimientos de procedimiento y de producto |
 | `CLINIC_TIMEZONE` | Zona horaria de la clínica (por omisión `America/Mexico_City`) |
 | `API_VERSION` | Sobrescribe la versión de la API (opcional) |
 
@@ -327,6 +328,10 @@ Respuesta de `GET /api/roles/2`:
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
 | `GET` | `/api/clients/{client}/sessions` | `records.view` |
 | `PUT` | `/api/clients/{client}/sessions/{session}` | `records.create`; cambiar una ya registrada, también `records.update` |
+| `GET` | `/api/clients/{client}/consents` | `records.view` |
+| `GET` | `/api/clients/{client}/consents/{consent}` | `records.view` |
+| `POST` | `/api/clients/{client}/consents/preview` | `records.create` |
+| `POST` | `/api/clients/{client}/consents` | `records.create` |
 
 Quien tiene el rol Especialista solo ve a sus pacientes y a los que atiende hoy: la lista solo los trae a ellos y cualquier otro responde 404.
 
@@ -399,6 +404,29 @@ Respuesta `200` (la lista trae las sesiones de la más reciente a la más antigu
   }
 }
 ```
+
+**Consentimientos.** Primero se pide el texto ya lleno con `POST …/consents/preview` (no guarda nada) y luego se firma ese mismo texto. Un consentimiento firmado no se cambia ni se borra. Según `kind`: `procedure` pide `procedure`; `photos` pide `use` (`clinical` o `promotional`) y `face` (`shown` o `hidden`); `product` pide `treatment`, `product` y `zones`.
+
+```json
+{ "data": { "type": "consent-previews", "attributes": { "kind": "procedure", "procedure": "Toxina botulínica" } } }
+```
+
+Respuesta `200`: `title`, `text` y `text_hash`. Para firmar, `POST …/consents` lleva los mismos datos más `text_hash`, `signature` (PNG como `data:image/png;base64,…`) y `confirmed: true`. Si el texto cambió desde que se leyó, responde `422`.
+
+```json
+{
+  "data": {
+    "type": "consents",
+    "id": "5",
+    "attributes": {
+      "kind": "procedure", "title": "Procedimiento: Toxina botulínica", "signed_on": "2026-12-22",
+      "captured_by_name": "Adriana Belmonte", "text": "Consentimiento informado…", "signature": "data:image/png;base64,…"
+    }
+  }
+}
+```
+
+La lista no trae `text` ni `signature`.
 
 ### Especialistas
 
