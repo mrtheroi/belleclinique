@@ -28,7 +28,7 @@ Branch: one `feat/agenda-*` branch per PR, straight to `main`. Delivery: small P
 | T4b | S2 | inline | done (0.24.0, 539686a) | frontend: «Especialista» choice with «Libre» / «Ocupada hasta», the summary box and the «Agendar a las HH:MM» buttons |
 | T5a | S4 | inline | done (0.26.0) | frontend: appointment detail as a modal (user, to compare with the design's sheet later): state buttons, «Marcar que no asistió», «Atiende», «Abrir expediente» |
 | T5b | S5 | inline | done: cancel (0.29.0, ef62d5d), reschedule (0.30.0, 0b3f067) | frontend: «Cancelar cita» and «Reagendar» in the detail (after T2c) |
-| T6 | S7 | inline | done (0.31.0) | frontend: «Cita de hoy» |
+| T6 | S7 | inline | done (0.31.0, 8811d36) | frontend: «Cita de hoy» |
 
 ## Log
 
