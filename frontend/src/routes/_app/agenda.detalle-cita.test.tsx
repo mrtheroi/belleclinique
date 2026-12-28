@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   type AppointmentFixture,
@@ -69,7 +69,9 @@ function mockDetail({
     }
     if (url.startsWith('/api/appointments?date=')) {
       const date = new URL(url, 'http://localhost').searchParams.get('date')
-      return { status: 200, body: appointmentsDocument(agenda.filter((item) => item.date === date)) }
+      // As the server does, cancelled appointments leave the day.
+      const shown = agenda.filter((item) => item.date === date && item.status !== 'cancelled')
+      return { status: 200, body: appointmentsDocument(shown) }
     }
     return undefined
   })
@@ -262,10 +264,62 @@ describe('appointment detail', () => {
 
     const dialog = await openDetail(user)
     expect(
-      within(dialog).queryByRole('button', { name: /Confirmar cita|Marcar que no asistió/ }),
+      within(dialog).queryByRole('button', { name: /Confirmar cita|Marcar que no asistió|Cancelar cita/ }),
     ).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('combobox', { name: 'Atiende' })).not.toBeInTheDocument()
     expect(within(dialog).getByText('Paola Ríos')).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Abrir expediente' })).toHaveAttribute('href', '/pacientes/12')
+  }, 10_000)
+
+  it('cancels it after asking, freeing its time, until the patient is attended', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockDetail({
+      appointments: [
+        appointment(),
+        appointment({ id: 31, starts_at: '11:00', ends_at: '12:00', status: 'in_progress' }),
+      ],
+    })
+    renderApp('/agenda')
+
+    let dialog = await openDetail(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar cita' }))
+    let confirm = await screen.findByRole('alertdialog', { name: '¿Cancelar la cita de Ana López?' })
+    expect(confirm).toHaveAccessibleDescription('Las 10:00 con Paola Ríos quedan libres para otra cita.')
+    await user.click(within(confirm).getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar cita' }))
+    confirm = await screen.findByRole('alertdialog', { name: '¿Cancelar la cita de Ana López?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Cancelar cita' }))
+
+    expect(await screen.findByText('Ana López: cancelada')).toBeInTheDocument()
+    const patch = fetchMock.mock.calls.find(
+      ([input, init]) => input === '/api/appointments/30' && init?.method === 'PATCH',
+    )
+    expect(sentDocument(patch?.[1])).toMatchObject({ data: { attributes: { status: 'cancelled' } } })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ana López' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /^10:00, Ana López/ })).not.toBeInTheDocument()
+
+    dialog = await openDetail(user, /^11:00, Ana López/)
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar cita' })).not.toBeInTheDocument()
+  }, 15_000)
+
+  it('does not let a specialist cancel', async () => {
+    const user = userEvent.setup()
+    mockDetail({
+      user: {
+        id: paola.id,
+        name: paola.name,
+        email: 'paola@belleclinique.test',
+        role: 'Especialista' as const,
+        permissions: ['appointments.view', 'appointments.update'],
+      },
+    })
+    renderApp('/agenda')
+
+    const dialog = await openDetail(user)
+    expect(within(dialog).getByRole('button', { name: 'Confirmar cita' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar cita' })).not.toBeInTheDocument()
   }, 10_000)
 })

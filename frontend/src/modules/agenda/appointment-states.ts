@@ -1,9 +1,9 @@
-import { Check, CircleQuestionMark, Hourglass, type LucideIcon, Play, UserX } from 'lucide-react'
+import { CalendarX2, Check, CircleQuestionMark, Hourglass, type LucideIcon, Play, UserX } from 'lucide-react'
 import type { AppointmentStatus } from './agenda-api'
 
 type StateLook = {
   label: string
-  variant: 'warning' | 'secondary' | 'lavender' | 'default' | 'success' | 'danger'
+  variant: 'warning' | 'secondary' | 'lavender' | 'default' | 'success' | 'danger' | 'muted'
   icon: LucideIcon
 }
 
@@ -15,6 +15,7 @@ export const APPOINTMENT_STATES: Record<AppointmentStatus, StateLook> = {
   in_progress: { label: 'En curso', variant: 'default', icon: Play },
   finished: { label: 'Terminada', variant: 'success', icon: Check },
   no_show: { label: 'No asistió', variant: 'danger', icon: UserX },
+  cancelled: { label: 'Cancelada', variant: 'muted', icon: CalendarX2 },
 }
 
 /** The button that moves an appointment along, as the design words it; none once it is over. */
@@ -30,3 +31,6 @@ export const REASSIGNABLE: readonly AppointmentStatus[] = ['pending', 'confirmed
 
 /** «Marcar que no asistió» is offered only before she arrives. */
 export const MAY_NOT_SHOW: readonly AppointmentStatus[] = ['pending', 'confirmed']
+
+/** «Cancelar cita» is offered until the patient is attended, and never to a specialist. */
+export const CANCELLABLE: readonly AppointmentStatus[] = ['pending', 'confirmed', 'waiting']

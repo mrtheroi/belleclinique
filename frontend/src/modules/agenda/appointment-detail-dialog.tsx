@@ -4,6 +4,17 @@ import { FolderOpen, TriangleAlert } from 'lucide-react'
 import { useNotify } from '@/components/notice/notice-context'
 import { SAVE_FAILED_MESSAGE } from '@/components/system/messages'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,7 +30,7 @@ import { formatPrice } from '@/modules/services/services-api'
 import { AreaBadge } from '@/modules/specialists/area-badges'
 import type { Specialist } from '@/modules/specialists/specialists-api'
 import { type Appointment, type AppointmentStatus, dayTitle, updateAppointment } from './agenda-api'
-import { APPOINTMENT_STATES, MAY_NOT_SHOW, NEXT_STEP, REASSIGNABLE } from './appointment-states'
+import { APPOINTMENT_STATES, CANCELLABLE, MAY_NOT_SHOW, NEXT_STEP, REASSIGNABLE } from './appointment-states'
 import { AppointmentStatusBadge } from './appointment-status-badge'
 import { busyUntil } from './day-grid'
 
@@ -74,6 +85,7 @@ function AppointmentDetail({
   const next = NEXT_STEP[appointment.status]
   const NextIcon = next === undefined ? undefined : APPOINTMENT_STATES[next.status].icon
   const NoShowIcon = APPOINTMENT_STATES.no_show.icon
+  const CancelIcon = APPOINTMENT_STATES.cancelled.icon
   const attending = specialists.filter((specialist) => specialist.areas.includes(appointment.area))
   const others = dayAppointments.filter((item) => item.id !== appointment.id)
   const mayReassign =
@@ -153,6 +165,34 @@ function AppointmentDetail({
             <NoShowIcon aria-hidden />
             Marcar que no asistió
           </Button>
+        )}
+        {canUpdate && !viewerIsSpecialist && CANCELLABLE.includes(appointment.status) && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="border-destructive text-destructive hover:bg-destructive-soft hover:text-destructive"
+                disabled={change.isPending}
+              >
+                <CancelIcon aria-hidden />
+                Cancelar cita
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{`¿Cancelar la cita de ${appointment.client_name}?`}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {`Las ${appointment.starts_at} con ${appointment.specialist_name} quedan libres para otra cita.`}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Volver</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => change.mutate({ status: 'cancelled' })}>
+                  Cancelar cita
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         {appointment.can_view_client && (
           <Button variant="outline" asChild>

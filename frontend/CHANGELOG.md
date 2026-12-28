@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.29.0] - 2026-12-27
+
+### Agregado
+
+- **Cancelar cita**: En el detalle de la cita, mientras está «Por confirmar», «Confirmada» o «En espera»
+  - Para quien puede cambiar citas (`appointments.update`); la especialista no lo ve
+  - Pregunta antes: «¿Cancelar la cita de {paciente}?» / «Las {hora} con {especialista} quedan libres para otra cita.», con «Volver» y «Cancelar cita»
+  - Aviso «{paciente}: cancelada»; la cita sale de la agenda y su hora queda libre
+- **Estado Cancelada**: En gris y con el ícono de calendario tachado, como en el diseño
+
+---
+
 ## [0.28.0] - 2026-12-27
 
 ### Cambiado
