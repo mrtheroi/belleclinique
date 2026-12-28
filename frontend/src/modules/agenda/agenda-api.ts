@@ -4,7 +4,15 @@ import { apiRequest } from '@/lib/api-client'
 import { requestDocument, resourceSchema } from '@/lib/json-api'
 import { areaSchema } from '@/modules/specialists/areas'
 
-export const APPOINTMENT_STATUSES = ['pending', 'confirmed', 'waiting', 'in_progress', 'finished', 'no_show'] as const
+export const APPOINTMENT_STATUSES = [
+  'pending',
+  'confirmed',
+  'waiting',
+  'in_progress',
+  'finished',
+  'no_show',
+  'cancelled',
+] as const
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number]
 
 const appointmentResourceSchema = resourceSchema('appointments', {

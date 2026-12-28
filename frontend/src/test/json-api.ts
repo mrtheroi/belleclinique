@@ -291,7 +291,7 @@ export type AppointmentFixture = {
   ends_at: string
   duration_minutes: number
   price: number
-  status: 'pending' | 'confirmed' | 'waiting' | 'in_progress' | 'finished' | 'no_show'
+  status: 'pending' | 'confirmed' | 'waiting' | 'in_progress' | 'finished' | 'no_show' | 'cancelled'
   client_id: number
   client_name: string
   service_id: number
