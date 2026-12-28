@@ -25,4 +25,4 @@ belleclinique/
 
 ## Versiones
 
-Backend y frontend siguen [Semantic Versioning](https://semver.org/lang/es/) y llevan la misma versión. Cada uno tiene su `CHANGELOG.md`. Versión actual: **0.31.0**.
+Backend y frontend siguen [Semantic Versioning](https://semver.org/lang/es/) y llevan la misma versión. Cada uno tiene su `CHANGELOG.md`. Versión actual: **0.31.1**.

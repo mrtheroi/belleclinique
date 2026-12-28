@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.31.1] - 2026-12-27
+
+### Corregido
+
+- **Hora que ya pasó**: Agendar o reagendar hoy a una hora que ya pasó en la clínica se rechaza con «Esa hora ya pasó. Elige una más tarde.»
+  - El minuto actual todavía cuenta: a las 10:00 se puede agendar a las 10:00
+
+---
+
 ## [0.31.0] - 2026-12-27
 
 ### Cambiado
