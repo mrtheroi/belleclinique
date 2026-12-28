@@ -442,9 +442,9 @@ Respuesta:
 - `can_view_client` dice si quien consulta puede abrir el expediente del paciente, con la misma regla que protege el expediente: `clients.view` y, para la especialista, el acceso temporal el día de la cita hasta que termina.
 - Fecha y hora van en el reloj de la clínica (`CLINIC_TIMEZONE`). Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados.
 - La cita copia la duración y el precio del servicio: si el servicio cambia después, la cita conserva los suyos.
-- La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) libera su hora.
+- La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) o cancelada (`cancelled`) libera su hora.
 - Si el paciente no tiene especialista a cargo, queda a cargo de la de su primera cita y el cambio queda en su historial. Agendar con otra especialista no cambia a la que está a cargo.
-- Estados: `pending` (Por confirmar), `confirmed`, `waiting`, `in_progress`, `finished`, `no_show`. Una especialista ve solo sus citas.
+- Estados: `pending` (Por confirmar), `confirmed`, `waiting`, `in_progress`, `finished`, `no_show`, `cancelled` (Cancelada). La lista del día no trae las canceladas. Una especialista ve solo sus citas.
 
 `PATCH /api/appointments/{appointment}` cambia el estado o quién la atiende, no los dos a la vez:
 
@@ -456,10 +456,10 @@ Respuesta:
 { "data": { "type": "appointments", "id": "1", "attributes": { "specialist_id": "9" } } }
 ```
 
-- El estado avanza un paso: `pending` → `confirmed` → `waiting` → `in_progress` → `finished`; `no_show` solo desde `pending` o `confirmed`. Cualquier otro cambio responde 422.
+- El estado avanza un paso: `pending` → `confirmed` → `waiting` → `in_progress` → `finished`; `no_show` solo desde `pending` o `confirmed`; `cancelled` desde `pending`, `confirmed` o `waiting`, y la especialista no puede cancelar (403). Cualquier otro cambio responde 422.
 - La especialista cambia mientras la cita está `pending`, `confirmed` o `waiting`, por otra que atienda el área del servicio y esté libre a esa hora. La especialista a cargo del paciente no cambia.
 - Una especialista mueve solo sus propias citas (las de otras responden 404) y no puede reasignarlas (403).
-- Mientras un paciente tiene una cita de hoy con una especialista que no está a su cargo, ella ve su expediente completo y puede escribir notas e historia clínica, hasta que la cita está Terminada o No asistió; no puede editar sus datos personales ni cambiar a la especialista a cargo (403). Una especialista solo agenda a los pacientes a su cargo.
+- Mientras un paciente tiene una cita de hoy con una especialista que no está a su cargo, ella ve su expediente completo y puede escribir notas e historia clínica, hasta que la cita está Terminada, No asistió o Cancelada; no puede editar sus datos personales ni cambiar a la especialista a cargo (403). Una especialista solo agenda a los pacientes a su cargo.
 
 ### Servicios
 
