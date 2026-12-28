@@ -8,12 +8,13 @@ use App\Http\JsonApi\DocumentRequest;
 use App\Models\InventoryItem;
 use App\Modules\Inventory\Enums\InventoryItemType;
 use Closure;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** An article as the inventory keeps it. Its stock comes from movements, never from here. */
 class CreateInventoryItemRequest extends DocumentRequest
 {
+    use CleansText;
+
     protected function resourceType(): string
     {
         return 'inventory-items';
@@ -25,7 +26,7 @@ class CreateInventoryItemRequest extends DocumentRequest
 
         foreach (['name', 'unit'] as $field) {
             if (is_string($this->input($field))) {
-                $this->merge([$field => Str::squish($this->string($field)->toString())]);
+                $this->merge([$field => $this->clean($this->string($field)->toString())]);
             }
         }
     }

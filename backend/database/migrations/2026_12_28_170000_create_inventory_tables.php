@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('type');
             $table->string('unit');
             $table->unsignedInteger('minimum');
+            // Goes up with every movement, so none is registered over a stock that changed meanwhile.
+            $table->unsignedInteger('revision')->default(0);
             $table->timestamps();
         });
 

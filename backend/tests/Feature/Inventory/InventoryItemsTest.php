@@ -7,6 +7,7 @@ use App\Models\InventoryLot;
 use App\Models\User;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     $this->admin = userWithRole(Role::Administrator);
@@ -30,7 +31,7 @@ it('adds an article, without stock until something comes in', function (): void 
         ->assertCreated()
         ->assertJsonPath('data.type', 'inventory-items')
         ->assertJsonPath('data.attributes', [
-            'name' => 'Toxina botulínica 100 U', 'type' => 'injectable', 'unit' => 'viales', 'minimum' => 4, 'stock' => 0, 'lots' => [],
+            'name' => 'Toxina botulínica 100 U', 'type' => 'injectable', 'unit' => 'viales', 'minimum' => 4, 'revision' => 0, 'stock' => 0, 'lots' => [],
         ]);
 });
 
@@ -63,6 +64,31 @@ it('does not repeat a name, whatever its capitals and accents, but lets an artic
         ->assertJsonPath('data.attributes.unit', $item->unit);
 });
 
+it('tells apart names that differ in a symbol', function (): void {
+    InventoryItem::factory()->create(['name' => 'Jeringa ½ ml']);
+    $this->actingAs($this->admin)
+        ->postJson('/api/inventory-items', document('inventory-items', ['name' => 'Jeringa ¼ ml', 'type' => 'cabin', 'unit' => 'piezas', 'minimum' => 1]))
+        ->assertCreated();
+});
+
+it('says a name is taken also when someone else took it a moment before', function (): void {
+    $item = InventoryItem::factory()->create(['name' => 'Gasas']);
+    // Someone else adds it after the name was checked and before it is kept.
+    InventoryItem::saving(function (InventoryItem $saving): void {
+        if ($saving->name === 'Guantes' && DB::table('inventory_items')->where('search_name', 'guantes')->doesntExist()) {
+            DB::table('inventory_items')->insert(['name' => 'Guantes', 'search_name' => 'guantes', 'type' => 'cabin', 'unit' => 'cajas', 'minimum' => 1]);
+        }
+    });
+    $taken = ['name' => 'Ya hay un artículo con ese nombre.'];
+    $this->actingAs($this->admin)
+        ->postJson('/api/inventory-items', document('inventory-items', ['name' => 'Guantes', 'type' => 'cabin', 'unit' => 'cajas', 'minimum' => 1]))
+        ->assertJsonApiValidationErrors($taken);
+
+    DB::table('inventory_items')->where('search_name', 'guantes')->delete();
+    $this->patchJson("/api/inventory-items/{$item->id}", document('inventory-items', ['name' => 'Guantes'], $item->id))
+        ->assertJsonApiValidationErrors($taken);
+});
+
 it('lists the articles by name with the lots that are left, the first to expire first', function (): void {
     $toxin = InventoryItem::factory()->create(['name' => 'Toxina']);
     InventoryItem::factory()->create(['name' => 'Ácido']);
@@ -85,7 +111,7 @@ it('asks for each permission', function (): void {
     $item = InventoryItem::factory()->create();
     $new = document('inventory-items', ['name' => 'Gel', 'type' => 'cabin', 'unit' => 'garrafas', 'minimum' => 1]);
     $change = document('inventory-items', ['minimum' => 2], $item->id);
-    $entry = document('inventory-movements', ['direction' => 'in', 'quantity' => 1, 'reason' => 'purchase', 'stock' => 0]);
+    $entry = document('inventory-movements', ['direction' => 'in', 'quantity' => 1, 'reason' => 'purchase', 'revision' => 0]);
 
     $this->getJson('/api/inventory-items')->assertUnauthorized();
     $this->actingAs(assistantWith('clients.view'))->getJson('/api/inventory-items')->assertForbidden();

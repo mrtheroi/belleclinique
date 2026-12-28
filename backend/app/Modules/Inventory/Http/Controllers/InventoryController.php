@@ -42,10 +42,10 @@ final class InventoryController
         /** @var User $actor */
         $actor = $request->user();
         $quantity = $request->integer('quantity');
-        $stock = $request->integer('stock');
+        $revision = $request->integer('revision');
         $moved = match ($request->direction()) {
-            MovementDirection::In => $this->inventory->takeIn($item, $actor, $request->reason(), $quantity, $stock, $request->lot(), $request->expiresOn()),
-            MovementDirection::Out => $this->inventory->takeOut($item, $actor, $request->reason(), $quantity, $stock, $request->integer('lot_id')),
+            MovementDirection::In => $this->inventory->takeIn($item, $actor, $request->reason(), $quantity, $revision, $request->lot(), $request->expiresOn()),
+            MovementDirection::Out => $this->inventory->takeOut($item, $actor, $request->reason(), $quantity, $revision, $request->integer('lot_id')),
         };
 
         return InventoryItemResource::make($moved)->response()->setStatusCode(201);

@@ -33,6 +33,7 @@ final class InventoryItemResource extends Resource
             'type' => $this->item->type->value,
             'unit' => $this->item->unit,
             'minimum' => $this->item->minimum,
+            'revision' => $this->item->revision,
             'stock' => $this->item->availableLots->sum(fn (InventoryLot $lot): int => $lot->quantity),
             'lots' => $this->item->availableLots->map(fn (InventoryLot $lot): array => [
                 'id' => (string) $lot->id,

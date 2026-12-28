@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Services;
 
+use App\Models\Client;
 use App\Models\InventoryItem;
 use App\Models\InventoryLot;
 use App\Models\InventoryMovement;
@@ -12,6 +13,7 @@ use App\Modules\Inventory\Enums\MovementDirection;
 use App\Modules\Inventory\Enums\MovementReason;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,7 +34,7 @@ final class InventoryService
      */
     public function add(array $item): InventoryItem
     {
-        return InventoryItem::query()->create($item);
+        return $this->withFreeName(fn (): InventoryItem => InventoryItem::query()->create($item));
     }
 
     /**
@@ -40,17 +42,33 @@ final class InventoryService
      */
     public function correct(InventoryItem $item, array $changes): InventoryItem
     {
-        $item->update($changes);
+        return $this->withFreeName(function () use ($item, $changes): InventoryItem {
+            $item->update($changes);
 
-        return $item;
+            return $item;
+        });
     }
 
     /**
-     * @param  int  $seenStock  how much there was on screen
+     * The name was free when it was checked, but someone else may have taken it a moment before keeping it.
+     *
+     * @param  Closure(): InventoryItem  $keep
      */
-    public function takeIn(InventoryItem $item, User $actor, MovementReason $reason, int $quantity, int $seenStock, ?string $lotName, ?string $expiresOn): InventoryItem
+    private function withFreeName(Closure $keep): InventoryItem
     {
-        return $this->register($item, $seenStock, function (InventoryItem $item) use ($actor, $reason, $quantity, $lotName, $expiresOn): void {
+        try {
+            return $keep();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => 'Ya hay un artículo con ese nombre.']);
+        }
+    }
+
+    /**
+     * @param  int  $seenRevision  the one of the article on screen
+     */
+    public function takeIn(InventoryItem $item, User $actor, MovementReason $reason, int $quantity, int $seenRevision, ?string $lotName, ?string $expiresOn): InventoryItem
+    {
+        return $this->register($item, $seenRevision, function (InventoryItem $item) use ($actor, $reason, $quantity, $lotName, $expiresOn): void {
             $lot = $item->lots()->where('lot', $lotName)->first();
             if ($lot === null) {
                 $lot = new InventoryLot;
@@ -65,6 +83,9 @@ final class InventoryService
             if ($expiresOn !== null) {
                 $lot->setAttribute('expires_on', $expiresOn);
             }
+            if ($reason === MovementReason::Purchase && $lot->expires_on?->lt(Client::clinicToday())) {
+                throw ValidationException::withMessages(['expires_on' => 'Esa caducidad ya pasó.']);
+            }
             $lot->quantity += $quantity;
             $lot->save();
 
@@ -73,11 +94,11 @@ final class InventoryService
     }
 
     /**
-     * @param  int  $seenStock  how much there was on screen
+     * @param  int  $seenRevision  the one of the article on screen
      */
-    public function takeOut(InventoryItem $item, User $actor, MovementReason $reason, int $quantity, int $seenStock, int $lotId): InventoryItem
+    public function takeOut(InventoryItem $item, User $actor, MovementReason $reason, int $quantity, int $seenRevision, int $lotId): InventoryItem
     {
-        return $this->register($item, $seenStock, function (InventoryItem $item) use ($actor, $reason, $quantity, $lotId): void {
+        return $this->register($item, $seenRevision, function (InventoryItem $item) use ($actor, $reason, $quantity, $lotId): void {
             $lot = $item->lots()->find($lotId) ?? throw ValidationException::withMessages(['lot_id' => 'Elige un lote.']);
             if ($quantity > $lot->quantity) {
                 throw ValidationException::withMessages(['quantity' => "Solo hay {$lot->quantity} {$item->unit}."]);
@@ -90,22 +111,24 @@ final class InventoryService
     }
 
     /**
-     * One movement of an article at a time, and only over the stock the person was looking at: two people at once, or
-     * a retry after losing the answer, would count twice.
+     * One movement of an article at a time, and only over the article as the person was looking at it: two people at
+     * once, or a retry after losing the answer, would count twice.
      *
      * @param  Closure(InventoryItem): void  $move
      */
-    private function register(InventoryItem $item, int $seenStock, Closure $move): InventoryItem
+    private function register(InventoryItem $item, int $seenRevision, Closure $move): InventoryItem
     {
-        return DB::transaction(function () use ($item, $seenStock, $move): InventoryItem {
+        return DB::transaction(function () use ($item, $seenRevision, $move): InventoryItem {
             $item = InventoryItem::query()->lockForNoKeyUpdate()->findOrFail($item->id);
-            $stock = (int) $item->lots()->sum('quantity');
-            if ($stock !== $seenStock) {
+            if ($item->revision !== $seenRevision) {
+                $stock = (int) $item->lots()->sum('quantity');
                 throw ValidationException::withMessages([
-                    'stock' => "La existencia cambió mientras registrabas: ahora hay {$stock} {$item->unit}. Revísala antes de volver a registrar.",
+                    'revision' => "La existencia cambió mientras registrabas: ahora hay {$stock} {$item->unit}. Revísala antes de volver a registrar.",
                 ]);
             }
             $move($item);
+            $item->revision++;
+            $item->save();
 
             return $item->load('availableLots');
         });

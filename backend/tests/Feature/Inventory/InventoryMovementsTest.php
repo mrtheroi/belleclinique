@@ -21,7 +21,7 @@ beforeEach(function (): void {
 function move(InventoryItem $item, array $attributes): TestResponse
 {
     return test()->postJson("/api/inventory-items/{$item->id}/movements", document('inventory-movements', [
-        'direction' => 'in', 'quantity' => 6, 'reason' => 'purchase', 'stock' => 0, ...$attributes,
+        'direction' => 'in', 'quantity' => 6, 'reason' => 'purchase', 'revision' => $item->fresh()->revision, ...$attributes,
     ]));
 }
 
@@ -41,22 +41,22 @@ it('takes in a purchase with its lot, and keeps who registered it', function ():
 
 it('adds to the lot there is, and to what has no lot', function (): void {
     move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-03-14']);
-    move($this->item, ['lot' => 'l-2291', 'quantity' => 2, 'stock' => 6])->assertCreated()->assertJsonPath('data.attributes.lots.0.quantity', 8);
-    move($this->item, ['stock' => 8, 'quantity' => 1]);
-    move($this->item, ['stock' => 9, 'quantity' => 1])->assertCreated()
+    move($this->item, ['lot' => 'l-2291', 'quantity' => 2])->assertCreated()->assertJsonPath('data.attributes.lots.0.quantity', 8);
+    move($this->item, ['quantity' => 1]);
+    move($this->item, ['quantity' => 1])->assertCreated()
         ->assertJsonPath('data.attributes.stock', 10)->assertJsonCount(2, 'data.attributes.lots');
 });
 
 it('does not mix two expiry dates in one lot', function (): void {
     move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-03-14']);
-    move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-10-01', 'stock' => 6])
+    move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-10-01'])
         ->assertJsonApiValidationErrors(['expires_on' => 'El lote L-2291 ya está registrado con otra caducidad: 14 mar 2027.']);
     expect(InventoryMovement::query()->count())->toBe(1);
 });
 
 it('completes the expiry of a lot that came in without it', function (): void {
     move($this->item, ['lot' => 'L-2291']);
-    move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-03-14', 'stock' => 6])->assertCreated()
+    move($this->item, ['lot' => 'L-2291', 'expires_on' => '2027-03-14'])->assertCreated()
         ->assertJsonPath('data.attributes.lots.0.expires_on', '2027-03-14');
 });
 
@@ -64,24 +64,27 @@ it('takes out of the lot chosen', function (): void {
     $first = InventoryLot::factory()->for($this->item, 'item')->create(['lot' => 'L-1', 'expires_on' => '2027-03-14', 'quantity' => 2]);
     $second = InventoryLot::factory()->for($this->item, 'item')->create(['lot' => 'L-2', 'expires_on' => '2027-10-01', 'quantity' => 6]);
 
-    move($this->item, ['direction' => 'out', 'reason' => 'cabin_use', 'lot_id' => (string) $second->id, 'quantity' => 5, 'stock' => 8])
+    move($this->item, ['direction' => 'out', 'reason' => 'cabin_use', 'lot_id' => (string) $second->id, 'quantity' => 5])
         ->assertCreated()->assertJsonPath('data.attributes.stock', 3);
     expect([$first->fresh()->quantity, $second->fresh()->quantity])->toBe([2, 1]);
 
-    move($this->item, ['direction' => 'out', 'reason' => 'cabin_use', 'lot_id' => (string) $first->id, 'quantity' => 3, 'stock' => 3])
+    move($this->item, ['direction' => 'out', 'reason' => 'cabin_use', 'lot_id' => (string) $first->id, 'quantity' => 3])
         ->assertJsonApiValidationErrors(['quantity' => 'Solo hay 2 viales.']);
-    move($this->item, ['direction' => 'out', 'reason' => 'expired', 'lot_id' => (string) $first->id, 'quantity' => 2, 'stock' => 3])
+    move($this->item, ['direction' => 'out', 'reason' => 'expired', 'lot_id' => (string) $first->id, 'quantity' => 2])
         ->assertCreated()->assertJsonCount(1, 'data.attributes.lots');
 });
 
-it('refuses a movement when the stock is no longer the one on screen, so none counts twice', function (): void {
-    $entry = ['lot' => 'L-2291', 'expires_on' => '2027-03-14'];
-    move($this->item, $entry)->assertCreated();
+it('refuses a movement over an article that changed since it was on screen, so none counts twice', function (): void {
+    $entry = ['lot' => 'L-2291', 'expires_on' => '2027-03-14', 'revision' => 0];
+    $left = move($this->item, $entry)->assertCreated()->assertJsonPath('data.attributes.revision', 1)->json('data.attributes');
+    $changed = fn (int $stock): array => ['revision' => "La existencia cambió mientras registrabas: ahora hay {$stock} viales. Revísala antes de volver a registrar."];
 
-    move($this->item, $entry)->assertJsonApiValidationErrors([
-        'stock' => 'La existencia cambió mientras registrabas: ahora hay 6 viales. Revísala antes de volver a registrar.',
-    ]);
-    expect($this->item->lots()->sum('quantity'))->toEqual(6)->and(InventoryMovement::query()->count())->toBe(1);
+    move($this->item, $entry)->assertJsonApiValidationErrors($changed(6));
+
+    // Also when it is back to what it was.
+    move($this->item, ['direction' => 'out', 'reason' => 'waste', 'lot_id' => $left['lots'][0]['id']])->assertCreated();
+    move($this->item, $entry)->assertJsonApiValidationErrors($changed(0));
+    expect(InventoryMovement::query()->count())->toBe(2);
 });
 
 it('says what is wrong', function (array $attributes, array $errors): void {
@@ -97,8 +100,21 @@ it('says what is wrong', function (array $attributes, array $errors): void {
     'an expiry without its lot' => [['expires_on' => '2027-03-14'], ['lot' => 'Escribe el lote que caduca ese día.']],
     'a day that does not exist' => [['lot' => 'L-1', 'expires_on' => '2027-02-31'], ['expires_on' => 'Escribe una fecha válida.']],
     'something bought already expired' => [['lot' => 'L-1', 'expires_on' => '2026-12-27'], ['expires_on' => 'Esa caducidad ya pasó.']],
-    'without what was on screen' => [['stock' => null], ['stock' => 'Falta la existencia que se veía en pantalla.']],
+    'without what was on screen' => [['revision' => null], ['revision' => 'Falta la revisión del artículo que se veía en pantalla.']],
+    'a list for a direction' => [['direction' => ['in']], ['direction' => 'Elige entrada o salida.']],
 ]);
+
+it('does not buy into a lot that already expired, though its expiry is not written again', function (): void {
+    InventoryLot::factory()->for($this->item, 'item')->create(['lot' => 'L-1', 'expires_on' => '2026-12-27', 'quantity' => 1]);
+
+    move($this->item, ['lot' => 'L-1'])->assertJsonApiValidationErrors(['expires_on' => 'Esa caducidad ya pasó.']);
+    move($this->item, ['lot' => 'L-1', 'reason' => 'recount'])->assertCreated();
+});
+
+it('knows a lot however its letters are encoded', function (): void {
+    move($this->item, ['lot' => "\u{C9}-1"]);
+    move($this->item, ['lot' => "E\u{301}-1\0"])->assertCreated()->assertJsonCount(1, 'data.attributes.lots');
+});
 
 it('lets a count find more of an expired lot', function (): void {
     move($this->item, ['reason' => 'recount', 'lot' => 'L-1', 'expires_on' => '2026-12-01'])->assertCreated();

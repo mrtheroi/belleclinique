@@ -575,7 +575,7 @@ La duración va de 15 a 240 minutos, de 5 en 5; el precio va en pesos y acepta c
 | `PATCH` | `/api/inventory-items/{item}` | `inventory.update` |
 | `POST` | `/api/inventory-items/{item}/movements` | `inventory.update` |
 
-Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit` y `minimum`. Trae además `stock`, el total, y `lots`, los lotes con existencia: primero el que caduca antes.
+Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit` y `minimum`. Trae además `revision`; `stock`, el total, y `lots`, los lotes con existencia: primero el que caduca antes.
 
 `POST /api/inventory-items/{item}/movements` responde con el artículo como queda:
 
@@ -583,12 +583,12 @@ Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit` y `
 {
   "data": {
     "type": "inventory-movements",
-    "attributes": { "direction": "in", "quantity": 6, "reason": "purchase", "stock": 2, "lot": "L-2350", "expires_on": "2027-10-01" }
+    "attributes": { "direction": "in", "quantity": 6, "reason": "purchase", "revision": 3, "lot": "L-2350", "expires_on": "2027-10-01" }
   }
 }
 ```
 
-- `stock` es la existencia total que se veía en pantalla. Si ya cambió, responde 422 y no registra nada: así dos personas a la vez, o un reintento, no cuentan dos veces.
+- `revision` es la del artículo que se veía en pantalla; sube con cada movimiento. Si ya cambió, responde 422 y no registra nada: así dos personas a la vez, o un reintento, no cuentan dos veces.
 - Entradas (`in`): motivo `purchase` o `recount`; `lot` y `expires_on` son opcionales, pero una caducidad necesita su lote.
 - Salidas (`out`): motivo `cabin_use`, `waste` o `expired`, y `lot_id` en lugar de `lot`.
 

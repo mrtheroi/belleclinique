@@ -14,6 +14,8 @@ use Illuminate\Validation\Rule;
 /** Something that comes in, with its lot when it has one, or goes out of one of the lots there are. */
 final class RegisterMovementRequest extends DocumentRequest
 {
+    use CleansText;
+
     protected function resourceType(): string
     {
         return 'inventory-movements';
@@ -25,7 +27,7 @@ final class RegisterMovementRequest extends DocumentRequest
 
         if (is_string($this->input('lot'))) {
             // One lot, however it is typed.
-            $lot = Str::upper(Str::squish($this->string('lot')->toString()));
+            $lot = Str::upper($this->clean($this->string('lot')->toString()));
             $this->merge(['lot' => $lot === '' ? null : $lot]);
         }
     }
@@ -35,14 +37,14 @@ final class RegisterMovementRequest extends DocumentRequest
      */
     public function rules(): array
     {
-        $direction = $this->enum('direction', MovementDirection::class);
+        $direction = is_string($this->input('direction')) ? MovementDirection::tryFrom($this->input('direction')) : null;
 
         return [
             'direction' => ['required', Rule::enum(MovementDirection::class)],
             'quantity' => ['required', 'integer', 'between:1,100000'],
             'reason' => ['required', Rule::in($direction === null ? MovementReason::cases() : MovementReason::of($direction))],
-            // What there was on screen, so a movement registered meanwhile is noticed.
-            'stock' => ['required', 'integer', 'min:0'],
+            // The one that was on screen, so a movement registered meanwhile is noticed.
+            'revision' => ['required', 'integer', 'min:0'],
             ...($direction === MovementDirection::Out ? [
                 'lot_id' => ['required', 'string', 'max:18', 'regex:/^[0-9]+$/'],
             ] : [
@@ -66,7 +68,7 @@ final class RegisterMovementRequest extends DocumentRequest
                 ? 'Escribe una cantidad menor.'
                 : 'Escribe una cantidad entera mayor que cero.',
             'reason' => 'Elige un motivo.',
-            'stock' => 'Falta la existencia que se veía en pantalla.',
+            'revision' => 'Falta la revisión del artículo que se veía en pantalla.',
             'lot_id' => 'Elige un lote.',
             'lot.required_with' => 'Escribe el lote que caduca ese día.',
             'lot' => 'Escribe un lote más corto.',
