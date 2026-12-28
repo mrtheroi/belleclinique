@@ -27,7 +27,7 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 | T3a | S5 | inline · Risk item 2 (clinical data by permission) | done (0.36.0) | backend: `consents` table, list, one, preview and sign |
 | T3b | S5 | inline | done (0.37.0) | frontend: «Consentimientos» tab, reading and signing |
 | T4a | S6 | inline · Risk items 2 and 5 (patients' photos, new storage) | done (0.38.0) | backend: `session_photos` table, list and save, private S3 |
-| T4b | S6 | inline | pending | frontend: «Fotos» tab |
+| T4b | S6 | inline | done (0.39.0) | frontend: «Fotos» tab |
 | T5 | S7 | – | pending | «Expedientes» screen |
 
 ## Log
@@ -44,3 +44,4 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 - **L10 (2026-12-28):** The user approved the native review: approved, no blockers. Fixed after it, before publishing: without a connection the signing dialog waited in silence, locked; `consents` has an index by patient. Left as known: a PNG header alone passes as a signature through the API; a retry whose text changed (midnight, a renamed patient) asks to read again; rolling back the migration drops the signed consents. The other dialogs of the app also wait in silence without a connection. #46 merged; sessions screen is PR #47.
 - **L11 (2026-12-28):** Codex on #48: the signature has to open as a PNG, not only start like one. Fixed, tests first; needs the `gd` extension, now declared. Photos (S6), user: "si creo que es necesario que podamos guardar las fotos, podemos guardarlas en un s3 en la nube, dejame ponerlo porfvaor": private S3, which the user sets up.
 - **L12 (2026-12-28, user):** "por otro lado ya estan las variables de entorno para el s3 listas porfvaor". Photos start.
+- **L13 (2026-12-28):** T4a and T4b done, RED seen. The storage is Laravel Cloud's, S3 compatible (the user gave the variable names, no secrets). Not tried against the real bucket nor in a real browser.

@@ -56,6 +56,7 @@ function mockClientApi(
     if (pathOf(url) === '/api/appointments') return { status: 200, body: appointmentsDocument(appointments) }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(user) }
     if (pathOf(url) === `/api/clients/${client.id}/sessions`) return { status: 200, body: { data: [] } }
+    if (pathOf(url) === `/api/clients/${client.id}/photos`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === `/api/clients/${client.id}/consents`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === `/api/clients/${client.id}/notes`) return { status: 200, body: notes }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }

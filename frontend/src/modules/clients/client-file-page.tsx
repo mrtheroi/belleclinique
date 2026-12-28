@@ -23,11 +23,8 @@ import { ClientNotesCard } from './client-notes-card'
 import { SpecialistInChargeCard } from '@/modules/specialists/specialist-in-charge-card'
 import { clientQuery, formatPhone } from './clients-api'
 import { ConsentsTab } from './consents-tab'
+import { PhotosTab } from './photos-tab'
 import { TreatmentSessionsTab } from './treatment-sessions-tab'
-
-function EmptyTab({ children }: { children: string }) {
-  return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">{children}</Card>
-}
 
 export function ClientFilePage({ clientId }: { clientId: string }) {
   const { data: me } = useSuspenseQuery(currentUserQuery)
@@ -175,7 +172,11 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           />
         </TabsContent>
         <TabsContent value="fotos">
-          <EmptyTab>Todavía no hay fotos.</EmptyTab>
+          <PhotosTab
+            clientId={clientId}
+            canAdd={can(me, 'records.create')}
+            canReplace={can(me, 'records.update')}
+          />
         </TabsContent>
         <TabsContent value="consentimientos">
           <ConsentsTab clientId={clientId} canSign={can(me, 'records.create')} />
