@@ -166,6 +166,18 @@ it('books today, and up to the last quarter that ends by closing', function (): 
         ->assertCreated();
 });
 
+it('does not book today at a time that already passed', function (): void {
+    $paola = specialistFor(['facial']);
+    $service = Service::factory()->create(['area' => 'facial', 'duration_minutes' => 30]);
+    $this->actingAs(userWithRole(Role::Administrator));
+
+    // It is 10:00 at the clinic.
+    $this->postJson('/api/appointments', booking(Client::factory()->create(), $service, $paola, '2026-12-28', '09:45'))
+        ->assertJsonApiValidationErrors(['time' => 'Esa hora ya pasó. Elige una más tarde.']);
+    $this->postJson('/api/appointments', booking(Client::factory()->create(), $service, $paola, '2026-12-28', '10:00'))
+        ->assertCreated();
+});
+
 it('does not book a specialist twice at the same time, as in the design', function (string $time, int $minutes, ?string $error): void {
     $paola = specialistFor(['facial']);
     $ana = Client::factory()->create(['name' => 'Ana López']);

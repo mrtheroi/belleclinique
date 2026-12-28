@@ -49,6 +49,16 @@ trait SchedulesInClinicHours
         }
     }
 
+    /** Today, the time must not have passed yet at the clinic. */
+    protected function notPast(string $attribute, mixed $value, Closure $fail): void
+    {
+        $now = CarbonImmutable::now(config()->string('clinic.timezone'));
+        $minutes = is_string($value) ? self::minutes($value) : null;
+        if ($minutes !== null && $this->input('date') === $now->toDateString() && $minutes < $now->hour * 60 + $now->minute) {
+            $fail('Esa hora ya pasó. Elige una más tarde.');
+        }
+    }
+
     /** «11:30» is 690 minutes after midnight. */
     protected static function minutes(string $time): ?int
     {

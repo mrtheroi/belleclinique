@@ -440,7 +440,7 @@ Respuesta:
 ```
 
 - `can_view_client` dice si quien consulta puede abrir el expediente del paciente, con la misma regla que protege el expediente: `clients.view` y, para la especialista, el acceso temporal el día de la cita hasta que termina.
-- Fecha y hora van en el reloj de la clínica (`CLINIC_TIMEZONE`). Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados.
+- Fecha y hora van en el reloj de la clínica (`CLINIC_TIMEZONE`). Abre de 9:00 a 18:00 en espacios de 15 minutos; cerrado los domingos; no se agenda en días pasados, ni hoy a una hora que ya pasó.
 - La cita copia la duración y el precio del servicio: si el servicio cambia después, la cita conserva los suyos.
 - La especialista debe atender el área del servicio, y no puede tener otra cita a esa hora; una cita «No asistió» (`no_show`) o cancelada (`cancelled`) libera su hora.
 - Si el paciente no tiene especialista a cargo, queda a cargo de la de su primera cita y el cambio queda en su historial. Agendar con otra especialista no cambia a la que está a cargo.
