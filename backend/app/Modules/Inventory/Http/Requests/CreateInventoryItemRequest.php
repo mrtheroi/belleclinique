@@ -56,7 +56,9 @@ class CreateInventoryItemRequest extends DocumentRequest
             'name.max' => 'Escribe un nombre más corto.',
             'type' => 'Elige un tipo.',
             'unit' => 'Escribe la unidad.',
+            'unit.max' => 'Escribe una unidad más corta.',
             'minimum' => 'Escribe un número entero, desde cero.',
+            'minimum.between' => $this->integer('minimum') > 0 ? 'Escribe un mínimo menor.' : 'Escribe un número entero, desde cero.',
         ];
     }
 

@@ -76,7 +76,8 @@ final class InventoryService
                 $lot->lot = $lotName;
                 $lot->quantity = 0;
             }
-            if ($expiresOn !== null && $lot->expires_on !== null && $lot->expires_on->toDateString() !== $expiresOn) {
+            // An empty lot takes the new one: it is how a mistyped expiry is put right.
+            if ($lot->quantity > 0 && $expiresOn !== null && $lot->expires_on !== null && $lot->expires_on->toDateString() !== $expiresOn) {
                 $registered = str_replace('.', '', $lot->expires_on->settings(['locale' => 'es'])->isoFormat('D MMM YYYY'));
                 throw ValidationException::withMessages(['expires_on' => "El lote {$lotName} ya está registrado con otra caducidad: {$registered}."]);
             }

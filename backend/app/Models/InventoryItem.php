@@ -49,7 +49,10 @@ class InventoryItem extends Model
     {
         $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
 
-        return Str::lower((string) preg_replace('/\p{Mn}+/u', '', is_string($decomposed) ? $decomposed : $text));
+        $folded = Str::lower((string) preg_replace('/\p{Mn}+/u', '', is_string($decomposed) ? $decomposed : $text));
+        $composed = Normalizer::normalize($folded, Normalizer::FORM_C);
+
+        return is_string($composed) ? $composed : $folded;
     }
 
     /**

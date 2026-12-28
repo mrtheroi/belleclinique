@@ -14,7 +14,7 @@ trait CleansText
      */
     private function clean(string $text): string
     {
-        $visible = (string) preg_replace('/\p{Cc}+/u', '', Str::squish($text));
+        $visible = Str::squish((string) preg_replace(['/[\x{200B}\x{2060}\x{FEFF}]+/u', '/\p{Cc}+/u'], ['', ' '], $text));
 
         $composed = Normalizer::normalize($visible, Normalizer::FORM_C);
 

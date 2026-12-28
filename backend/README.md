@@ -589,7 +589,7 @@ Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit` y `
 ```
 
 - `revision` es la del artículo que se veía en pantalla; sube con cada movimiento. Si ya cambió, responde 422 y no registra nada: así dos personas a la vez, o un reintento, no cuentan dos veces.
-- Entradas (`in`): motivo `purchase` o `recount`; `lot` y `expires_on` son opcionales, pero una caducidad necesita su lote.
+- Entradas (`in`): motivo `purchase` o `recount`; `lot` y `expires_on` son opcionales, pero una caducidad necesita su lote. Un lote conserva su caducidad mientras le quede existencia; vacío, acepta otra, por si se escribió mal.
 - Salidas (`out`): motivo `cabin_use`, `waste` o `expired`, y `lot_id` en lugar de `lot`.
 
 ### Historia clínica

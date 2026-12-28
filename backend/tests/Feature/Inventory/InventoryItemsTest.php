@@ -46,6 +46,8 @@ it('says what is missing', function (array $attributes, array $errors): void {
     ]],
     'unknown type' => [['type' => 'other'], ['type' => 'Elige un tipo.']],
     'negative minimum' => [['minimum' => -1], ['minimum' => 'Escribe un número entero, desde cero.']],
+    'too high a minimum' => [['minimum' => 100001], ['minimum' => 'Escribe un mínimo menor.']],
+    'too long a unit' => [['unit' => str_repeat('a', 51)], ['unit' => 'Escribe una unidad más corta.']],
     'part of a unit' => [['minimum' => 1.5], ['minimum' => 'Escribe un número entero, desde cero.']],
 ]);
 
@@ -70,6 +72,13 @@ it('tells apart names that differ in a symbol', function (): void {
         ->postJson('/api/inventory-items', document('inventory-items', ['name' => 'Jeringa ¼ ml', 'type' => 'cabin', 'unit' => 'piezas', 'minimum' => 1]))
         ->assertCreated();
 });
+
+it('takes as one the names nobody can tell apart', function (string $name): void {
+    InventoryItem::factory()->create(['name' => 'Gasa estéril']);
+    $this->actingAs($this->admin)
+        ->postJson('/api/inventory-items', document('inventory-items', ['name' => $name, 'type' => 'cabin', 'unit' => 'piezas', 'minimum' => 1]))
+        ->assertJsonApiValidationErrors(['name' => 'Ya hay un artículo con ese nombre.']);
+})->with(['a control character' => ["Gasa \0 estéril"], 'a zero-width space' => ["Gasa est\u{200B}éril"]]);
 
 it('says a name is taken also when someone else took it a moment before', function (): void {
     $item = InventoryItem::factory()->create(['name' => 'Gasas']);

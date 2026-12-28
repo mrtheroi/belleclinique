@@ -111,6 +111,18 @@ it('does not buy into a lot that already expired, though its expiry is not writt
     move($this->item, ['lot' => 'L-1', 'reason' => 'recount'])->assertCreated();
 });
 
+it('buys what expires today', function (): void {
+    move($this->item, ['lot' => 'L-1', 'expires_on' => '2026-12-28'])->assertCreated();
+});
+
+it('lets a mistyped expiry be written again once the lot is empty', function (): void {
+    $lot = move($this->item, ['lot' => 'L-1', 'expires_on' => '2036-03-14'])->json('data.attributes.lots.0.id');
+    move($this->item, ['direction' => 'out', 'reason' => 'waste', 'lot_id' => $lot])->assertCreated();
+
+    move($this->item, ['reason' => 'recount', 'lot' => 'L-1', 'expires_on' => '2027-03-14'])->assertCreated()
+        ->assertJsonPath('data.attributes.lots.0.expires_on', '2027-03-14')->assertJsonPath('data.attributes.stock', 6);
+});
+
 it('knows a lot however its letters are encoded', function (): void {
     move($this->item, ['lot' => "\u{C9}-1"]);
     move($this->item, ['lot' => "E\u{301}-1\0"])->assertCreated()->assertJsonCount(1, 'data.attributes.lots');
