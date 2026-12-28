@@ -10,6 +10,7 @@ use App\Modules\Clients\Http\Controllers\ClinicalHistoryController;
 use App\Modules\Clients\Http\Controllers\ConsentController;
 use App\Modules\Clients\Http\Controllers\SessionPhotoController;
 use App\Modules\Clients\Http\Controllers\TreatmentSessionController;
+use App\Modules\Inventory\Http\Controllers\InventoryController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Services\Http\Controllers\ServiceController;
@@ -53,6 +54,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/clients/{client}/consents/preview', [ConsentController::class, 'preview'])->middleware('can:records.create');
     Route::get('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'show'])->middleware('can:records.view');
     Route::put('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'update'])->middleware('can:records.create');
+
+    Route::get('/inventory-items', [InventoryController::class, 'index'])->middleware('can:inventory.view');
+    Route::post('/inventory-items', [InventoryController::class, 'store'])->middleware('can:inventory.create');
+    Route::patch('/inventory-items/{item}', [InventoryController::class, 'update'])->middleware('can:inventory.update')->whereNumber('item');
+    Route::post('/inventory-items/{item}/movements', [InventoryController::class, 'move'])->middleware('can:inventory.update')->whereNumber('item');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
