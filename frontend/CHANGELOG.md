@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.40.0] - 2026-12-28
+
+### Agregado
+
+- **Expedientes**: Lista de todos los pacientes con el avance de su historia clínica, sus alergias, los consentimientos por firmar, la última visita y las visitas; arriba, cuántas historias clínicas faltan por completar
+  - Desde ahí se abre el expediente o se captura la historia clínica
+  - No aparece en el menú de los especialistas, que ven a sus pacientes en «Pacientes»
+
+---
+
 ## [0.39.0] - 2026-12-28
 
 ### Agregado

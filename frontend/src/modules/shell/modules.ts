@@ -21,6 +21,8 @@ export type AppModule = {
   to: NonNullable<LinkProps['to']>
   icon: LucideIcon
   access: ModuleAccess
+  /** Left out for a specialist, who has the same patients in another module. */
+  notForSpecialists?: true
 }
 
 export type ModuleGroup = {
@@ -40,6 +42,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
         to: '/expedientes',
         icon: ClipboardPlus,
         access: { kind: 'permission', module: 'records' },
+        notForSpecialists: true,
       },
     ],
   },
@@ -63,7 +66,8 @@ export const MODULE_GROUPS: ModuleGroup[] = [
 
 /** The menu groups this user can see, without empty groups. */
 export function visibleModuleGroups(user: { role: string | null; permissions: string[] }): ModuleGroup[] {
-  const canSee = ({ access }: AppModule): boolean => {
+  const canSee = ({ access, notForSpecialists }: AppModule): boolean => {
+    if (notForSpecialists && user.role === 'Especialista') return false
     if (access.kind === 'everyone' || user.role === 'Administración') return true
     if (access.kind === 'administration') return false
     return user.permissions.includes(`${access.module}.view`)

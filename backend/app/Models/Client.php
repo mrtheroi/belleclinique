@@ -42,6 +42,7 @@ use Illuminate\Support\Str;
  * @property int|null $specialist_id the user in charge of her, when someone is
  * @property-read int $visits_count loaded by ClientService
  * @property-read Carbon|null $visits_max_date the day of the latest visit, loaded by ClientService
+ * @property-read bool $photos_consent_signed loaded by ClientService
  * @property-read ClinicalHistory|null $clinicalHistory
  * @property-read User|null $specialist
  */
@@ -115,6 +116,7 @@ class Client extends Model
             'marital_status' => MaritalStatus::class,
             'has_allergies' => 'boolean',
             'visits_max_date' => 'date',
+            'photos_consent_signed' => 'boolean',
         ];
     }
 

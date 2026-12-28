@@ -183,6 +183,8 @@ export type ClientFixture = {
   /** Left out of the document for people who cannot see the clinical records. */
   has_allergies?: boolean | null
   allergies?: string | null
+  clinical_history_status?: 'draft' | 'complete' | null
+  photos_consent_signed?: boolean
   phone: string
   email: string | null
   age: number | null

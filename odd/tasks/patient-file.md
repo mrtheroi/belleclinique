@@ -28,7 +28,7 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 | T3b | S5 | inline | done (0.37.0) | frontend: «Consentimientos» tab, reading and signing |
 | T4a | S6 | inline · Risk items 2 and 5 (patients' photos, new storage) | done (0.38.0) | backend: `session_photos` table, list and save, private S3 |
 | T4b | S6 | inline | done (0.39.0) | frontend: «Fotos» tab |
-| T5 | S7 | – | pending | «Expedientes» screen |
+| T5 | S7 | inline · Risk item 2 (clinical data by permission) | done (0.40.0) | «Expedientes» screen; the patient list says how far each record went |
 
 ## Log
 
@@ -47,3 +47,4 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 - **L13 (2026-12-28):** T4a and T4b done, RED seen. The storage is Laravel Cloud's, S3 compatible (the user gave the variable names, no secrets). Not tried against the real bucket nor in a real browser.
 - **L14 (2026-12-28):** Independent verifier on the photos: permissions, isolation, consent, metadata, locking and signed links hold. Fixed, tests first: on Laravel Cloud a failed upload only answers false, so it was recorded as saved and the old photo deleted; a list asked for before saving hid the new photo; a conflict on an empty place said nothing; the open photo kept an old copy; leaving the tab lost the outcome. Left as known: the API drops the rotation tag of a photo not sent upright (the screen sends it upright); a crafted JPEG can use much CPU (needs a signed-in user with `records.create`). The bucket has to be private. The deploy asked for the storage library, published on its own in #51. Codex on #50: lock the signature while saving, fixed.
 - **L15 (2026-12-28):** Codex on #52: turn the photo upright before dropping the EXIF mark, fixed for the eight orientations (needs `exif`). The user approved the native review: approved, no blockers. Fixed after it, tests first: files left over or missing when an answer is lost; every photo downloaded again after each save; a false «not saved» in the open photo; a second expired link not asked again.
+- **L16 (2026-12-28):** #52 and #53 merged. Codex on #52: the replaced file stayed when the answer of the database was lost; fixed, tests first. T5 done, RED seen. «Consentimientos» counts only the photographs one, «1 por firmar» or «Al día»: the other two are added when they are needed (S5).

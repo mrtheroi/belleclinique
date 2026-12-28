@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.39.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.40.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -322,6 +322,7 @@ Respuesta de `GET /api/roles/2`:
 | Método | Ruta | Permiso |
 |--------|------|---------|
 | `GET` | `/api/clients?filter[search]=lucía&page[number]=1` | `clients.view` |
+| `GET` | `/api/clients?filter[clinical_history]=incomplete` | `clients.view` y `records.view` |
 | `POST` | `/api/clients` | `clients.create` |
 | `GET` | `/api/clients/{client}` | `clients.view` |
 | `PATCH` | `/api/clients/{client}` | `clients.update` |
@@ -338,7 +339,7 @@ Respuesta de `GET /api/roles/2`:
 
 Quien tiene el rol Especialista solo ve a sus pacientes y a los que atiende hoy: la lista solo los trae a ellos y cualquier otro responde 404.
 
-Cada paciente trae `specialist: { "id": "3", "name": "Dra. Mariana Ortega" }`, o `null` si nadie la tiene a cargo.
+Cada paciente trae `specialist: { "id": "3", "name": "Dra. Mariana Ortega" }`, o `null` si nadie la tiene a cargo. Con `records.view` trae también `clinical_history_status` (`null`, `draft` o `complete`) y `photos_consent_signed`.
 
 `POST /api/clients` (solo `name`, `sex` y `phone` son obligatorios; las alergias solo con `records.view`):
 
@@ -371,6 +372,7 @@ Respuesta `201`:
       "name": "Lucía Fernández Ortiz", "sex": "female", "birth_date": "1990-05-14", "age": 36,
       "marital_status": "married", "occupation": null, "language": null, "religion": null, "address": null,
       "has_allergies": true, "allergies": "Penicilina",
+      "clinical_history_status": null, "photos_consent_signed": false,
       "phone": "5512345678", "email": "lucia@correo.mx", "registered_on": "2026-12-24",
       "visits_count": 0, "last_visit_on": null
     },

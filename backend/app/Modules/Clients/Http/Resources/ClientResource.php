@@ -36,10 +36,12 @@ final class ClientResource extends Resource
             'language' => $this->client->language,
             'religion' => $this->client->religion,
             'address' => $this->client->address,
-            // Allergies are clinical: only people who can see the clinical records get them.
+            // Clinical: only people who can see the clinical records get them.
             ...($request->user()?->can('records.view') === true ? [
                 'has_allergies' => $this->client->has_allergies,
                 'allergies' => $this->client->allergies,
+                'clinical_history_status' => $this->client->clinicalHistory?->status->value,
+                'photos_consent_signed' => $this->client->photos_consent_signed,
             ] : []),
             'phone' => $this->client->phone,
             'email' => $this->client->email,
