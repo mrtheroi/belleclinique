@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useNotify } from '@/components/notice/notice-context'
 import { validationErrors } from '@/lib/validation-errors'
 import { toJpeg } from './photo-file'
-import { isIn, type PhotoSlot, saveSessionPhoto, sessionPhotosQuery } from './session-photos-api'
+import { isIn, type PhotoSlot, type SessionPhoto, saveSessionPhoto, sessionPhotosQuery } from './session-photos-api'
 
 class UnreadablePhoto extends Error {}
 
@@ -12,8 +12,8 @@ function reasonOf(error: Error): string {
   return Object.values(validationErrors(error)).join(' ') || 'No pudimos guardar la foto. Inténtalo de nuevo.'
 }
 
-/** Saves a chosen file in its place, and says what kept it from being saved. */
-export function useSavePhoto(clientId: string, slot: PhotoSlot) {
+/** Saves a chosen file in its place, where there may be a photo already, and says what kept it from being saved. */
+export function useSavePhoto(clientId: string, slot: PhotoSlot, current: SessionPhoto | undefined) {
   const queryClient = useQueryClient()
   const notify = useNotify()
   const { queryKey } = sessionPhotosQuery(clientId)
@@ -46,18 +46,16 @@ export function useSavePhoto(clientId: string, slot: PhotoSlot) {
     onError: (error) => {
       // Nobody would read it in its place after leaving the tab.
       if (!onScreen.current) notify(reasonOf(error), 'error')
+      // Someone else may have changed it, or it may have been saved and only the answer lost. Not asked again when it
+      // is saved: every list brings new links, and with them every photo would be downloaded again.
+      void queryClient.invalidateQueries({ queryKey })
     },
-    // Also when it fails: someone else may have changed it, or it may have been saved and only the answer lost.
-    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   })
   // Also the one still under way from before leaving the tab and coming back.
   const saving = useIsMutating({ mutationKey }) > 0
 
-  return {
-    save,
-    saving,
-    failure: save.error === null ? undefined : reasonOf(save.error),
-    /** Whether the server said no, instead of not being heard. */
-    refused: Object.keys(validationErrors(save.error)).length > 0,
-  }
+  // With another photo in its place only a refusal still says something: otherwise it was saved and the answer lost.
+  const refused = Object.keys(validationErrors(save.error)).length > 0
+  const stands = refused || save.variables?.replaces === (current?.id ?? null)
+  return { save, saving, failure: save.error !== null && stands ? reasonOf(save.error) : undefined }
 }

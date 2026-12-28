@@ -27,7 +27,7 @@ type PhotoDialogProps = {
 
 /** A photo at full size. */
 export function PhotoDialog({ clientId, photo, name, session, canReplace, onExpired, onClose }: PhotoDialogProps) {
-  const { save, saving, failure } = useSavePhoto(clientId, photo)
+  const { save, saving, failure } = useSavePhoto(clientId, photo, photo)
 
   return (
     // While it is being saved the dialog stays: closing it would hide whether it was.

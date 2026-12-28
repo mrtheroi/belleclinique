@@ -291,6 +291,36 @@ describe('photos of a patient', () => {
     expect(replaced).toEqual(['3', '5'])
   })
 
+  it('does not say in the open photo that it was not saved, when only the answer was lost', async () => {
+    let list: Photo[] = [front]
+    mockPhotos({
+      list: () => ({ status: 200, body: { data: list.map(resource) } }),
+      save: () => {
+        list = [{ ...front, id: '5' }]
+        return { status: 504 }
+      },
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.click(await screen.findByRole('button', { name: 'Ver foto: Antes, Frente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Antes, Frente' })
+    await user.upload(within(dialog).getByLabelText('Reemplazar foto'), file)
+
+    await waitFor(() => expect(within(dialog).getByRole('img')).toHaveAttribute('src', 'https://fotos.test/5.jpg'))
+    expect(within(dialog).queryByText('No pudimos guardar la foto. Inténtalo de nuevo.')).not.toBeInTheDocument()
+  })
+
+  it('does not ask for new links after saving, which would download every photo again', async () => {
+    const fetchMock = mockPhotos()
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.upload(await screen.findByLabelText('Agregar foto: Después, Frente'), file)
+    expect(await screen.findByRole('img', { name: 'Después, Frente' })).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/clients/2/photos')).toHaveLength(1)
+  })
+
   it('asks for new links when the open photo does not open', async () => {
     const fetchMock = mockPhotos()
     const user = userEvent.setup()
@@ -350,6 +380,10 @@ describe('photos of a patient', () => {
     fireEvent.error(image)
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(asked()).toBe(2)
+    // It opened with the new link, so another failure is another link that expired.
+    fireEvent.load(image)
+    fireEvent.error(image)
+    await waitFor(() => expect(asked()).toBe(3))
   })
 
   it('says when they could not be loaded, and lets them be asked again', async () => {

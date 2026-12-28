@@ -143,7 +143,7 @@ type SlotProps = {
 
 /** The place of a photo, with it or waiting for it; what kept one from being saved stays in both cases. */
 function Slot({ clientId, slot, photo, name, angleName, canAdd, onOpen, onExpired }: SlotProps) {
-  const { save, saving, failure, refused } = useSavePhoto(clientId, slot)
+  const { save, saving, failure } = useSavePhoto(clientId, slot, photo)
   return (
     <div>
       {photo === undefined ? (
@@ -184,8 +184,7 @@ function Slot({ clientId, slot, photo, name, angleName, canAdd, onOpen, onExpire
           <p className="mt-1 text-center text-xs text-muted-foreground">{angleName}</p>
         </>
       )}
-      {/* With a photo in its place, only a refusal still says something: that it is someone else's. */}
-      {failure !== undefined && (photo === undefined || refused) && (
+      {failure !== undefined && (
         <p role="alert" className="mt-1 text-xs text-destructive">
           {failure}
         </p>

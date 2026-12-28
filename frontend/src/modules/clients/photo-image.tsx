@@ -14,6 +14,9 @@ export function PhotoImage({ photo, name, className, onExpired }: PhotoImageProp
       alt={name}
       loading="lazy"
       className={cn('bg-muted', className)}
+      onLoad={() => {
+        askedAgain.current = false
+      }}
       onError={() => {
         if (askedAgain.current) return
         askedAgain.current = true
