@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.34.0] - 2026-12-28
+
+### Agregado
+
+- **Sesiones del paciente**: `GET /api/clients/{client}/sessions` lista sus citas en curso o terminadas con lote, dosis y nota
+  - `PUT /api/clients/{client}/sessions/{session}` registra esos datos; cambiar una sesión ya registrada pide también `records.update`
+  - Requiere correr las migraciones (tabla `treatment_records`)
+
+---
+
 ## [0.33.0] - 2026-12-28
 
 ### Agregado
