@@ -199,6 +199,111 @@ describe('photos of a patient', () => {
     expect(await screen.findByRole('img', { name: 'Antes, Frente' })).toBeInTheDocument()
   })
 
+  it('does not lose the saved photo to a list asked for before saving it', async () => {
+    let asked = 0
+    let release: () => void = () => {}
+    const slow = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = mockPhotos().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const answer = await respond(input, init)
+      // The second list is read now, before the photo is saved, and arrives after it.
+      if (input === '/api/clients/2/photos' && ++asked === 2) await slow
+      return answer
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    fireEvent.error(await screen.findByRole('img', { name: 'Antes, Frente' }))
+    await waitFor(() => expect(asked).toBe(2))
+    await user.upload(screen.getByLabelText('Agregar foto: Después, Frente'), file)
+    expect(await screen.findByRole('img', { name: 'Después, Frente' })).toBeInTheDocument()
+
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('img', { name: 'Después, Frente' })).toBeInTheDocument()
+  })
+
+  it('says that someone else filled the place first, next to their photo', async () => {
+    const meanwhile = 'Alguien más cambió esta foto mientras tanto. Revísala antes de reemplazarla.'
+    let list: Photo[] = []
+    mockPhotos({
+      list: () => ({ status: 200, body: { data: list.map(resource) } }),
+      save: () => {
+        list = [front]
+        return { status: 422, body: validationErrorDocument({ replaces: meanwhile }) }
+      },
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.upload(await screen.findByLabelText('Agregar foto: Antes, Frente'), file)
+
+    expect(await screen.findByRole('img', { name: 'Antes, Frente' })).toBeInTheDocument()
+    expect(screen.getByText(meanwhile)).toBeInTheDocument()
+  })
+
+  it('shows in the open photo the one someone else left meanwhile, and replaces that one', async () => {
+    const meanwhile = 'Alguien más cambió esta foto mientras tanto. Revísala antes de reemplazarla.'
+    let list: Photo[] = [front]
+    let answer: Answer
+    const fetchMock = mockPhotos({
+      list: () => ({ status: 200, body: { data: list.map(resource) } }),
+      save: () => {
+        list = [{ ...front, id: '5' }]
+        return answer
+      },
+    })
+    answer = { status: 422, body: validationErrorDocument({ replaces: meanwhile }) }
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.click(await screen.findByRole('button', { name: 'Ver foto: Antes, Frente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Antes, Frente' })
+    await user.upload(within(dialog).getByLabelText('Reemplazar foto'), file)
+
+    expect(await within(dialog).findByText(meanwhile)).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByRole('img')).toHaveAttribute('src', 'https://fotos.test/5.jpg'))
+    answer = undefined
+    await user.upload(within(dialog).getByLabelText('Reemplazar foto'), file)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const replaced = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => (sentDocument(init) as { data: { attributes: { replaces: string } } }).data.attributes.replaces)
+    expect(replaced).toEqual(['3', '5'])
+  })
+
+  it('asks for new links when the open photo does not open', async () => {
+    const fetchMock = mockPhotos()
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.click(await screen.findByRole('button', { name: 'Ver foto: Antes, Frente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Antes, Frente' })
+    fireEvent.error(within(dialog).getByRole('img'))
+
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/clients/2/photos')).toHaveLength(2))
+  })
+
+  it('goes on saving when leaving the tab, and says if it could not be saved', async () => {
+    let release: () => void = () => {}
+    const slow = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = mockPhotos({ photos: [], save: () => ({ status: 500 }) }).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'PUT') await slow
+      return respond(input, init)
+    })
+    const user = userEvent.setup()
+    await openTab(user)
+    await user.upload(await screen.findByLabelText('Agregar foto: Antes, Frente'), file)
+    await user.click(screen.getByRole('tab', { name: 'Ficha' }))
+    await user.click(screen.getByRole('tab', { name: 'Fotos' }))
+    expect(await screen.findByLabelText('Agregar foto: Antes, Frente')).toBeDisabled()
+
+    await user.click(screen.getByRole('tab', { name: 'Ficha' }))
+    release()
+    expect(await screen.findByText('No pudimos guardar la foto. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
   it('says so when there is no connection, instead of waiting without a word', async () => {
     mockPhotos({ photos: [] })
     const user = userEvent.setup()

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Camera, Loader2, TriangleAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { formatShortDate } from './clients-api'
 import { consentsQuery } from './consents-api'
 import { PhotoDialog } from './photo-dialog'
+import { PhotoImage } from './photo-image'
 import { PhotoInput } from './photo-input'
 import { isIn, type PhotoSlot, type SessionPhoto, sessionPhotosQuery } from './session-photos-api'
 import { treatmentSessionsQuery } from './treatment-sessions-api'
@@ -30,7 +31,7 @@ type PhotosTabProps = {
   canReplace: boolean
 }
 
-type OpenedPhoto = { photo: SessionPhoto; name: string; session: string }
+type OpenedPhoto = { slot: PhotoSlot; name: string; session: string }
 
 /** «Fotos» of the patient's file: before and after each session, from the same angles. */
 export function PhotosTab({ clientId, canAdd, canReplace }: PhotosTabProps) {
@@ -59,6 +60,9 @@ export function PhotosTab({ clientId, canAdd, canReplace }: PhotosTabProps) {
     return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">Todavía no hay fotos.</Card>
   }
 
+  // Read from the list, so it is the photo there is now and not the one there was when it was opened.
+  const openedPhoto = opened === null ? undefined : photos.data.find(isIn(opened.slot))
+  const askNewLinks = () => void photos.refetch()
   const consented = consents.data.some(({ kind }) => kind === 'photos')
   return (
     <div className="grid gap-6">
@@ -88,23 +92,17 @@ export function PhotosTab({ clientId, canAdd, canReplace }: PhotosTabProps) {
                       const slot = { session_id: session.id, moment, angle }
                       const photo = photos.data.find(isIn(slot))
                       const name = `${momentName}, ${angleName}`
-                      return photo === undefined ? (
-                        <EmptySlot
+                      return (
+                        <Slot
                           key={angle}
                           clientId={clientId}
                           slot={slot}
-                          name={name}
-                          angleName={angleName}
-                          canAdd={canAdd && consented}
-                        />
-                      ) : (
-                        <Thumbnail
-                          key={photo.id}
                           photo={photo}
                           name={name}
                           angleName={angleName}
-                          onExpired={() => void photos.refetch()}
-                          onOpen={() => setOpened({ photo, name, session: title })}
+                          canAdd={canAdd && consented}
+                          onOpen={() => setOpened({ slot, name, session: title })}
+                          onExpired={askNewLinks}
                         />
                       )
                     })}
@@ -115,8 +113,16 @@ export function PhotosTab({ clientId, canAdd, canReplace }: PhotosTabProps) {
           </Card>
         )
       })}
-      {opened !== null && (
-        <PhotoDialog clientId={clientId} {...opened} canReplace={canAdd && canReplace && consented} onClose={() => setOpened(null)} />
+      {opened !== null && openedPhoto !== undefined && (
+        <PhotoDialog
+          clientId={clientId}
+          photo={openedPhoto}
+          name={opened.name}
+          session={opened.session}
+          canReplace={canAdd && canReplace && consented}
+          onExpired={askNewLinks}
+          onClose={() => setOpened(null)}
+        />
       )}
     </div>
   )
@@ -124,62 +130,62 @@ export function PhotosTab({ clientId, canAdd, canReplace }: PhotosTabProps) {
 
 const FRAME = 'relative flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md text-xs'
 
-type EmptySlotProps = { clientId: string; slot: PhotoSlot; name: string; angleName: string; canAdd: boolean }
+type SlotProps = {
+  clientId: string
+  slot: PhotoSlot
+  photo: SessionPhoto | undefined
+  name: string
+  angleName: string
+  canAdd: boolean
+  onOpen: () => void
+  onExpired: () => void
+}
 
-function EmptySlot({ clientId, slot, name, angleName, canAdd }: EmptySlotProps) {
-  const { save, failure } = useSavePhoto(clientId, slot, null)
+/** The place of a photo, with it or waiting for it; what kept one from being saved stays in both cases. */
+function Slot({ clientId, slot, photo, name, angleName, canAdd, onOpen, onExpired }: SlotProps) {
+  const { save, saving, failure } = useSavePhoto(clientId, slot)
   return (
     <div>
-      <div
-        className={cn(
-          FRAME,
-          'border border-dashed border-input bg-muted text-muted-foreground',
-          canAdd && 'focus-within:ring-3 focus-within:ring-ring/50 hover:border-primary',
-        )}
-      >
-        {save.isPending ? (
-          <Loader2 aria-label="Guardando" className="size-4 animate-spin" />
-        ) : (
-          <Camera aria-hidden="true" className="size-4" />
-        )}
-        <span>{angleName}</span>
-        {canAdd && <PhotoInput label={`Agregar foto: ${name}`} disabled={save.isPending} onChoose={(file) => save.mutate(file)} />}
-      </div>
+      {photo === undefined ? (
+        <div
+          className={cn(
+            FRAME,
+            'border border-dashed border-input bg-muted text-muted-foreground',
+            canAdd && 'focus-within:ring-3 focus-within:ring-ring/50 hover:border-primary',
+          )}
+        >
+          {saving ? (
+            <Loader2 aria-label="Guardando" className="size-4 animate-spin" />
+          ) : (
+            <Camera aria-hidden="true" className="size-4" />
+          )}
+          <span>{angleName}</span>
+          {canAdd && (
+            <PhotoInput
+              label={`Agregar foto: ${name}`}
+              disabled={saving}
+              onChoose={(file) => save.mutate({ file, replaces: null })}
+            />
+          )}
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            aria-label={`Ver foto: ${name}`}
+            className={cn(FRAME, 'cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50')}
+            onClick={onOpen}
+          >
+            <PhotoImage key={photo.id} photo={photo} name={name} className="size-full object-cover" onExpired={onExpired} />
+          </button>
+          <p className="mt-1 text-center text-xs text-muted-foreground">{angleName}</p>
+        </>
+      )}
       {failure !== undefined && (
         <p role="alert" className="mt-1 text-xs text-destructive">
           {failure}
         </p>
       )}
-    </div>
-  )
-}
-
-type ThumbnailProps = { photo: SessionPhoto; name: string; angleName: string; onExpired: () => void; onOpen: () => void }
-
-function Thumbnail({ photo, name, angleName, onExpired, onOpen }: ThumbnailProps) {
-  // Asked only once: if a new link does not open either, the link was not the problem.
-  const askedAgain = useRef(false)
-  return (
-    <div>
-      <button
-        type="button"
-        aria-label={`Ver foto: ${name}`}
-        className={cn(FRAME, 'cursor-pointer bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50')}
-        onClick={onOpen}
-      >
-        <img
-          src={photo.url}
-          alt={name}
-          loading="lazy"
-          className="size-full object-cover"
-          onError={() => {
-            if (askedAgain.current) return
-            askedAgain.current = true
-            onExpired()
-          }}
-        />
-      </button>
-      <p className="mt-1 text-center text-xs text-muted-foreground">{angleName}</p>
     </div>
   )
 }
