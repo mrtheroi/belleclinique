@@ -105,7 +105,7 @@ final class SessionPhotoService
      */
     private function discard(string $path): void
     {
-        rescue(fn (): bool => $this->storage()->delete($path));
+        rescue(fn () => throw_unless($this->storage()->delete($path), RuntimeException::class, "The photo file could not be deleted: $path"));
     }
 
     private function storage(): Filesystem

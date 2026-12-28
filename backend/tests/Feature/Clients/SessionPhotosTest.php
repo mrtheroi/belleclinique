@@ -12,6 +12,7 @@ use App\Modules\Clients\Services\SessionPhotoService;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -158,6 +159,19 @@ it('keeps the old photo when the new one cannot be stored', function (bool $thro
     // Laravel Cloud sets the disk up on its own, and there it only answers false.
     'and only answers false' => false,
 ]);
+
+it('reports an old file that could not be deleted, as nothing else would tell it is still there', function (): void {
+    Exceptions::fake();
+    $this->actingAs($this->admin);
+    $first = savePhoto($this->session)->json('data.id');
+    $old = Storage::disk('s3')->allFiles()[0];
+    $disk = Mockery::mock(Storage::disk('s3'))->makePartial();
+    $disk->shouldReceive('delete')->andReturnFalse();
+    Storage::set('s3', $disk);
+
+    savePhoto($this->session, replaces: $first)->assertCreated();
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), $old));
+});
 
 it('shows them with records.view and adds them with records.create', function (): void {
     grantPhotos(Role::Assistant, 'clients.view');
