@@ -21,6 +21,8 @@ final class AppointmentService
 
     public const string SPECIALIST_FIXED = 'Esta cita ya no puede cambiar de especialista.';
 
+    public const string NOT_RESCHEDULABLE = 'Esta cita ya no se puede reagendar.';
+
     public function __construct(private readonly ClientSpecialistService $patients) {}
 
     /**
@@ -50,11 +52,15 @@ final class AppointmentService
      *
      * @throws ValidationException
      */
-    private function ensureFree(User $specialist, Service $service, string $date, string $time): void
+    /**
+     * Her time must be free for that long; an appointment being moved does not stand in its own way.
+     */
+    private function ensureFree(User $specialist, Service $service, string $date, string $time, ?int $minutes = null, ?Appointment $moving = null): void
     {
         // «11:00» on any day: only its time of day matters here.
         $startsAt = CarbonImmutable::parse($time);
-        $clash = $this->clash($specialist, $date, $startsAt->format('H:i:s'), $startsAt->addMinutes($service->duration_minutes)->format('H:i:s'));
+        $endsAt = $startsAt->addMinutes($minutes ?? $service->duration_minutes);
+        $clash = $this->clash($specialist, $date, $startsAt->format('H:i:s'), $endsAt->format('H:i:s'), $moving);
 
         if ($clash === null) {
             return;
@@ -176,6 +182,34 @@ final class AppointmentService
      *
      * @throws ValidationException
      */
+    /**
+     * Moves it to another day, time and specialist, back to «Por confirmar»; it keeps its service, duration and
+     * price, and who is in charge of the patient does not change.
+     */
+    public function reschedule(Appointment $appointment, User $specialist, string $date, string $time): Appointment
+    {
+        return DB::transaction(function () use ($appointment, $specialist, $date, $time): Appointment {
+            User::query()->lockForNoKeyUpdate()->findOrFail($specialist->id);
+            $appointment = Appointment::query()->lockForNoKeyUpdate()->findOrFail($appointment->id);
+            if (! in_array($appointment->status, [AppointmentStatus::Pending, AppointmentStatus::Confirmed], true)) {
+                throw ValidationException::withMessages(['date' => self::NOT_RESCHEDULABLE]);
+            }
+
+            $this->ensureFree($specialist, $appointment->service, $date, $time, $appointment->duration_minutes, $appointment);
+
+            // «16:00» on any day: only its time of day matters here.
+            $startsAt = CarbonImmutable::parse($time);
+            $appointment->specialist_id = $specialist->id;
+            $appointment->setAttribute('date', $date);
+            $appointment->starts_at = $startsAt->format('H:i:s');
+            $appointment->ends_at = $startsAt->addMinutes($appointment->duration_minutes)->format('H:i:s');
+            $appointment->status = AppointmentStatus::Pending;
+            $appointment->save();
+
+            return $appointment->load(['client', 'service', 'specialist.specialist']);
+        });
+    }
+
     public function reassign(Appointment $appointment, User $specialist): Appointment
     {
         return DB::transaction(function () use ($appointment, $specialist): Appointment {

@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.28.0] - 2026-12-27
+
+### Agregado
+
+- **Reagendar cita**: `POST /api/appointments/{appointment}/reschedule` con `date`, `time` y `specialist_id`
+  - Solo mientras está `pending` o `confirmed`; si no, «Esta cita ya no se puede reagendar.»
+  - Las mismas reglas de agendar para el día, la hora y la especialista; su propia hora anterior no cuenta como choque
+  - El cierre de las 18:00 se revisa con la duración que la cita guardó, aunque el servicio haya cambiado después
+  - Vuelve a `pending` y conserva el servicio, la duración y el precio; la especialista a cargo del paciente no cambia
+  - La especialista no puede reagendar (403)
+
+### Cambiado
+
+- **Reglas de día y hora**: Agendar y reagendar comparten las mismas reglas (`SchedulesInClinicHours`)
+
+---
+
 ## [0.27.0] - 2026-12-27
 
 ### Agregado

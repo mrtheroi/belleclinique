@@ -32,6 +32,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/appointments', [AppointmentController::class, 'index'])->middleware('can:appointments.view');
     Route::post('/appointments', [AppointmentController::class, 'store'])->middleware('can:appointments.create');
     Route::patch('/appointments/{appointment}', [AppointmentController::class, 'update'])->middleware('can:appointments.update');
+    Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->middleware('can:appointments.update');
     Route::get('/services', [ServiceController::class, 'index'])->middleware('can:services.view');
     Route::post('/services', [ServiceController::class, 'store'])->middleware('can:services.create');
     Route::patch('/services/{service}', [ServiceController::class, 'update'])->middleware('can:services.update');

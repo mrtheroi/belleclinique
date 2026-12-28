@@ -7,6 +7,7 @@ namespace App\Modules\Appointments\Http\Controllers;
 use App\Models\Appointment;
 use App\Modules\Appointments\Http\Requests\BookAppointmentRequest;
 use App\Modules\Appointments\Http\Requests\ListAppointmentsRequest;
+use App\Modules\Appointments\Http\Requests\RescheduleAppointmentRequest;
 use App\Modules\Appointments\Http\Requests\UpdateAppointmentRequest;
 use App\Modules\Appointments\Http\Resources\AppointmentResource;
 use App\Modules\Appointments\Services\AppointmentService;
@@ -48,5 +49,13 @@ final class AppointmentController
         $this->appointments->withClientAccess(new Collection([$changed]), $request->actor());
 
         return AppointmentResource::make($changed);
+    }
+
+    public function reschedule(RescheduleAppointmentRequest $request, Appointment $appointment): AppointmentResource
+    {
+        $moved = $this->appointments->reschedule($appointment, $request->specialist(), $request->day(), $request->startTime());
+        $this->appointments->withClientAccess(new Collection([$moved]), $request->actor());
+
+        return AppointmentResource::make($moved);
     }
 }
