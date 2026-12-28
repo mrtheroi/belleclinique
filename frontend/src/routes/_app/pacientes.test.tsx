@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import {
   type AppointmentFixture,
   appointmentsDocument,
@@ -431,6 +431,40 @@ describe('clients screen', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar paciente' }))
 
     expect(await within(dialog).findByText('No pudimos guardar al paciente. Inténtalo de nuevo.')).toBeInTheDocument()
+  })
+
+  it.each<[string, (user: UserEvent, dialog: HTMLElement) => Promise<void>]>([
+    ['Escape', (user) => user.keyboard('{Escape}')],
+    ['the close icon', (user, dialog) => user.click(within(dialog).getByRole('button', { name: 'Close' }))],
+    ['a click outside', (user) => user.click(document.querySelector('[data-slot="dialog-overlay"]')!)],
+  ])('keeps the new client form open on %s until its save answers', async (_way, dismiss) => {
+    let release: () => void = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const respond = mockClientsApi().getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'POST') {
+        await pending
+        return new Response(JSON.stringify(clientDocument(clientFixture({ id: 3, name: 'Jorge Peña' }))), {
+          status: 201,
+        })
+      }
+      return respond(input, init)
+    })
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
+    renderApp('/pacientes')
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo paciente' })
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar paciente' }))
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+
+    await dismiss(user, dialog)
+    expect(screen.getByRole('dialog', { name: 'Nuevo paciente' })).toBeInTheDocument()
+
+    release()
+    expect(await screen.findByText('Jorge Peña se agregó a pacientes')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Nuevo paciente' })).not.toBeInTheDocument()
   })
 
   it('moves between pages when there are more clients than fit in one', async () => {
