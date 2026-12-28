@@ -18,7 +18,7 @@ Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines),
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
 | T1 | S1–S4 | inline · Risk item 2 (clinical data by permission) | done | backend: `treatment_records` table, `GET /api/clients/{client}/sessions`, `PUT .../sessions/{appointment}` |
-| T2 | S1–S4 | inline | done, next PR (0.35.0) | frontend: «Sesiones» tab and capture dialog |
+| T2 | S1–S4 | inline | done (0.35.0) | frontend: «Sesiones» tab and capture dialog |
 | T3 | S5 | – | blocked on the user's decision | consents |
 | T4 | S6 | – | pending | photos |
 | T5 | S7 | – | pending | «Expedientes» screen |

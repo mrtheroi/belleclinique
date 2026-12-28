@@ -22,6 +22,7 @@ import { warnings } from './clinical-history-form'
 import { ClientNotesCard } from './client-notes-card'
 import { SpecialistInChargeCard } from '@/modules/specialists/specialist-in-charge-card'
 import { clientQuery, formatPhone } from './clients-api'
+import { TreatmentSessionsTab } from './treatment-sessions-tab'
 
 function EmptyTab({ children }: { children: string }) {
   return <Card className="px-6 py-10 text-center text-sm text-muted-foreground">{children}</Card>
@@ -102,9 +103,13 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
       <Tabs defaultValue="ficha" className="gap-4">
         <TabsList>
           <TabsTrigger value="ficha">Ficha</TabsTrigger>
-          <TabsTrigger value="sesiones">Sesiones</TabsTrigger>
-          <TabsTrigger value="fotos">Fotos</TabsTrigger>
-          <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
+          {seesRecords && (
+            <>
+              <TabsTrigger value="sesiones">Sesiones</TabsTrigger>
+              <TabsTrigger value="fotos">Fotos</TabsTrigger>
+              <TabsTrigger value="consentimientos">Consentimientos</TabsTrigger>
+            </>
+          )}
         </TabsList>
         <TabsContent value="ficha" className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="grid gap-6">
@@ -162,7 +167,11 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
           </div>
         </TabsContent>
         <TabsContent value="sesiones">
-          <EmptyTab>Todavía no hay sesiones registradas.</EmptyTab>
+          <TreatmentSessionsTab
+            clientId={clientId}
+            canRecord={can(me, 'records.create')}
+            canCorrect={can(me, 'records.update')}
+          />
         </TabsContent>
         <TabsContent value="fotos">
           <EmptyTab>Todavía no hay fotos.</EmptyTab>

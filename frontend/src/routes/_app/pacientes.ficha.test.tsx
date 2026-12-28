@@ -55,6 +55,7 @@ function mockClientApi(
   return mockApi((url) => {
     if (pathOf(url) === '/api/appointments') return { status: 200, body: appointmentsDocument(appointments) }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(user) }
+    if (pathOf(url) === `/api/clients/${client.id}/sessions`) return { status: 200, body: { data: [] } }
     if (pathOf(url) === `/api/clients/${client.id}/notes`) return { status: 200, body: notes }
     if (pathOf(url) === '/api/me') return { status: 200, body: meDocument(me) }
     if (pathOf(url) === '/api/clients') return { status: 200, body: clientsDocument([client]) }
