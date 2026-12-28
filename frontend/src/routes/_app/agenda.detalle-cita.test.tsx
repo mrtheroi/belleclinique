@@ -401,6 +401,24 @@ describe('appointment detail', () => {
     expect(screen.queryByRole('button', { name: /^10:00, Ana López/ })).not.toBeInTheDocument()
   }, 15_000)
 
+  it('moves it to the only one who attends the area when hers no longer does', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockDetail({ specialists: [{ ...paola, areas: ['injectable'] }, mariana, lucia] })
+    renderApp('/agenda')
+
+    await user.click(within(await openDetail(user)).getByRole('button', { name: 'Reagendar' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reagendar cita' })
+    await user.click(within(dialog).getByRole('combobox', { name: 'Hora' }))
+    await user.click(await screen.findByRole('option', { name: '16:00' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Reagendar cita' }))
+
+    expect(
+      await screen.findByText('Cita de Ana López movida al martes 22 de diciembre a las 16:00 con Mariana Ortega'),
+    ).toBeInTheDocument()
+    const post = fetchMock.mock.calls.find(([input]) => input === '/api/appointments/30/reschedule')
+    expect(sentDocument(post?.[1])).toMatchObject({ data: { attributes: { specialist_id: String(mariana.id) } } })
+  }, 10_000)
+
   it('says on its field why the server refused, and goes back to the detail on «Cancelar»', async () => {
     const user = userEvent.setup()
     mockDetail({

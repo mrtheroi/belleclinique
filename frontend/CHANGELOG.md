@@ -13,6 +13,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Para quien puede cambiar citas (`appointments.update`); la especialista no lo ve
   - La misma ventana pasa a «Reagendar cita»: Paciente y Servicio fijos; Fecha, Hora y Especialista como en «Nueva cita»
   - Quién está libre a esa hora no cuenta la propia cita que se mueve
+  - Si su especialista ya no atiende el área y solo una la atiende, pasa a ella
   - «Reagendar cita» se activa hasta que algo cambia; el motivo de un rechazo sale en su campo; «Cancelar» regresa al detalle
   - Aviso «Cita de {paciente} movida al {día} a las {hora} con {especialista}»
 

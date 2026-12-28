@@ -269,8 +269,14 @@ function RescheduleForm({
   const notify = useNotify()
   const [date, setDate] = useState(appointment.date)
   const [time, setTime] = useState(appointment.starts_at)
-  const [specialistId, setSpecialistId] = useState(appointment.specialist_id)
+  const [picked, setPicked] = useState<string | null>(null)
   const attending = specialists.filter((specialist) => specialist.areas.includes(appointment.area))
+  // Unless she picks someone, it stays with hers; if hers no longer attends the area, with the only one who does.
+  const specialistId =
+    picked ??
+    (attending.some((specialist) => specialist.id === appointment.specialist_id) || attending.length !== 1
+      ? appointment.specialist_id
+      : attending[0]!.id)
   // Who is free then, leaving aside this appointment, which is the one moving.
   const { data: thatDay } = useQuery({ ...appointmentsQuery(date), enabled: attending.length > 1 && date !== '' })
   const others = thatDay?.filter((item) => item.id !== appointment.id)
@@ -328,7 +334,7 @@ function RescheduleForm({
             onTimeChange={setTime}
             attending={attending}
             specialistId={specialistId}
-            onPick={setSpecialistId}
+            onPick={setPicked}
             minutes={appointment.duration_minutes}
             dayAppointments={others}
             errors={errors}
