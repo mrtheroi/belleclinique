@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -62,7 +63,8 @@ final class SessionPhotoService
 
         // Stored before it is recorded: a row never points to a file that is not there.
         $path = "session-photos/{$session->id}/".Str::uuid().'.jpg';
-        $this->storage()->put($path, $jpeg);
+        // Laravel Cloud sets the disk up so that a failure only answers false, whatever config/filesystems.php says.
+        throw_unless($this->storage()->put($path, $jpeg), RuntimeException::class, 'The photo could not be stored.');
 
         try {
             [$photo, $oldPath] = DB::transaction(function () use ($session, $actor, $moment, $angle, $path, $replaces): array {

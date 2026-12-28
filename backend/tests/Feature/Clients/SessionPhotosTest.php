@@ -142,17 +142,22 @@ it('does not write over a photo someone else added or replaced meanwhile', funct
     expect(Storage::disk('s3')->allFiles())->toBe($file);
 })->with(['added' => [null], 'replaced' => ['999']]);
 
-it('keeps the old photo when the new one cannot be stored', function (): void {
+it('keeps the old photo when the new one cannot be stored', function (bool $throws): void {
     $this->actingAs($this->admin);
     $first = savePhoto($this->session)->json('data.id');
     $disk = Mockery::mock(Storage::disk('s3'))->makePartial();
-    $disk->shouldReceive('put')->andThrow(new RuntimeException('S3 is down'));
+    $put = $disk->shouldReceive('put');
+    $throws ? $put->andThrow(new RuntimeException('S3 is down')) : $put->andReturnFalse();
     Storage::set('s3', $disk);
 
     savePhoto($this->session, replaces: $first)->assertServerError();
     expect(DB::table('session_photos')->pluck('id')->all())->toBe([(int) $first])
         ->and($disk->allFiles())->toHaveCount(1);
-});
+})->with([
+    'and says so' => true,
+    // Laravel Cloud sets the disk up on its own, and there it only answers false.
+    'and only answers false' => false,
+]);
 
 it('shows them with records.view and adds them with records.create', function (): void {
     grantPhotos(Role::Assistant, 'clients.view');
