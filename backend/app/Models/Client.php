@@ -89,6 +89,16 @@ class Client extends Model
         return $this->hasMany(Appointment::class)->whereIn('status', [AppointmentStatus::InProgress, AppointmentStatus::Finished]);
     }
 
+    /**
+     * The consents she has signed.
+     *
+     * @return HasMany<Consent, $this>
+     */
+    public function consents(): HasMany
+    {
+        return $this->hasMany(Consent::class);
+    }
+
     public static function searchable(string $text): string
     {
         return Str::lower(Str::ascii($text));
