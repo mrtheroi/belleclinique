@@ -50,6 +50,7 @@ final class AppointmentResource extends Resource
             'specialist_id' => (string) $appointment->specialist_id,
             'specialist_name' => $appointment->specialist->name,
             'room' => $appointment->specialist->specialist?->room,
+            'can_view_client' => $appointment->viewerMayOpenClient,
         ];
     }
 

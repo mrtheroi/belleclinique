@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.26.0] - 2026-12-27
+
+### Agregado
+
+- **Acceso al expediente en cada cita**: `GET /api/appointments`, `POST /api/appointments` y `PATCH /api/appointments/{appointment}` traen `can_view_client`
+  - Dice si quien consulta puede abrir el expediente del paciente, con la misma regla que protege el expediente (`clients.view` y el acceso temporal de la especialista el día de la cita, hasta que termina)
+  - Se calcula con una sola consulta para toda la lista
+
+---
+
 ## [0.25.0] - 2026-12-27
 
 ### Agregado

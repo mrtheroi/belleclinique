@@ -10,6 +10,7 @@ use App\Modules\Appointments\Http\Requests\ListAppointmentsRequest;
 use App\Modules\Appointments\Http\Requests\UpdateAppointmentRequest;
 use App\Modules\Appointments\Http\Resources\AppointmentResource;
 use App\Modules\Appointments\Services\AppointmentService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -33,15 +34,19 @@ final class AppointmentController
             $request->actor(),
         );
 
+        $this->appointments->withClientAccess(new Collection([$appointment]), $request->actor());
+
         return AppointmentResource::make($appointment)->response()->setStatusCode(201);
     }
 
     public function update(UpdateAppointmentRequest $request, Appointment $appointment): AppointmentResource
     {
         $specialist = $request->specialist();
-
-        return AppointmentResource::make($specialist === null
+        $changed = $specialist === null
             ? $this->appointments->changeStatus($appointment, $request->status(), $request->actor())
-            : $this->appointments->reassign($appointment, $specialist));
+            : $this->appointments->reassign($appointment, $specialist);
+        $this->appointments->withClientAccess(new Collection([$changed]), $request->actor());
+
+        return AppointmentResource::make($changed);
     }
 }

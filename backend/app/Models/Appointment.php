@@ -39,6 +39,12 @@ class Appointment extends Model
     use HasFactory;
 
     /**
+     * Whether the person reading it may open the patient's file; set by AppointmentService::withClientAccess,
+     * never stored.
+     */
+    public bool $viewerMayOpenClient = false;
+
+    /**
      * @return BelongsTo<Client, $this>
      */
     public function client(): BelongsTo

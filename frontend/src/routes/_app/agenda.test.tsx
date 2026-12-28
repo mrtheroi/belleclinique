@@ -105,6 +105,35 @@ describe('agenda of the day', () => {
     expect(fetchMock.mock.calls.some(([input]) => input === '/api/appointments?date=2026-12-22')).toBe(true)
   }, 10_000)
 
+  it('marks each state with the icon of the design', async () => {
+    const states = [
+      ['pending', 'circle-question-mark'],
+      ['confirmed', 'check'],
+      ['waiting', 'hourglass'],
+      ['in_progress', 'play'],
+      ['finished', 'check'],
+      ['no_show', 'user-x'],
+    ] as const
+    mockAgenda({
+      appointments: states.map(([status], index) =>
+        appointment({ id: index + 1, starts_at: `${10 + index}:00`, ends_at: `${10 + index}:30`, status }),
+      ),
+    })
+    renderApp('/agenda')
+
+    const column = await screen.findByRole('region', { name: 'Paola Ríos' }, { timeout: 6000 })
+    const icons = within(column)
+      .getAllByRole('button', { name: /, Ana López, / })
+      .map(
+        (block) =>
+          block
+            .querySelector('svg')
+            ?.getAttribute('class')
+            ?.match(/lucide-([a-z-]+)/)?.[1],
+      )
+    expect(icons).toEqual(states.map(([, icon]) => icon))
+  }, 10_000)
+
   it('moves to the previous and next day the clinic opens, skipping Sundays', async () => {
     const user = userEvent.setup()
     const fetchMock = mockAgenda({

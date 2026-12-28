@@ -15,11 +15,13 @@ export function AppointmentBlock({
   appointment,
   lane = 0,
   lanes = 1,
+  onOpen,
 }: {
   appointment: Appointment
   /** Its place among the appointments it overlaps, side by side. */
   lane?: number
   lanes?: number
+  onOpen?: (() => void) | undefined
 }) {
   const state = APPOINTMENT_STATES[appointment.status]
   const Icon = state.icon
@@ -37,23 +39,24 @@ export function AppointmentBlock({
     >
       <button
         type="button"
+        onClick={onOpen}
         aria-label={`${appointment.starts_at}, ${appointment.client_name}, ${appointment.service_name}, ${state.label}`}
         className={cn(
-          'flex size-full flex-col overflow-hidden rounded-md border px-2.5 text-left text-xs leading-4 transition-shadow hover:shadow-md',
+          'flex size-full items-center gap-1.5 overflow-hidden rounded-md border px-2.5 text-left text-xs leading-4 transition-shadow hover:shadow-md',
           AREA_LOOK[appointment.area],
-          short && 'justify-center',
           quarter && 'text-[10px] leading-3',
           appointment.status === 'no_show' && 'border-dashed line-through',
         )}
       >
-        <span className="flex w-full items-center gap-1">
+        <span className={cn('flex min-w-0 flex-1 flex-col self-stretch', short ? 'justify-center' : 'py-1.5')}>
           <span className="truncate font-semibold">{appointment.client_name}</span>
-          <Icon aria-hidden className={cn('ml-auto shrink-0', quarter ? 'size-3' : 'size-3.5')} />
+          {appointment.duration_minutes > 30 && <span className="truncate">{appointment.service_name}</span>}
+          {appointment.duration_minutes >= 60 && (
+            <span className="truncate">{`${appointment.starts_at}, ${appointment.duration_minutes} min`}</span>
+          )}
         </span>
-        {appointment.duration_minutes > 30 && <span className="truncate">{appointment.service_name}</span>}
-        {appointment.duration_minutes >= 60 && (
-          <span className="truncate">{`${appointment.starts_at}, ${appointment.duration_minutes} min`}</span>
-        )}
+        {/* Centred from top to bottom of the whole card, as the user asked. */}
+        <Icon aria-hidden className={cn('shrink-0', quarter ? 'size-3' : 'size-3.5')} />
       </button>
     </div>
   )

@@ -59,6 +59,7 @@ it('books an appointment that takes its duration and price from the service, sti
             'specialist_id' => (string) $paola->id,
             'specialist_name' => 'Paola Ríos',
             'room' => 'Cabina 2',
+            'can_view_client' => true,
         ])
         ->assertJsonPath('data.links.self', url('/api/appointments/'.$response->json('data.id')));
 

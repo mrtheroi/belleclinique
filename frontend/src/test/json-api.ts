@@ -300,6 +300,8 @@ export type AppointmentFixture = {
   specialist_id: number
   specialist_name: string
   room: string
+  /** Whether the reader may open the patient's file; the server decides it. True unless a test says otherwise. */
+  can_view_client?: boolean
 }
 
 function appointmentObject({ id, client_id, service_id, specialist_id, ...attributes }: AppointmentFixture) {
@@ -307,6 +309,7 @@ function appointmentObject({ id, client_id, service_id, specialist_id, ...attrib
     id: String(id),
     type: 'appointments',
     attributes: {
+      can_view_client: true,
       ...attributes,
       client_id: String(client_id),
       service_id: String(service_id),

@@ -1,6 +1,6 @@
 # Belle Clinique — Frontend
 
-SPA de Belle Clinique. Versión **0.25.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
+SPA de Belle Clinique. Versión **0.26.0** (`package.json`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Stack
 
@@ -56,7 +56,7 @@ El backend revisa el permiso de cada petición; la tabla dice dónde aparece el 
 | `/` | Inicio | sesión |
 | `/usuarios` | Usuarios e invitaciones | Administración |
 | `/roles` | Roles y permisos | Administración |
-| `/agenda` | Agenda del día por especialista | `appointments.view` («Nueva cita» con `appointments.create`, `clients.view` y `services.view`) |
+| `/agenda` | Agenda del día por especialista | `appointments.view` («Nueva cita» con `appointments.create`, `clients.view` y `services.view`; cambiar una cita con `appointments.update`) |
 | `/servicios` | Catálogo de servicios | `services.view` |
 | `/pacientes` | Lista y alta de pacientes | `clients.view` |
 | `/pacientes/$clientId` | Expediente: historia clínica y notas de evolución | `clients.view` (historia y notas con `records.view`) |
@@ -81,6 +81,7 @@ src/
 │   │   ├── agenda-api.ts                # Citas del día, título del día y días que abre la clínica
 │   │   ├── agenda-page.tsx              # Agenda del día: columnas, filtro por área y hora actual
 │   │   ├── appointment-block.tsx        # Una cita en su hora, con el color de su área
+│   │   ├── appointment-detail-dialog.tsx   # Detalle de la cita: siguiente estado, no asistió, quién la atiende y expediente
 │   │   ├── appointment-states.ts        # Nombre, color e ícono de cada estado de la cita
 │   │   ├── appointment-status-badge.tsx # Estado de la cita con su ícono
 │   │   ├── day-grid.ts                  # Cuadrícula de 9:00 a 18:00, citas lado a lado, horas libres y quién está ocupada

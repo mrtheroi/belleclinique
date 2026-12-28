@@ -20,6 +20,8 @@ const appointmentResourceSchema = resourceSchema('appointments', {
   service_name: z.string(),
   area: areaSchema,
   specialist_id: z.string(),
+  /** Whether the reader may open the patient's file: the server's own rule, a specialist's temporary access included. */
+  can_view_client: z.boolean(),
   specialist_name: z.string(),
   room: z.string().nullable(),
 })
@@ -70,6 +72,14 @@ export type NewAppointment = {
 
 export async function bookAppointment(appointment: NewAppointment): Promise<void> {
   await apiRequest('/api/appointments', { method: 'POST', body: requestDocument('appointments', appointment) })
+}
+
+/** Moves it to another state, or gives it to another specialist; never both at once. */
+export async function updateAppointment(
+  id: string,
+  changes: { status: AppointmentStatus } | { specialist_id: string },
+): Promise<void> {
+  await apiRequest(`/api/appointments/${id}`, { method: 'PATCH', body: requestDocument('appointments', changes, id) })
 }
 
 /** «2026-12-22» for a day of the local calendar. */

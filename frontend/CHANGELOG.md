@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.26.0] - 2026-12-27
+
+### Agregado
+
+- **Detalle de la cita**: Al hacer clic en una cita de la agenda se abre en un modal
+  - Paciente, día y hora, estado y área; Servicio, Duración, Atiende, Lugar y Precio
+  - El siguiente paso («Confirmar cita», «Registrar llegada», «Iniciar atención», «Terminar cita») y «Marcar que no asistió» antes de que llegue, con `appointments.update`; aviso «{paciente}: {estado}»
+  - «Atiende» pasa la cita a otra especialista del área mientras no empieza, con «(ocupada)» junto a las que tienen otra cita a esa hora; aviso «Ahora la atiende {especialista}»; la especialista no lo ve
+  - «Abrir expediente» solo cuando el servidor dice que se puede abrir (`can_view_client`), así la especialista no lo ve en citas que ya no le dan acceso; los errores del servidor aparecen en el modal
+
+### Corregido
+
+- **Íconos de los estados**: Los del diseño (Por confirmar ya no se ve como un círculo vacío)
+- **Ícono en la cita**: Centrado de arriba abajo en todo el bloque
+
+---
+
 ## [0.25.0] - 2026-12-27
 
 ### Cambiado

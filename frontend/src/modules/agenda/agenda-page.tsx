@@ -31,6 +31,7 @@ import {
   shortDay,
 } from './agenda-api'
 import { AppointmentBlock } from './appointment-block'
+import { AppointmentDetailDialog } from './appointment-detail-dialog'
 import { CLOSES_AT_HOUR, HOUR_HEIGHT, OPENS_AT_HOUR, lanesOf, offsetOf } from './day-grid'
 import { DaySidePanel } from './day-side-panel'
 import { NewAppointmentDialog } from './new-appointment-dialog'
@@ -65,6 +66,7 @@ export function AgendaPage() {
   const queryClient = useQueryClient()
   const notify = useNotify()
   const [booking, setBooking] = useState<{ date: string; time: string } | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const book = useMutation({
     mutationFn: ({ appointment }: { appointment: NewAppointment; names: { patient: string; specialist: string } }) =>
       bookAppointment(appointment),
@@ -195,6 +197,14 @@ export function AgendaPage() {
           </Button>
         )}
       </PageHeader>
+      <AppointmentDetailDialog
+        appointment={appointments?.find((item) => item.id === openId)}
+        dayAppointments={appointments ?? []}
+        specialists={specialists ?? []}
+        canUpdate={can(me, 'appointments.update')}
+        viewerIsSpecialist={mine}
+        onClose={() => setOpenId(null)}
+      />
       <NewAppointmentDialog
         open={booking !== null}
         date={booking?.date ?? day}
@@ -264,6 +274,7 @@ export function AgendaPage() {
                         key={appointment.id}
                         appointment={appointment}
                         {...column.lanes.get(appointment.id)}
+                        onOpen={() => setOpenId(appointment.id)}
                       />
                     ))}
                     {appointments !== undefined && column.appointments.length === 0 && (
