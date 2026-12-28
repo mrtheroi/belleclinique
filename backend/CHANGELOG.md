@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.33.0] - 2026-12-28
+
+### Agregado
+
+- **Visitas del paciente**: Cada paciente incluye `visits_count` y `last_visit_on`, a partir de sus citas terminadas
+  - Las citas pendientes, canceladas o a las que no asistió no cuentan
+
+---
+
 ## [0.32.1] - 2026-12-28
 
 ### Cambiado

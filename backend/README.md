@@ -361,7 +361,8 @@ Respuesta `201`:
       "name": "Lucía Fernández Ortiz", "sex": "female", "birth_date": "1990-05-14", "age": 36,
       "marital_status": "married", "occupation": null, "language": null, "religion": null, "address": null,
       "has_allergies": true, "allergies": "Penicilina",
-      "phone": "5512345678", "email": "lucia@correo.mx", "registered_on": "2026-12-24"
+      "phone": "5512345678", "email": "lucia@correo.mx", "registered_on": "2026-12-24",
+      "visits_count": 0, "last_visit_on": null
     },
     "links": { "self": "http://localhost:8000/api/clients/7" }
   }
