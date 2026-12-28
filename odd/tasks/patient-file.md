@@ -1,0 +1,32 @@
+# Patient file: sessions, consents and photos
+
+Objective: fill the «Sesiones», «Consentimientos» and «Fotos» tabs of the patient file and the «Expedientes» screen, as in the design (version 1798475903-4800) and the paper form (PDF pages 6–12).
+Branch: one branch per PR, straight to `main`. Delivery: small PRs (~400 lines), Codex review after every push. Runners: Pest (backend), Vitest (frontend).
+
+## Specs
+
+- **S1 Sessions list, as in the design.** Tab «Sesiones»: table «Fecha», «Servicio», «Atendió», «Lote y dosis», «Nota», newest first. "Las sesiones guardan lote y dosis." Lot and dose read «L-2240, 24 U», only the lot «L-3188», or «Sin producto con lote». Empty: «Todavía no hay sesiones registradas.»
+- **S2 What a session is (assumption).** An appointment «En curso» or «Terminada»; service, date and who attended come from it. One not captured yet says «Sin registrar».
+- **S3 Capturing it (assumption: the design does not show how).** «Registrar» on the row opens a dialog with «Lote», «Dosis» and «Nota»; at least one is needed. It can be captured while the appointment is «En curso», because a specialist who only attends the patient that day loses the file when it ends (agenda S6). A captured one offers «Editar».
+- **S4 Permissions, as the clinical history.** See: `records.view`. Capture: `records.create`; change a captured one: also `records.update`. Whoever may not see the patient gets 404.
+- **S5 Consents.** The three of the paper form: procedure (page 6), photographs (page 7), product (page 8); design states «Firmado» / «Por firmar» and «Registrar firma». Open: signed on screen or registered from paper.
+- **S6 Photos.** «Antes» / «Después» by «Frente», «Perfil izq.», «Perfil der.», per service. Needs the photographs consent and private storage.
+- **S7 «Expedientes» screen.** «Expedientes clínicos», «N historias clínicas por completar», columns «Paciente», «Historia clínica», «Alergias», «Consentimientos», «Última visita», «Visitas». Not in a specialist's menu.
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|----|-------|-------|--------|----------|
+| T1 | S1–S4 | inline · Risk item 2 (clinical data by permission) | done | backend: `treatment_records` table, `GET /api/clients/{client}/sessions`, `PUT .../sessions/{appointment}` |
+| T2 | S1–S4 | inline | done, next PR (0.35.0) | frontend: «Sesiones» tab and capture dialog |
+| T3 | S5 | – | blocked on the user's decision | consents |
+| T4 | S6 | – | pending | photos |
+| T5 | S7 | – | pending | «Expedientes» screen |
+
+## Log
+
+- **L1 (2026-12-28, user):** "ventas y caja lo dejaremos hasta el numero 4 porfvaor, comencemos con el expediente del paciente porfvaor, el tema de las visitas me gustaría que pudieramos cerrarlo lo más ´rpido posible para dejar listo el tema de agenda si eres tan am,able"
+- **L2 (2026-12-28, user):** "adelante", to: commit and open the visits PR, then go on with Sesiones; order proposed: sessions, consents, photos, «Expedientes».
+- **L3 (2026-12-28):** T1 and T2 done (0.34.0), RED seen for each. A session is looked for in the patient's file and not in the agenda, where a specialist finds only her own appointments: so the one in charge can capture a session another one attended. Following the design, «Sesiones», «Fotos» and «Consentimientos» are left out without `records.view`. Capturing in progress matters: a specialist who only attends her that day gets 404 once it ends.
+- **L4 (2026-12-28):** Independent verifier: no blockers; S1, S2, S4 PASS, S3 PARTIAL. A second «Registrar» at once erased the first one's lot, or answered 500. Fixed in one batch (RED seen): each session carries `revision`, checked with the appointment locked; a stale one gets 422 «Alguien más guardó esta sesión mientras la capturabas. Ciérrala y revisa lo que anotó.»; the list is asked again after any save and shows the saved answer. Left as is: ids beyond bigint answer 500 on PostgreSQL across the whole API, and 17 existing client tests fail on PostgreSQL (16 of the allergy migration, one `/clients/abc`).
+- **L5 (2026-12-28):** The user approved the native review: approved, no blockers. One advisory left for later: if the answer to a save is lost, the retry says someone else saved it. The user merged #45 and said "continúa porfavor": sessions go in two PRs, the API (0.34.0) and then the screen (0.35.0).

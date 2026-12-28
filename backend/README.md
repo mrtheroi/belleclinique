@@ -325,6 +325,8 @@ Respuesta de `GET /api/roles/2`:
 | `PATCH` | `/api/clients/{client}` | `clients.update` |
 | `GET` | `/api/clients/{client}/notes` | `records.view` |
 | `POST` | `/api/clients/{client}/notes` | `records.create` |
+| `GET` | `/api/clients/{client}/sessions` | `records.view` |
+| `PUT` | `/api/clients/{client}/sessions/{session}` | `records.create`; cambiar una ya registrada, también `records.update` |
 
 Quien tiene el rol Especialista solo ve a sus pacientes y a los que atiende hoy: la lista solo los trae a ellos y cualquier otro responde 404.
 
@@ -376,6 +378,27 @@ Respuesta `201`:
 ```
 
 Respuesta `201`: `{ "data": { "type": "client-notes", "id": "9", "attributes": { "body": "…", "author_name": "Adriana Belmonte", "written_on": "2026-12-24" } } }`
+
+`PUT /api/clients/{client}/sessions/{session}`: una sesión es una cita en curso o terminada, y su id es el de la cita. Reemplaza los tres datos (el que falte queda vacío) y hace falta al menos uno. `revision` es la que trae la sesión en la lista (`0` si nadie la ha registrado); si alguien la guardó mientras tanto, responde `422`:
+
+```json
+{ "data": { "type": "treatment-sessions", "id": "30", "attributes": { "lot": "L-2240", "dose": "24 U", "note": "Frente y entrecejo.", "revision": 0 } } }
+```
+
+Respuesta `200` (la lista trae las sesiones de la más reciente a la más antigua; las que nadie ha registrado tienen `recorded: false`):
+
+```json
+{
+  "data": {
+    "type": "treatment-sessions",
+    "id": "30",
+    "attributes": {
+      "date": "2026-12-22", "status": "finished", "service_name": "Toxina botulínica", "specialist_name": "Dra. Mariana Ortega",
+      "recorded": true, "revision": 1, "lot": "L-2240", "dose": "24 U", "note": "Frente y entrecejo."
+    }
+  }
+}
+```
 
 ### Especialistas
 

@@ -79,6 +79,16 @@ class Client extends Model
         return $this->hasMany(Appointment::class)->where('status', AppointmentStatus::Finished);
     }
 
+    /**
+     * Her sessions: the appointments under way or finished, where something was or is being applied.
+     *
+     * @return HasMany<Appointment, $this>
+     */
+    public function treatmentSessions(): HasMany
+    {
+        return $this->hasMany(Appointment::class)->whereIn('status', [AppointmentStatus::InProgress, AppointmentStatus::Finished]);
+    }
+
     public static function searchable(string $text): string
     {
         return Str::lower(Str::ascii($text));

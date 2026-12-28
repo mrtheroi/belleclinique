@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -32,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property-read Client $client
  * @property-read Service $service
  * @property-read User $specialist
+ * @property-read TreatmentRecord|null $treatmentRecord
  */
 class Appointment extends Model
 {
@@ -66,6 +68,16 @@ class Appointment extends Model
     public function specialist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'specialist_id');
+    }
+
+    /**
+     * What was applied in it, once someone captures it.
+     *
+     * @return HasOne<TreatmentRecord, $this>
+     */
+    public function treatmentRecord(): HasOne
+    {
+        return $this->hasOne(TreatmentRecord::class);
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Modules\Auth\Http\Controllers\AuthController;
 use App\Modules\Clients\Http\Controllers\ClientController;
 use App\Modules\Clients\Http\Controllers\ClientNoteController;
 use App\Modules\Clients\Http\Controllers\ClinicalHistoryController;
+use App\Modules\Clients\Http\Controllers\TreatmentSessionController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Services\Http\Controllers\ServiceController;
@@ -40,6 +41,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/clients/{client}/specialist-changes', [ClientSpecialistController::class, 'store'])->middleware('can:clients.update');
     Route::get('/clients/{client}/notes', [ClientNoteController::class, 'index'])->middleware('can:records.view');
     Route::post('/clients/{client}/notes', [ClientNoteController::class, 'store'])->middleware('can:records.create');
+    Route::get('/clients/{client}/sessions', [TreatmentSessionController::class, 'index'])->middleware('can:records.view');
+    Route::put('/clients/{client}/sessions/{session}', [TreatmentSessionController::class, 'update'])->middleware('can:records.create')->whereNumber('session');
     Route::get('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'show'])->middleware('can:records.view');
     Route::put('/clients/{client}/clinical-history', [ClinicalHistoryController::class, 'update'])->middleware('can:records.create');
 
