@@ -296,6 +296,31 @@ describe('new sale', () => {
     expect(fourth).not.toBe(third)
   })
 
+  it('keeps the sale and its key when the connection is lost for everything', async () => {
+    let isDown = false
+    const fetchMock = mockNewSale({ save: () => ({ status: 200, body: saleDocument(charged) }) })
+    const answer = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation(async (input, init) => {
+      if (isDown) throw new TypeError('Failed to fetch')
+      return answer!(input, init)
+    })
+    const user = userEvent.setup()
+    renderApp('/ventas')
+    await choose(user, 'Agregar servicio o producto', /Relleno/)
+    isDown = true
+    const before = fetchMock.mock.calls.length
+    await user.click(chargeButton())
+    expect(await screen.findByText(/No sabemos si la venta se cobró/)).toBeInTheDocument()
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(before + 4))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    isDown = false
+    await user.click(screen.getByRole('button', { name: 'Cobrar $5,800' }))
+    expect(await screen.findByText(/Venta cobrada/)).toBeInTheDocument()
+    const [first, second] = sent(fetchMock).map((sale) => sale['key'])
+    expect(second).toBe(first)
+  })
+
   it('does not say it was charged when it was charged and cancelled meanwhile', async () => {
     const cancellation = { by_name: 'Claudia Mena', on: today, at: '12:30', reason: 'Se repitió' }
     mockNewSale({ save: () => ({ status: 200, body: saleDocument({ ...charged, cancellation }) }) })

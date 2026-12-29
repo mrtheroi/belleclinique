@@ -34,12 +34,10 @@ export function SalesPage() {
   const [cancelling, setCancelling] = useState<Sale | null>(null)
   const canCharge = can(me, 'sales.create')
 
-  const error = registerError ?? salesError
-  if (error !== null) {
-    return <ScreenLoadError title="Ventas y caja" error={error} />
-  }
   if (register === undefined || sales === undefined) {
-    return <PageHeader title="Ventas y caja" />
+    // Only when there is nothing to show: failing to refresh must not take away a sale whose outcome is unknown.
+    const error = registerError ?? salesError
+    return error === null ? <PageHeader title="Ventas y caja" /> : <ScreenLoadError title="Ventas y caja" error={error} />
   }
 
   const daySales = (
