@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Resources;
 use App\Http\JsonApi\Resource;
 use App\Models\InventoryItem;
 use App\Models\InventoryLot;
+use App\Support\Pesos;
 use Illuminate\Http\Request;
 
 final class InventoryItemResource extends Resource
@@ -36,7 +37,7 @@ final class InventoryItemResource extends Resource
             'unit' => $this->item->unit,
             'minimum' => $this->item->minimum,
             // Pesos, as the clinic writes them: 480 or 620.5.
-            'price' => $cents !== null && $cents % 100 === 0 ? intdiv($cents, 100) : ($cents === null ? null : $cents / 100),
+            'price' => $cents === null ? null : Pesos::fromCents($cents),
             'revision' => $this->item->revision,
             'stock' => $this->item->availableLots->sum(fn (InventoryLot $lot): int => $lot->quantity),
             'lots' => $this->item->availableLots->map(fn (InventoryLot $lot): array => [

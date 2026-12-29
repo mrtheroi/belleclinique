@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.43.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.44.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -591,6 +591,15 @@ Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit`, `m
 - `revision` es la del artículo que se veía en pantalla; sube con cada movimiento. Si ya cambió, responde 422 y no registra nada: así dos personas a la vez, o un reintento, no cuentan dos veces.
 - Entradas (`in`): motivo `purchase` o `recount`; `lot` y `expires_on` son opcionales, pero una caducidad necesita su lote. Un lote conserva su caducidad mientras le quede existencia; vacío, acepta otra, por si se escribió mal.
 - Salidas (`out`): motivo `cabin_use`, `waste` o `expired`, y `lot_id` en lugar de `lot`.
+
+### Caja
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/cash-registers/current` | `sales.view` |
+| `POST` | `/api/cash-registers` | `sales.create` |
+
+La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{ "opening_cash": 2000 }`, en pesos y desde cero. Solo hay una abierta a la vez: si ya lo está, responde 422 en `register`. `opened_on` y `opened_at` van en la hora de la clínica.
 
 ### Historia clínica
 

@@ -13,6 +13,7 @@ use App\Modules\Clients\Http\Controllers\TreatmentSessionController;
 use App\Modules\Inventory\Http\Controllers\InventoryController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
+use App\Modules\Sales\Http\Controllers\CashRegisterController;
 use App\Modules\Services\Http\Controllers\ServiceController;
 use App\Modules\Specialists\Http\Controllers\ClientSpecialistController;
 use App\Modules\Specialists\Http\Controllers\SpecialistController;
@@ -59,6 +60,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/inventory-items', [InventoryController::class, 'store'])->middleware('can:inventory.create');
     Route::patch('/inventory-items/{item}', [InventoryController::class, 'update'])->middleware('can:inventory.update')->whereNumber('item');
     Route::post('/inventory-items/{item}/movements', [InventoryController::class, 'move'])->middleware('can:inventory.update')->whereNumber('item');
+
+    Route::get('/cash-registers/current', [CashRegisterController::class, 'current'])->middleware('can:sales.view');
+    Route::post('/cash-registers', [CashRegisterController::class, 'store'])->middleware('can:sales.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);
