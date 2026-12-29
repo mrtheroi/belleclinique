@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.47.0] - 2026-12-29
+
+### Agregado
+
+- **Ventas y caja**: Abrir la caja con su fondo inicial y ver las ventas del día, con su total
+- **Cancelar una venta**: Con el permiso «Eliminar» de Ventas y un motivo, mientras siga abierta la caja en la que se cobró
+  - La venta sigue en la lista como «Cancelada» y no cuenta en el total
+
+---
+
 ## [0.46.0] - 2026-12-29
 
 ### Cambiado
