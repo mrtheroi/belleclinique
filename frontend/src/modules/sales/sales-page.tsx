@@ -13,6 +13,7 @@ import { formatShortDate } from '@/modules/clients/clients-api'
 import { formatPrice } from '@/modules/services/services-api'
 import { CancelSaleDialog } from './cancel-sale-dialog'
 import { DaySales } from './day-sales'
+import { NewSaleCard } from './new-sale-card'
 import { OpenRegisterDialog } from './open-register-dialog'
 import { type CashRegister, formatTime, registerQuery, type Sale, salesQuery } from './sales-api'
 
@@ -33,12 +34,10 @@ export function SalesPage() {
   const [cancelling, setCancelling] = useState<Sale | null>(null)
   const canCharge = can(me, 'sales.create')
 
-  const error = registerError ?? salesError
-  if (error !== null) {
-    return <ScreenLoadError title="Ventas y caja" error={error} />
-  }
   if (register === undefined || sales === undefined) {
-    return <PageHeader title="Ventas y caja" />
+    // Only when there is nothing to show: failing to refresh must not take away a sale whose outcome is unknown.
+    const error = registerError ?? salesError
+    return error === null ? <PageHeader title="Ventas y caja" /> : <ScreenLoadError title="Ventas y caja" error={error} />
   }
 
   const daySales = (
@@ -53,7 +52,13 @@ export function SalesPage() {
   return (
     <>
       <PageHeader title="Ventas y caja" subtitle={describeRegister(register, today)} />
-      {register !== null && daySales}
+      {register !== null && !canCharge && daySales}
+      {register !== null && canCharge && (
+        <div className={COLUMNS}>
+          {daySales}
+          <NewSaleCard />
+        </div>
+      )}
       {register === null && sales.length === 0 && closed}
       {register === null && sales.length > 0 && (
         <div className={COLUMNS}>

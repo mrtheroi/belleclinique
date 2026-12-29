@@ -70,6 +70,53 @@ export function salesQuery(day: string) {
   })
 }
 
+const saleOptionResourceSchema = resourceSchema('sale-options', {
+  service_id: z.string().nullable(),
+  item_id: z.string().nullable(),
+  name: z.string(),
+  price: z.number(),
+  /** How many can be sold; null for a service. */
+  available: z.number().nullable(),
+})
+
+/** A service or product that can be sold now. */
+export type SaleOption = { id: string } & z.infer<typeof saleOptionResourceSchema>['attributes']
+
+export const saleOptionsQuery = queryOptions({
+  queryKey: ['sale-options'],
+  queryFn: async (): Promise<SaleOption[]> => {
+    const { data } = z
+      .object({ data: z.array(saleOptionResourceSchema) })
+      .parse(await apiRequest('/api/sale-options'))
+    return data.map((option) => ({ id: option.id, ...option.attributes }))
+  },
+})
+
+export type NewSale = {
+  /** The same one on every attempt, so that a sale whose answer was lost is not charged twice. */
+  key: string
+  client_id: string | null
+  payment_method: PaymentMethod
+  discount_percent: number
+  /** What the screen shows: the server refuses it if a price changed. */
+  total: number
+  lines: ({ service_id: string; quantity: number } | { item_id: string; quantity: number })[]
+}
+
+export async function chargeSale(sale: NewSale): Promise<Sale> {
+  const { data } = z
+    .object({ data: saleResourceSchema })
+    .parse(await apiRequest('/api/sales', { method: 'POST', body: requestDocument('sales', sale) }))
+  return { id: data.id, ...data.attributes }
+}
+
+/** What to charge, rounded to the cent as the server does. */
+export function saleTotals(lines: { price: number; quantity: number }[], discountPercent: number) {
+  const subtotal = lines.reduce((cents, { price, quantity }) => cents + Math.round(price * 100) * quantity, 0)
+  const discount = Math.round((subtotal * discountPercent) / 100)
+  return { subtotal: subtotal / 100, discount: discount / 100, total: (subtotal - discount) / 100 }
+}
+
 export async function cancelSale(id: string, reason: string): Promise<void> {
   const body = requestDocument('sale-cancellations', { reason })
   await apiRequest(`/api/sales/${id}/cancellation`, { method: 'POST', body })
