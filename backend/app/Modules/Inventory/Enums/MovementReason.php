@@ -11,8 +11,12 @@ enum MovementReason: string
     case CabinUse = 'cabin_use';
     case Waste = 'waste';
     case Expired = 'expired';
+    /** Only by charging a sale, never by hand. */
+    case Sale = 'sale';
 
     /**
+     * Those a person can choose.
+     *
      * @return list<self>
      */
     public static function of(MovementDirection $direction): array

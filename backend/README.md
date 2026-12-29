@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.44.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.45.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -600,6 +600,37 @@ Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit`, `m
 | `POST` | `/api/cash-registers` | `sales.create` |
 
 La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{ "opening_cash": 2000 }`, en pesos y desde cero. Solo hay una abierta a la vez: si ya lo está, responde 422 en `register`. `opened_on` y `opened_at` van en la hora de la clínica.
+
+### Ventas
+
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| `GET` | `/api/sales` | `sales.view` |
+| `GET` | `/api/sale-options` | `sales.create` |
+| `POST` | `/api/sales` | `sales.create` |
+
+`GET /api/sales` trae las ventas de hoy, o las de `?filter[date]=2026-12-29`; `sale-options`, los servicios activos y los productos con precio y existencia vigente. Para cobrar hace falta una caja abierta:
+
+```json
+{
+  "data": {
+    "type": "sales",
+    "attributes": {
+      "key": "0b9f6a52-6f0e-4c55-9d5e-3c1c8d6a7f10",
+      "client_id": "12",
+      "payment_method": "card",
+      "discount_percent": 10,
+      "total": 6517.35,
+      "lines": [{ "service_id": "3", "quantity": 1 }, { "item_id": "7", "quantity": 3 }]
+    }
+  }
+}
+```
+
+- `key` es un UUID que la pantalla crea para cada venta. Enviar la misma venta otra vez responde 200 con la ya cobrada; una distinta con la misma clave, 422.
+- `total` es el que se veía en pantalla: si un precio cambió, responde 422 y no cobra.
+- `payment_method`: `card`, `cash` o `transfer`. `discount_percent`: 0, 5, 10 o 15.
+- Si falta existencia, el error viene en cada línea (`/data/attributes/lines/1`) y no se cobra nada.
 
 ### Historia clínica
 

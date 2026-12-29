@@ -15,6 +15,12 @@ final class Pesos
         return (int) round($pesos * 100);
     }
 
+    /** «$950», or «$1,250.50» when there are cents. */
+    public static function format(int $cents): string
+    {
+        return '$'.number_format($cents / 100, $cents % 100 === 0 ? 0 : 2);
+    }
+
     public static function fromCents(int $cents): int|float
     {
         return $cents % 100 === 0 ? intdiv($cents, 100) : $cents / 100;

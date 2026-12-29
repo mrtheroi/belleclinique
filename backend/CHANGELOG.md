@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.45.0] - 2026-12-29
+
+### Agregado
+
+- **Ventas**: Cobrar servicios y productos a un paciente, con descuento y forma de pago, y consultar las ventas de un día (`/api/sales`)
+  - Los productos vendidos salen del inventario, primero del lote que caduca antes y nunca de uno caducado
+  - Repetir un cobro cuya respuesta se perdió no cobra dos veces, y si un precio cambió avisa antes de cobrar
+  - `/api/sale-options` trae lo que se puede vender en ese momento
+  - Requiere correr las migraciones (tablas `sales` y `sale_lines`, y columna `sale_line_id` en `inventory_movements`)
+
+---
+
 ## [0.44.0] - 2026-12-29
 
 ### Agregado

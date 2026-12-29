@@ -14,6 +14,7 @@ use App\Modules\Inventory\Http\Controllers\InventoryController;
 use App\Modules\Permissions\Http\Controllers\PermissionController;
 use App\Modules\Permissions\Http\Controllers\RoleController;
 use App\Modules\Sales\Http\Controllers\CashRegisterController;
+use App\Modules\Sales\Http\Controllers\SaleController;
 use App\Modules\Services\Http\Controllers\ServiceController;
 use App\Modules\Specialists\Http\Controllers\ClientSpecialistController;
 use App\Modules\Specialists\Http\Controllers\SpecialistController;
@@ -63,6 +64,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
 
     Route::get('/cash-registers/current', [CashRegisterController::class, 'current'])->middleware('can:sales.view');
     Route::post('/cash-registers', [CashRegisterController::class, 'store'])->middleware('can:sales.create');
+    Route::get('/sales', [SaleController::class, 'index'])->middleware('can:sales.view');
+    Route::post('/sales', [SaleController::class, 'store'])->middleware('can:sales.create');
+    Route::get('/sale-options', [SaleController::class, 'options'])->middleware('can:sales.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {
         Route::get('/users', [UserController::class, 'index']);

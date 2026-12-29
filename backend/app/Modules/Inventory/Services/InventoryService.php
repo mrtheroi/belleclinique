@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\InventoryItem;
 use App\Models\InventoryLot;
 use App\Models\InventoryMovement;
+use App\Models\SaleLine;
 use App\Models\User;
 use App\Modules\Inventory\Enums\MovementDirection;
 use App\Modules\Inventory\Enums\MovementReason;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 final class InventoryService
 {
@@ -112,6 +114,30 @@ final class InventoryService
     }
 
     /**
+     * Takes out what a line of a sale sold, first from the lot that expires first. The article must be locked, with
+     * enough left.
+     */
+    public function sell(InventoryItem $item, SaleLine $line, User $actor): void
+    {
+        $left = $line->quantity;
+        foreach ($item->sellableLots() as $lot) {
+            $taken = min($left, $lot->quantity);
+            if ($taken === 0) {
+                break;
+            }
+            $lot->quantity -= $taken;
+            $lot->save();
+            $this->keep($lot, $actor, MovementDirection::Out, MovementReason::Sale, $taken, $line);
+            $left -= $taken;
+        }
+        if ($left > 0) {
+            throw new LogicException("Article {$item->id} does not have enough left to sell.");
+        }
+        $item->revision++;
+        $item->save();
+    }
+
+    /**
      * One movement of an article at a time, and only over the article as the person was looking at it: two people at
      * once, or a retry after losing the answer, would count twice.
      *
@@ -135,7 +161,7 @@ final class InventoryService
         });
     }
 
-    private function keep(InventoryLot $lot, User $actor, MovementDirection $direction, MovementReason $reason, int $quantity): void
+    private function keep(InventoryLot $lot, User $actor, MovementDirection $direction, MovementReason $reason, int $quantity, ?SaleLine $line = null): void
     {
         $movement = new InventoryMovement;
         $movement->inventory_lot_id = $lot->id;
@@ -143,6 +169,7 @@ final class InventoryService
         $movement->reason = $reason;
         $movement->quantity = $quantity;
         $movement->registered_by_id = $actor->id;
+        $movement->sale_line_id = $line?->id;
         $movement->save();
     }
 }

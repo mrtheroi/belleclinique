@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Modules\Inventory\Enums\InventoryItemType;
 use Database\Factories\InventoryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,7 @@ use Normalizer;
  * @property int $minimum with less than this it has to be bought again
  * @property int|null $price_cents what it is sold at; null when it is not sold
  * @property int $revision how many movements it has had
+ * @property-read Collection<int, InventoryLot> $availableLots
  */
 #[Fillable(['name', 'type', 'unit', 'minimum', 'price_cents'])]
 class InventoryItem extends Model
@@ -80,5 +82,22 @@ class InventoryItem extends Model
     public function availableLots(): HasMany
     {
         return $this->lots()->where('quantity', '>', 0)->orderByRaw('expires_on is null')->orderBy('expires_on')->orderBy('id');
+    }
+
+    /**
+     * What can be sold: the lots with something left that have not expired, in the order they go out.
+     *
+     * @return Collection<int, InventoryLot>
+     */
+    public function sellableLots(): Collection
+    {
+        $today = Client::clinicToday();
+
+        return $this->availableLots->filter(fn (InventoryLot $lot): bool => $lot->quantity > 0 && ! $lot->expires_on?->lt($today));
+    }
+
+    public function sellableStock(): int
+    {
+        return $this->sellableLots()->sum(fn (InventoryLot $lot): int => $lot->quantity);
     }
 }
