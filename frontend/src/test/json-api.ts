@@ -357,3 +357,49 @@ export function inventoryItemDocument(item: InventoryItemFixture) {
 export function inventoryItemsDocument(items: InventoryItemFixture[]) {
   return { data: items.map(inventoryItemObject), links: { self: 'http://localhost:8000/api/inventory-items' } }
 }
+
+export type CashRegisterFixture = {
+  id: number
+  opening_cash: number
+  opened_on: string
+  opened_at: string
+  opened_by_name: string
+  totals: { card: number; transfer: number; cash: number }
+  expected_cash: number
+  closing: null | { on: string; at: string; by_name: string; expected_cash: number; counted_cash: number }
+}
+
+export function cashRegisterDocument(register: CashRegisterFixture | null) {
+  if (register === null) return { data: null }
+  const { id, ...attributes } = register
+  const links = { self: `http://localhost:8000/api/cash-registers/${id}` }
+  return { data: { id: String(id), type: 'cash-registers', attributes, links }, links }
+}
+
+export type SaleFixture = {
+  id: number
+  folio: string
+  sold_on: string
+  sold_at: string
+  register_id: string
+  client_name: string
+  payment_method: 'card' | 'transfer' | 'cash'
+  subtotal: number
+  discount_percent: number
+  discount: number
+  total: number
+  lines: { name: string; price: number; quantity: number; is_product: boolean }[]
+  cancellation: null | { by_name: string; on: string; at: string; reason: string }
+}
+
+function saleObject({ id, ...attributes }: SaleFixture) {
+  return { id: String(id), type: 'sales', attributes, links: { self: `http://localhost:8000/api/sales/${id}` } }
+}
+
+export function saleDocument(sale: SaleFixture) {
+  return { data: saleObject(sale), links: { self: `http://localhost:8000/api/sales/${sale.id}` } }
+}
+
+export function salesDocument(sales: SaleFixture[]) {
+  return { data: sales.map(saleObject), links: { self: 'http://localhost:8000/api/sales' } }
+}
