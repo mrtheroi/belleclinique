@@ -4,7 +4,10 @@ import { SYSTEM_UNAVAILABLE_MESSAGE } from '@/components/system/messages'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { type Client, clientsQuery, formatPhone } from './clients-api'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { type Client, clientsQuery, formatPhone, SEARCH_DELAY_MS } from './clients-api'
+
+const FEWEST_LETTERS = 2
 
 /** «Paciente»: found by name or phone. */
 export function PatientField({
@@ -19,13 +22,18 @@ export function PatientField({
   error: string | undefined
 }) {
   const [search, setSearch] = useState('')
-  const term = search.trim()
+  const typed = search.trim()
+  const term = useDebouncedValue(typed, SEARCH_DELAY_MS)
   const {
     data: found,
     error: searchError,
     isFetching,
+    isPlaceholderData,
     refetch,
-  } = useQuery({ ...clientsQuery(1, term), enabled: patient === null && term.length >= 2 })
+  } = useQuery({ ...clientsQuery(1, term), enabled: patient === null && term.length >= FEWEST_LETTERS })
+  const isLongEnough = typed.length >= FEWEST_LETTERS
+  // The answer on hand can be for what was typed before.
+  const isAnswered = typed === term && !isPlaceholderData
 
   return (
     <Field data-invalid={error !== undefined}>
@@ -41,7 +49,7 @@ export function PatientField({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          {term.length >= 2 && searchError !== null && (
+          {isLongEnough && isAnswered && searchError !== null && (
             <div role="alert" className="flex items-center justify-between gap-3 text-sm text-destructive">
               <span>{SYSTEM_UNAVAILABLE_MESSAGE}</span>
               <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
@@ -49,7 +57,12 @@ export function PatientField({
               </Button>
             </div>
           )}
-          {term.length >= 2 && found !== undefined && (
+          {isLongEnough && searchError === null && !(isAnswered && found !== undefined) && (
+            <p role="status" className="px-1 text-sm text-muted-foreground">
+              Buscando…
+            </p>
+          )}
+          {isLongEnough && isAnswered && found !== undefined && (
             <div className="grid max-h-48 gap-1 overflow-y-auto">
               {found.clients.length === 0 ? (
                 <p className="px-1 text-sm text-muted-foreground">

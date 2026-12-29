@@ -170,6 +170,41 @@ describe('new sale', () => {
     expect(screen.getByText('Agrega un servicio o producto para cobrar.')).toBeInTheDocument()
   })
 
+  it('says it is searching until the answer for what was typed arrives', async () => {
+    const fetchMock = mockNewSale()
+    const answer = fetchMock.getMockImplementation()
+    const waiting: (() => void)[] = []
+    const searches: (string | null)[] = []
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(String(input), 'http://localhost')
+      if (url.pathname !== '/api/clients') return answer!(input, init)
+      const term = url.searchParams.get('filter[search]')
+      searches.push(term)
+      await new Promise<void>((resolve) => waiting.push(resolve))
+      const found = term === 'zz' ? [] : [clientFixture({ id: 12, name: 'Renata Villalobos' })]
+      return new Response(JSON.stringify(clientsDocument(found)), { status: 200 })
+    })
+    const user = userEvent.setup()
+    renderApp('/ventas')
+    const field = await screen.findByLabelText('Paciente')
+
+    await user.type(field, 'zz')
+    expect(await screen.findByText('Buscando…')).toBeInTheDocument()
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    waiting[0]?.()
+    expect(await screen.findByText(/Nadie coincide con “zz”/)).toBeInTheDocument()
+
+    await user.clear(field)
+    await user.type(field, 'Renata')
+    expect(screen.queryByText(/Nadie coincide/)).not.toBeInTheDocument()
+    expect(screen.getByText('Buscando…')).toBeInTheDocument()
+    await waitFor(() => expect(waiting).toHaveLength(2))
+    waiting[1]?.()
+    expect(await screen.findByRole('button', { name: /Renata Villalobos/ })).toBeInTheDocument()
+    expect(screen.queryByText('Buscando…')).not.toBeInTheDocument()
+    expect(searches).toEqual(['zz', 'Renata'])
+  })
+
   it('says who is missing', async () => {
     mockNewSale({
       save: () => ({ status: 422, body: validationErrorDocument({ client_id: 'Elige un paciente.' }) }),

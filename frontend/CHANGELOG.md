@@ -13,6 +13,10 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
   - Si un producto ya no alcanza o un precio cambió, lo dice y no cobra nada
   - Si se pierde la conexión al cobrar, volver a intentarlo no cobra dos veces
 
+### Corregido
+
+- **Buscar paciente**: Al cobrar y al agendar, dice «Buscando…» mientras llega la respuesta; antes podía decir que nadie coincidía sin haber terminado
+
 ---
 
 ## [0.47.0] - 2026-12-29
