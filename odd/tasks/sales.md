@@ -21,7 +21,7 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 |----|-------|-------|--------|----------|
 | T1 | S1 | inline | done (0.43.0) | price of retail articles, API and dialog |
 | T2 | S4, S6 | inline · Risk item 4 | done (0.44.0) | backend: open the register and see it |
-| T3 | S2, S3, S6 | inline · Risk item 4 | pending | backend: charge a sale, sales of a day |
+| T3 | S2, S3, S6 | inline · Risk item 4 | done (0.45.0) | backend: charge a sale, sales of a day |
 | T4 | S5, S7 | inline · Risk items 1 and 4 | pending | backend: cancel a sale, close the register (needs the sales, so it goes after T3) |
 | T5 | S2–S4, S7 | inline | pending | frontend: open the register, charge, sales of the day, cancel |
 | T6 | S5 | inline | pending | frontend: «Corte de caja» |
@@ -31,3 +31,6 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 - **L1 (2026-12-28, user):** reports in the design come almost entirely from income, and no charge is registered yet. How to go on? Chosen: "Ventas primero". This replaces the earlier order that left sales as number 4.
 - **L2 (2026-12-29, user):** on cancelling with the «Eliminar» permission, a reason, an open register, «Cancelada» in the list, out of the cut and products back in stock: "si correcto eso esta bien y asi es el deber ser". The user also asks for a message so that Claude Design adds what the design lacks.
 - **L3 (2026-12-29, user):** "perfecto el diseño ya se actualizo": version 1798560507-9de5 brings the closed register, opening it, cancelling a sale and the states that were missing; it matches the assumptions. Kept different on purpose: when the stock changed meanwhile the inventory dialog does not say «Alguien más movió este artículo», since it may be this person's own movement whose answer was lost.
+- **L4 (2026-12-29):** T2 and T3 done, RED seen. Sales go one at a time, each holding the open register, so the same sale sent twice at once is found and none gets into a register being closed. SQLite cannot show two at once: an independent check on PostgreSQL covers it. Selling raises the `revision` of the article.
+- **L4b (2026-12-29):** Independent verifier on PostgreSQL 17 with 8 processes: the same sale 80 times is one, no overselling, no deadlocks, one register open, 756 money combinations right. Fixed after it, tests first: a quantity `true` was charged as 0, a date of the year 0 answered 500, the same key with another discount and equal total was taken as the same sale. Known: who has `sales.view` sees the patient's name in every sale, as in the design, also a specialist if she is given it.
+- **L4c (2026-12-29):** The user approved the native review of T3: approved, no blockers. Taken from it before the tables exist: indexes for the lines of a sale, its movements and the sales of a register.

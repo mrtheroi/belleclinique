@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $quantity
  * @property MovementReason $reason
  * @property int $registered_by_id
+ * @property int|null $sale_line_id set when a sale moved it
  */
 class InventoryMovement extends Model
 {
