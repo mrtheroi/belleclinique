@@ -328,3 +328,31 @@ function appointmentObject({ id, client_id, service_id, specialist_id, ...attrib
 export function appointmentsDocument(appointments: AppointmentFixture[]) {
   return { data: appointments.map(appointmentObject), links: { self: 'http://localhost:8000/api/appointments' } }
 }
+
+export type InventoryItemFixture = {
+  id: number
+  name: string
+  type: 'injectable' | 'cabin' | 'retail'
+  unit: string
+  minimum: number
+  revision: number
+  stock: number
+  lots: { id: string; lot: string | null; expires_on: string | null; quantity: number }[]
+}
+
+function inventoryItemObject({ id, ...attributes }: InventoryItemFixture) {
+  return {
+    id: String(id),
+    type: 'inventory-items',
+    attributes,
+    links: { self: `http://localhost:8000/api/inventory-items/${id}` },
+  }
+}
+
+export function inventoryItemDocument(item: InventoryItemFixture) {
+  return { data: inventoryItemObject(item), links: { self: 'http://localhost:8000/api/inventory-items' } }
+}
+
+export function inventoryItemsDocument(items: InventoryItemFixture[]) {
+  return { data: items.map(inventoryItemObject), links: { self: 'http://localhost:8000/api/inventory-items' } }
+}

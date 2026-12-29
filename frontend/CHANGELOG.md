@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.42.0] - 2026-12-28
+
+### Agregado
+
+- **Inventario**: Artículos con sus lotes, caducidad, existencia y estado: agotado, bajo mínimo, por caducar o disponible
+  - Se filtra lo que hay que resurtir y lo que está por caducar (45 días o menos), y se busca por artículo o lote
+  - Con permiso, se agregan y corrigen artículos y se registran entradas y salidas; en las salidas se elige el lote
+  - Si alguien más movió el artículo mientras tanto, avisa antes de registrar
+
+---
+
 ## [0.41.0] - 2026-12-28
 
 ### Cambiado

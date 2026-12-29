@@ -20,7 +20,7 @@ Branch: one branch per PR, straight to `main`. Delivery: API, then screen; Codex
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
 | T1 | S2–S6 | inline · Risk item 4 (movements at the same time) | done (0.41.0) | backend: articles, lots, movements |
-| T2 | S1–S6 | inline | pending | frontend: «Inventario» |
+| T2 | S1–S6 | inline | done (0.42.0) | frontend: «Inventario» |
 
 ## Log
 
@@ -28,3 +28,4 @@ Branch: one branch per PR, straight to `main`. Delivery: API, then screen; Codex
 - **L2 (2026-12-28, user):** what happens when a new lot arrives while some of the previous one is left? Chosen: "Varios lotes por artículo".
 - **L3 (2026-12-28):** T1 done (0.41.0), RED seen. Independent verifier on PostgreSQL 17 with up to 12 processes: no negatives, no duplicate lots, the quantity always matches the movements. Fixed, tests first: a retry counted twice when the stock was back to the same number (Codex on #55 too), so a movement now carries `revision`; a purchase into an already expired lot; 500 when a name is taken at the same time or `direction` is a list; «½ ml» and «¼ ml» taken as one name; one lot written with two encodings. Left as known: an id beyond bigint answers 500, as in the rest of the API.
 - **L4 (2026-12-28):** The user approved the native review of the API: approved, no blockers; the verifier's recheck and Codex are clean. Fixed after it, tests first: a mistyped expiry can be written again once the lot is empty («Merma», then «Ajuste de conteo»); names with invisible characters; the messages of a unit too long and a minimum too high.
+- **L5 (2026-12-28):** T2 done, RED seen. An article with several lots shows each one with what is left; one already expired says «Caducó el …». After losing an answer the dialog keeps the old `revision`, so trying again cannot count twice.
