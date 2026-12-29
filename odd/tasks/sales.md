@@ -12,7 +12,7 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 - **S4 Register.** «Caja abierta a las 8:55 por Claudia Mena, fondo de $2,000». The design does not show how it is opened. Assumption: someone opens it with its starting cash, one at a time, and without an open register nothing is charged.
 - **S5 «Corte de caja».** «Resumen por forma de pago», «Total cobrado»; «Conteo de efectivo» («Fondo de X más Y en ventas.»), «Efectivo esperado», «Efectivo contado», «La caja cuadra» / «Sobrante» / «Faltante», «Cerrar caja», notice «Corte de caja registrado».
 - **S6 Permissions.** See: `sales.view`; charge, open and close: `sales.create`, as in the design.
-- Open: how a mistaken sale is cancelled (the design does not show it).
+- **S7 Cancel a sale (user, L2; not in the design yet).** Only with `sales.delete`, with a reason, and while the register it was charged in is still open. It stays in the list as «Cancelada», stops counting in the totals and in the «Corte de caja», and its products go back to the lots they came from.
 
 ## Tasks
 
@@ -20,10 +20,11 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 |----|-------|-------|--------|----------|
 | T1 | S1 | inline | done (0.43.0) | price of retail articles, API and dialog |
 | T2 | S4–S6 | inline · Risk item 4 | pending | backend: open and close the register |
-| T3 | S2, S3, S6 | inline · Risk item 4 | pending | backend: charge a sale |
-| T4 | S2–S4 | inline | pending | frontend: open the register, charge, sales of the day |
+| T3 | S2, S3, S6, S7 | inline · Risk item 4 | pending | backend: charge a sale |
+| T4 | S2–S4, S7 | inline | pending | frontend: open the register, charge, sales of the day |
 | T5 | S5 | inline | pending | frontend: «Corte de caja» |
 
 ## Log
 
 - **L1 (2026-12-28, user):** reports in the design come almost entirely from income, and no charge is registered yet. How to go on? Chosen: "Ventas primero". This replaces the earlier order that left sales as number 4.
+- **L2 (2026-12-29, user):** on cancelling with the «Eliminar» permission, a reason, an open register, «Cancelada» in the list, out of the cut and products back in stock: "si correcto eso esta bien y asi es el deber ser". The user also asks for a message so that Claude Design adds what the design lacks.
