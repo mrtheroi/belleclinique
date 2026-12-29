@@ -39,7 +39,7 @@ final class ChargeSaleRequest extends DocumentRequest
             'total' => ['required', 'numeric', 'min:0', 'max:10000000000', 'decimal:0,2'],
             'lines' => ['bail', 'required', 'array', 'list', 'max:50'],
             'lines.*' => [$this->oneThing(...)],
-            'lines.*.quantity' => ['required', 'integer', 'between:1,999'],
+            'lines.*.quantity' => ['required', 'integer:strict', 'between:1,999'],
         ];
     }
 
@@ -55,6 +55,7 @@ final class ChargeSaleRequest extends DocumentRequest
             'discount_percent' => 'Elige un descuento.',
             'total' => 'Falta el total que se veía en pantalla.',
             'lines' => 'Agrega un servicio o producto para cobrar.',
+            'lines.max' => 'Una venta lleva hasta 50 renglones.',
             'lines.*.quantity' => 'De 1 a 999.',
         ];
     }
@@ -95,10 +96,9 @@ final class ChargeSaleRequest extends DocumentRequest
 
     private function oneThing(string $attribute, mixed $line, Closure $fail): void
     {
-        $service = is_array($line) ? $this->id($line['service_id'] ?? null) : null;
-        $item = is_array($line) ? $this->id($line['item_id'] ?? null) : null;
+        $named = is_array($line) ? array_filter([$line['service_id'] ?? null, $line['item_id'] ?? null], fn (mixed $id): bool => $id !== null) : [];
 
-        if (($service === null) === ($item === null)) {
+        if (count($named) !== 1 || $this->id(reset($named)) === null) {
             $fail('Elige un servicio o producto.');
         }
     }

@@ -15,7 +15,7 @@ final class ListSalesRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['filter' => ['sometimes', 'array'], 'filter.date' => ['sometimes', 'date_format:Y-m-d']];
+        return ['filter' => ['sometimes', 'array'], 'filter.date' => ['bail', 'sometimes', 'date_format:Y-m-d', 'after:1999-12-31']];
     }
 
     /**

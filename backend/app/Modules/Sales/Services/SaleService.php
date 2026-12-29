@@ -106,7 +106,7 @@ final class SaleService
         ])->all();
 
         if ($sale->client_id !== $draft->client->id || $sale->payment_method !== $draft->paymentMethod
-            || $sale->total_cents !== $draft->totalCents || $lines !== $draft->lines) {
+            || $sale->discount_percent !== $draft->discountPercent || $sale->total_cents !== $draft->totalCents || $lines !== $draft->lines) {
             throw ValidationException::withMessages([
                 'key' => "Esta venta ya se cobró con el folio {$sale->folio()}. Revísala antes de cobrar otra.",
             ]);

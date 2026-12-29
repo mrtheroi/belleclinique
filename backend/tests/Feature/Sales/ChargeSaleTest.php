@@ -137,6 +137,15 @@ it('does not take a different sale for the one already charged', function (array
     'other lines' => [fn (): array => ['lines' => [['item_id' => (string) $this->cream->id, 'quantity' => 1]]]],
 ]);
 
+it('does not take the same total with another discount for the one already charged', function (): void {
+    $this->filler->update(['price_cents' => 1]);
+    $key = (string) Str::uuid();
+    $folio = charge(['key' => $key, 'total' => 0.01])->assertCreated()->json('data.attributes.folio');
+
+    charge(['key' => $key, 'total' => 0.01, 'discount_percent' => 5])
+        ->assertJsonApiValidationErrors(['key' => "Esta venta ya se cobró con el folio {$folio}. Revísala antes de cobrar otra."]);
+});
+
 it('needs an open register', function (): void {
     $this->register->forceFill(['is_open' => null])->save();
 
@@ -154,6 +163,9 @@ it('says what is wrong', function (array $changes, array $errors): void {
     'a line of nothing' => [['lines' => [['quantity' => 1]]], ['lines/0' => 'Elige un servicio o producto.']],
     'a line of both' => [['lines' => [['service_id' => '1', 'item_id' => '1', 'quantity' => 1]]], ['lines/0' => 'Elige un servicio o producto.']],
     'no quantity' => [['lines' => [['service_id' => '1', 'quantity' => 0]]], ['lines/0/quantity' => 'De 1 a 999.']],
+    'a quantity that is not a number' => [['total' => 0, 'lines' => [['service_id' => '1', 'quantity' => true]]], ['lines/0/quantity' => 'De 1 a 999.']],
+    'a service and something else' => [['lines' => [['service_id' => '1', 'item_id' => 'x', 'quantity' => 1]]], ['lines/0' => 'Elige un servicio o producto.']],
+    'too many lines' => [['lines' => array_fill(0, 51, ['service_id' => '1', 'quantity' => 1])], ['lines' => 'Una venta lleva hasta 50 renglones.']],
     'another discount' => [['discount_percent' => 50], ['discount_percent' => 'Elige un descuento.']],
     'another payment' => [['payment_method' => 'check'], ['payment_method' => 'Elige una forma de pago.']],
     'no key' => [['key' => 'x'], ['key' => 'Falta la clave de la venta.']],
@@ -176,7 +188,9 @@ it('lists the sales of a day on the clinic\'s calendar, the last one first', fun
 
     expect($this->getJson('/api/sales')->assertOk()->json('data.*.id'))->toBe([$next])
         ->and($this->getJson('/api/sales?filter[date]=2026-12-29')->json('data.*.id'))->toBe([$second, $first]);
-    $this->getJson('/api/sales?filter[date]=ayer')->assertUnprocessable();
+    foreach (['ayer', '0000-01-01'] as $date) {
+        $this->getJson("/api/sales?filter[date]={$date}")->assertUnprocessable();
+    }
 });
 
 it('offers what can be sold now, with what is left of it', function (): void {
