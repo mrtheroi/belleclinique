@@ -12,7 +12,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 - **Cancelar una venta**: Con el permiso «Eliminar» de Ventas, un motivo y la caja en la que se cobró todavía abierta
   - La venta sigue en la lista, deja de contar y sus productos vuelven a los lotes de los que salieron
 - **Corte de caja**: Totales por forma de pago, efectivo esperado y cierre con el efectivo contado
-  - Si se cobró o canceló una venta mientras se contaba, avisa antes de cerrar
+  - Si el efectivo esperado cambió mientras se contaba, porque se cobró o canceló una venta en efectivo, avisa antes de cerrar
   - Requiere correr las migraciones (columnas nuevas en `sales` y `cash_registers`)
 
 ---

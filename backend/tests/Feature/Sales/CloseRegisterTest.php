@@ -47,11 +47,21 @@ it('closes with the cash counted, whatever the difference', function (int|float 
     charge()->assertJsonApiValidationErrors(['register' => 'La caja está cerrada. Ábrela para cobrar.']);
 })->with([4701.5, 4700, 5000, 0]);
 
-it('does not close when a sale came in or was cancelled while counting', function (): void {
+it('does not close when a sale in cash came in while counting', function (): void {
     charge(['payment_method' => 'cash', 'total' => 900.5])->assertCreated();
 
     closeRegister(4701.5)->assertJsonApiValidationErrors([
         'expected_cash' => 'Se cobró o canceló una venta mientras contabas: ahora el efectivo esperado es $5,602. Revísalo antes de cerrar.',
+    ]);
+    expect($this->register->refresh()->is_open)->toBeTrue();
+});
+
+it('does not close when a sale in cash was cancelled while counting', function (): void {
+    $sale = charge(['payment_method' => 'cash', 'total' => 900.5])->json('data.id');
+    $this->postJson("/api/sales/{$sale}/cancellation", document('sale-cancellations', ['reason' => 'Error']))->assertOk();
+
+    closeRegister(5602, 5602)->assertJsonApiValidationErrors([
+        'expected_cash' => 'Se cobró o canceló una venta mientras contabas: ahora el efectivo esperado es $4,701.50. Revísalo antes de cerrar.',
     ]);
     expect($this->register->refresh()->is_open)->toBeTrue();
 });
