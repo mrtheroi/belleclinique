@@ -13,6 +13,7 @@ import { formatShortDate } from '@/modules/clients/clients-api'
 import { formatPrice } from '@/modules/services/services-api'
 import { CancelSaleDialog } from './cancel-sale-dialog'
 import { DaySales } from './day-sales'
+import { NewSaleCard } from './new-sale-card'
 import { OpenRegisterDialog } from './open-register-dialog'
 import { type CashRegister, formatTime, registerQuery, type Sale, salesQuery } from './sales-api'
 
@@ -53,7 +54,13 @@ export function SalesPage() {
   return (
     <>
       <PageHeader title="Ventas y caja" subtitle={describeRegister(register, today)} />
-      {register !== null && daySales}
+      {register !== null && !canCharge && daySales}
+      {register !== null && canCharge && (
+        <div className={COLUMNS}>
+          {daySales}
+          <NewSaleCard />
+        </div>
+      )}
       {register === null && sales.length === 0 && closed}
       {register === null && sales.length > 0 && (
         <div className={COLUMNS}>

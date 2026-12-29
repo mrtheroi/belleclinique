@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { validationErrors } from '@/lib/validation-errors'
 import { inventoryQuery } from '@/modules/inventory/inventory-api'
 import { formatPrice } from '@/modules/services/services-api'
-import { cancelSale, registerQuery, type Sale } from './sales-api'
+import { cancelSale, registerQuery, type Sale, saleOptionsQuery } from './sales-api'
 
 const list = new Intl.ListFormat('es')
 
@@ -36,7 +36,7 @@ export function CancelSaleDialog({ sale, onClose }: { sale: Sale; onClose: () =>
     },
     // Also when it fails: it may have been cancelled, or the register closed, meanwhile.
     onSettled: () => {
-      for (const queryKey of [['sales'], registerQuery.queryKey, inventoryQuery.queryKey]) {
+      for (const queryKey of [['sales'], registerQuery.queryKey, saleOptionsQuery.queryKey, inventoryQuery.queryKey]) {
         void queryClient.invalidateQueries({ queryKey })
       }
     },

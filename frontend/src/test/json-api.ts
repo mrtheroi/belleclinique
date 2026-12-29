@@ -403,3 +403,23 @@ export function saleDocument(sale: SaleFixture) {
 export function salesDocument(sales: SaleFixture[]) {
   return { data: sales.map(saleObject), links: { self: 'http://localhost:8000/api/sales' } }
 }
+
+export type SaleOptionFixture = {
+  service_id: string | null
+  item_id: string | null
+  name: string
+  price: number
+  unit: string | null
+  available: number | null
+}
+
+export function saleOptionsDocument(options: SaleOptionFixture[]) {
+  return {
+    data: options.map((attributes) => ({
+      id: attributes.service_id === null ? `item-${attributes.item_id}` : `service-${attributes.service_id}`,
+      type: 'sale-options',
+      attributes,
+    })),
+    links: { self: 'http://localhost:8000/api/sale-options' },
+  }
+}
