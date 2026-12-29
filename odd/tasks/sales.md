@@ -1,18 +1,19 @@
 # Sales and cash register
 
-Objective: fill «Ventas y caja» as in the design (version 1798475903-4800): charge services and products, and close the day's cash.
+Objective: fill «Ventas y caja» as in the design (version 1798560507-9de5): charge services and products, and close the day's cash.
 Branch: one branch per PR, straight to `main`; Codex review after every push. Runners: Pest (backend), Vitest (frontend).
 
 ## Specs
 
 - **S1 Price of what is sold.** Articles of type «Venta» have a price in pesos; the design offers for sale only the articles with a price. Assumption: without a price an article is kept in stock but not offered.
 - **S2 New sale.** «Nueva venta»: «Paciente», «Agregar servicio o producto» («Elige del catálogo», «{name}, {price}»), lines with «Quitar una unidad de X», «Agregar una unidad de X», «Eliminar X»; «Descuento» («Sin descuento», «5 %», «10 %», «15 %»), «Forma de pago» («Tarjeta», «Efectivo», «Transferencia»), «Subtotal», «Descuento», «Total», «Cobrar {total}». Empty: «Agrega un servicio o producto para cobrar.» Notice: «Venta cobrada: {total}». Offers active services, and articles with a price and stock, up to what there is.
+  - States of the design: «Elige un paciente.»; not enough stock: «Ya no alcanza la existencia», «No se cobró nada. Corrige: X.», each line «Solo quedan N {unit}» or «Ya no hay»; charging: everything locked, «Registrando la venta».
   - A sold product leaves the stock (design). Assumptions: it leaves the lot that expires first, never an expired one; each line keeps the name and price it was sold at; a retry after losing the answer never charges twice.
-- **S3 Sales of the day.** «Ventas de hoy»: «Folio» («V-1042») with its time, «Paciente» with what was sold, «Pago», «Total»; footer «Total del día». Tab «Nueva venta», or «Ventas» for who cannot charge.
-- **S4 Register.** «Caja abierta a las 8:55 por Claudia Mena, fondo de $2,000». The design does not show how it is opened. Assumption: someone opens it with its starting cash, one at a time, and without an open register nothing is charged.
+- **S3 Sales of the day.** Empty: «Todavía no hay ventas hoy. La primera que cobres aparecerá aquí.» «Ventas de hoy»: «Folio» («V-1042») with its time, «Paciente» with what was sold, «Pago», «Total»; footer «Total del día». Tab «Nueva venta», or «Ventas» for who cannot charge.
+- **S4 Register.** «Caja abierta a las 8:55 por Claudia Mena, fondo de $2,000». Closed: «Caja cerrada», «La caja está cerrada», «Para cobrar, primero ábrela con el efectivo que tengas de fondo.» or, for who cannot, «No se puede cobrar hasta que alguien con permiso la abra.»; the sales of the day stay in view. «Abrir caja»: «Fondo inicial (pesos)», from 0 («Escribe el fondo inicial. Puede ser 0.»), notice «Caja abierta con {amount}». One at a time.
 - **S5 «Corte de caja».** «Resumen por forma de pago», «Total cobrado»; «Conteo de efectivo» («Fondo de X más Y en ventas.»), «Efectivo esperado», «Efectivo contado», «La caja cuadra» / «Sobrante» / «Faltante», «Cerrar caja», notice «Corte de caja registrado».
 - **S6 Permissions.** See: `sales.view`; charge, open and close: `sales.create`, as in the design.
-- **S7 Cancel a sale (user, L2; not in the design yet).** Only with `sales.delete`, with a reason, and while the register it was charged in is still open. It stays in the list as «Cancelada», stops counting in the totals and in the «Corte de caja», and its products go back to the lots they came from.
+- **S7 Cancel a sale (user, L2).** Only with `sales.delete`, with a reason, and while the register it was charged in is still open. It stays in the list as «Cancelada», stops counting in the totals and in the «Corte de caja», and its products go back to the lots they came from. «Cancelar venta»: «{folio}, {patient}, {total}», «Motivo» («Escribe el motivo.»), «Los productos vuelven al inventario: X (N).» only when it had products, «Volver», «Cancelar venta», notice «Venta V-1046 cancelada»; in the list «Canceló X a las HH:MM. Motivo: …».
 
 ## Tasks
 
@@ -28,3 +29,4 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 
 - **L1 (2026-12-28, user):** reports in the design come almost entirely from income, and no charge is registered yet. How to go on? Chosen: "Ventas primero". This replaces the earlier order that left sales as number 4.
 - **L2 (2026-12-29, user):** on cancelling with the «Eliminar» permission, a reason, an open register, «Cancelada» in the list, out of the cut and products back in stock: "si correcto eso esta bien y asi es el deber ser". The user also asks for a message so that Claude Design adds what the design lacks.
+- **L3 (2026-12-29, user):** "perfecto el diseño ya se actualizo": version 1798560507-9de5 brings the closed register, opening it, cancelling a sale and the states that were missing; it matches the assumptions. Kept different on purpose: when the stock changed meanwhile the inventory dialog does not say «Alguien más movió este artículo», since it may be this person's own movement whose answer was lost.

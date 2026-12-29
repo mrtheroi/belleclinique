@@ -10,6 +10,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 ### Agregado
 
 - **Inventario**: Los artículos de tipo «Venta» llevan su precio; sin precio no se ofrecerán en Ventas
+- **Movimientos de inventario**: Avisa si el lote elegido ya caducó y propone el motivo «Caducado»
 
 ---
 

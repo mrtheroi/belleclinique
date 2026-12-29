@@ -61,6 +61,8 @@ class CreateInventoryItemRequest extends DocumentRequest
             'minimum' => 'Escribe un número entero, desde cero.',
             'minimum.between' => $this->integer('minimum') > 0 ? 'Escribe un mínimo menor.' : 'Escribe un número entero, desde cero.',
             'price' => 'Escribe un precio válido, en pesos.',
+            'price.min' => 'De $0 a $1,000,000.',
+            'price.max' => 'De $0 a $1,000,000.',
         ];
     }
 

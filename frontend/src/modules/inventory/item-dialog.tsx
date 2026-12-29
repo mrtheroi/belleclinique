@@ -67,8 +67,8 @@ export function ItemDialog({ item, onClose }: { item: InventoryItem | null; onCl
           <DialogTitle>{item === null ? 'Nuevo artículo' : 'Editar artículo'}</DialogTitle>
           <DialogDescription>
             {item === null
-              ? 'Después registra una entrada para sumar su existencia.'
-              : 'Su existencia cambia solo con movimientos.'}
+              ? 'Empieza sin existencia. Después registra su primera entrada.'
+              : 'La existencia se cambia con «Movimiento».'}
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
@@ -110,7 +110,7 @@ export function ItemDialog({ item, onClose }: { item: InventoryItem | null; onCl
                 <FieldLabel htmlFor="item-unit">Unidad</FieldLabel>
                 <Input
                   id="item-unit"
-                  placeholder="piezas, viales, cajas"
+                  placeholder="piezas"
                   aria-invalid={errors.unit !== undefined}
                   value={unit}
                   onChange={(event) => setUnit(event.target.value)}
