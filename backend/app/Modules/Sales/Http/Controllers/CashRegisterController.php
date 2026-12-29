@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Models\CashRegister;
 use App\Models\User;
+use App\Modules\Sales\Http\Requests\CloseRegisterRequest;
 use App\Modules\Sales\Http\Requests\OpenRegisterRequest;
 use App\Modules\Sales\Http\Resources\CashRegisterResource;
 use App\Modules\Sales\Services\CashRegisterService;
@@ -30,5 +32,13 @@ final class CashRegisterController
         $actor = $request->user();
 
         return CashRegisterResource::make($this->registers->open($actor, $request->openingCents()))->response()->setStatusCode(201);
+    }
+
+    public function close(CloseRegisterRequest $request, CashRegister $register): CashRegisterResource
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return CashRegisterResource::make($this->registers->close($register, $actor, $request->countedCents(), $request->expectedCents()));
     }
 }

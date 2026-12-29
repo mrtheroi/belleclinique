@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
 use Tests\TestCase;
@@ -118,4 +119,24 @@ function clientAttributes(array $overrides = []): array
         'email' => 'lucia@example.com',
         ...$overrides,
     ];
+}
+
+/**
+ * Charges the filler of the test to its client, or what the changes say.
+ *
+ * @param  array<string, mixed>  $changes
+ */
+function charge(array $changes = [], ?User $actor = null): TestResponse
+{
+    $test = test();
+
+    return $test->actingAs($actor ?? $test->admin)->postJson('/api/sales', document('sales', [
+        'key' => (string) Str::uuid(),
+        'client_id' => (string) $test->client->id,
+        'payment_method' => 'card',
+        'discount_percent' => 0,
+        'total' => 5800,
+        'lines' => [['service_id' => (string) $test->filler->id, 'quantity' => 1]],
+        ...$changes,
+    ]));
 }

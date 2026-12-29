@@ -8,6 +8,7 @@ use App\Http\JsonApi\DocumentRequest;
 use App\Models\Client;
 use App\Modules\Inventory\Enums\MovementDirection;
 use App\Modules\Inventory\Enums\MovementReason;
+use App\Support\CleansText;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 

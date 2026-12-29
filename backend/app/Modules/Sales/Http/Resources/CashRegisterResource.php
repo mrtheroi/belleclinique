@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Resources;
 use App\Http\JsonApi\Resource;
 use App\Models\CashRegister;
 use App\Models\Client;
+use App\Modules\Sales\Enums\PaymentMethod;
 use App\Support\Pesos;
 use Illuminate\Http\Request;
 
@@ -30,6 +31,8 @@ final class CashRegisterResource extends Resource
     public function toAttributes(Request $request): array
     {
         $opened = $this->register->created_at->copy()->setTimezone(Client::clinicTimezone());
+        $closed = $this->register->closed_at?->copy()->setTimezone(Client::clinicTimezone());
+        $totals = $this->register->totals();
 
         return [
             'opening_cash' => Pesos::fromCents($this->register->opening_cents),
@@ -37,6 +40,15 @@ final class CashRegisterResource extends Resource
             'opened_on' => $opened->toDateString(),
             'opened_at' => $opened->format('H:i'),
             'opened_by_name' => $this->register->openedBy->name,
+            'totals' => array_map(Pesos::fromCents(...), $totals),
+            'expected_cash' => Pesos::fromCents($this->register->opening_cents + $totals[PaymentMethod::Cash->value]),
+            'closing' => $closed === null ? null : [
+                'on' => $closed->toDateString(),
+                'at' => $closed->format('H:i'),
+                'by_name' => $this->register->closedBy?->name,
+                'expected_cash' => Pesos::fromCents((int) $this->register->expected_cents),
+                'counted_cash' => Pesos::fromCents((int) $this->register->counted_cents),
+            ],
         ];
     }
 

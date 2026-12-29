@@ -138,6 +138,31 @@ final class InventoryService
     }
 
     /**
+     * Puts back what these lines of a sale took out, each thing in the lot it came from.
+     *
+     * @param  Collection<int, SaleLine>  $lines
+     */
+    public function putBack(Collection $lines, User $actor): void
+    {
+        // In the same order as when selling, so two at once never wait for each other.
+        $items = InventoryItem::query()->whereIn('id', $lines->pluck('inventory_item_id')->filter())
+            ->orderBy('id')->lockForNoKeyUpdate()->get();
+        foreach ($lines as $line) {
+            $sold = InventoryMovement::query()->where('sale_line_id', $line->id)->where('reason', MovementReason::Sale)->orderBy('id')->get();
+            foreach ($sold as $movement) {
+                $lot = InventoryLot::query()->findOrFail($movement->inventory_lot_id);
+                $lot->quantity += $movement->quantity;
+                $lot->save();
+                $this->keep($lot, $actor, MovementDirection::In, MovementReason::SaleCancelled, $movement->quantity, $line);
+            }
+        }
+        foreach ($items as $item) {
+            $item->revision++;
+            $item->save();
+        }
+    }
+
+    /**
      * One movement of an article at a time, and only over the article as the person was looking at it: two people at
      * once, or a retry after losing the answer, would count twice.
      *

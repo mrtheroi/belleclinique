@@ -1,6 +1,6 @@
 # Belle Clinique — Backend
 
-API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.45.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
+API de Belle Clinique en Laravel 13 / PHP 8.4, con una capa de servicios organizada por módulo. Versión **0.46.0** (`config/api.php`, ver [CHANGELOG.md](CHANGELOG.md)).
 
 ## Requisitos
 
@@ -598,8 +598,11 @@ Un artículo tiene `name`, `type` (`injectable`, `cabin` o `retail`), `unit`, `m
 |--------|------|---------|
 | `GET` | `/api/cash-registers/current` | `sales.view` |
 | `POST` | `/api/cash-registers` | `sales.create` |
+| `POST` | `/api/cash-registers/{register}/closing` | `sales.create` |
 
-La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{ "opening_cash": 2000 }`, en pesos y desde cero. Solo hay una abierta a la vez: si ya lo está, responde 422 en `register`. `opened_on` y `opened_at` van en la hora de la clínica.
+La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{ "opening_cash": 2000 }`, en pesos y desde cero. Solo hay una abierta a la vez: si ya lo está, responde 422 en `register`. `opened_on` y `opened_at` van en la hora de la clínica. `totals` suma lo cobrado por forma de pago, sin las ventas canceladas, y `expected_cash` es el fondo más el efectivo.
+
+Para cerrarla se envía un documento `cash-register-closings` con `counted_cash`, el efectivo contado, y `expected_cash`, el que se veía en pantalla. Si este ya cambió porque se cobró o canceló una venta, responde 422 y no cierra.
 
 ### Ventas
 
@@ -608,6 +611,7 @@ La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{
 | `GET` | `/api/sales` | `sales.view` |
 | `GET` | `/api/sale-options` | `sales.create` |
 | `POST` | `/api/sales` | `sales.create` |
+| `POST` | `/api/sales/{sale}/cancellation` | `sales.delete` |
 
 `GET /api/sales` trae las ventas de hoy, o las de `?filter[date]=2026-12-29`; `sale-options`, los servicios activos y los productos con precio y existencia vigente. Para cobrar hace falta una caja abierta:
 
@@ -631,6 +635,8 @@ La primera trae la caja abierta, o `data: null` si no hay. `POST` la abre con `{
 - `total` es el que se veía en pantalla: si un precio cambió, responde 422 y no cobra.
 - `payment_method`: `card`, `cash` o `transfer`. `discount_percent`: 0, 5, 10 o 15.
 - Si falta existencia, el error viene en cada línea (`/data/attributes/lines/1`) y no se cobra nada.
+
+Para cancelar se envía un documento `sale-cancellations` con `reason`, mientras siga abierta la caja en la que se cobró. La venta sigue en la lista, con `cancellation` (quién, cuándo y por qué), y sus productos vuelven a los lotes de los que salieron.
 
 ### Historia clínica
 

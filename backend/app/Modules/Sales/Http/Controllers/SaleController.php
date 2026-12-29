@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Models\Sale;
 use App\Models\User;
+use App\Modules\Sales\Http\Requests\CancelSaleRequest;
 use App\Modules\Sales\Http\Requests\ChargeSaleRequest;
 use App\Modules\Sales\Http\Requests\ListSalesRequest;
 use App\Modules\Sales\Http\Resources\SaleOptionResource;
@@ -37,5 +39,13 @@ final class SaleController
         $sale = $this->sales->charge($request->sale(), $actor);
 
         return SaleResource::make($sale)->response()->setStatusCode($sale->wasRecentlyCreated ? 201 : 200);
+    }
+
+    public function cancel(CancelSaleRequest $request, Sale $sale): SaleResource
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return SaleResource::make($this->sales->cancel($sale, $request->reason(), $actor));
     }
 }

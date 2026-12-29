@@ -7,6 +7,6 @@ namespace App\Modules\Sales\Enums;
 enum PaymentMethod: string
 {
     case Card = 'card';
-    case Cash = 'cash';
     case Transfer = 'transfer';
+    case Cash = 'cash';
 }
