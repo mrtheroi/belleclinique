@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { validationErrors } from '@/lib/validation-errors'
+import { clinicClock } from '@/modules/agenda/agenda-api'
+import { useNow } from '@/modules/agenda/use-now'
 import { formatShortDate } from '@/modules/clients/clients-api'
 import { type InventoryItem, type InventoryLot, inventoryQuery, type Movement, registerMovement } from './inventory-api'
 
@@ -44,6 +46,7 @@ function describeLot({ lot, expires_on, quantity }: InventoryLot): string {
 export function MovementDialog({ item, onClose }: { item: InventoryItem; onClose: () => void }) {
   const queryClient = useQueryClient()
   const notify = useNotify()
+  const { date: today } = clinicClock(useNow())
   // As this person saw it. It only moves on once they are told it changed: after losing an answer, trying again with
   // the new revision would count the movement twice.
   const [seen, setSeen] = useState(item)
@@ -79,10 +82,24 @@ export function MovementDialog({ item, onClose }: { item: InventoryItem; onClose
     (register.error !== null && Object.keys(errors).length === 0 ? SAVE_FAILED_MESSAGE : undefined)
   const chosenLot = seen.lots.some(({ id }) => id === lotId) ? lotId : ''
 
+  function isExpired(each: InventoryLot | undefined): boolean {
+    return each !== undefined && each.expires_on !== null && each.expires_on < today
+  }
+
+  /** What has expired is thrown away, not used. */
+  function reasonToTakeOut(id: string): string {
+    return isExpired(seen.lots.find((each) => each.id === id)) ? 'expired' : REASONS.out[0]
+  }
+
   function changeDirection(next: Direction) {
     register.reset()
     setDirection(next)
-    setReason(REASONS[next][0])
+    setReason(next === 'in' ? REASONS.in[0] : reasonToTakeOut(chosenLot))
+  }
+
+  function chooseLot(id: string) {
+    setLotId(id)
+    setReason(reasonToTakeOut(id))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -120,6 +137,27 @@ export function MovementDialog({ item, onClose }: { item: InventoryItem; onClose
                 </TabsTrigger>
               </TabsList>
             </Tabs>
+            {direction === 'out' && (
+              <Field data-invalid={errors['lot_id'] !== undefined}>
+                <FieldLabel htmlFor="movement-lot-id">Lote</FieldLabel>
+                <Select value={chosenLot} onValueChange={chooseLot}>
+                  <SelectTrigger id="movement-lot-id" aria-invalid={errors['lot_id'] !== undefined}>
+                    <SelectValue placeholder="Elige un lote" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {seen.lots.map((each) => (
+                      <SelectItem key={each.id} value={each.id}>
+                        {describeLot(each)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isExpired(seen.lots.find(({ id }) => id === chosenLot)) && (
+                  <p className="text-sm text-destructive">Este lote ya caducó. No lo uses con pacientes.</p>
+                )}
+                <FieldError>{errors['lot_id']}</FieldError>
+              </Field>
+            )}
             <div className="grid grid-cols-2 items-start gap-4">
               <Field data-invalid={errors['quantity'] !== undefined}>
                 <FieldLabel htmlFor="movement-quantity">Cantidad</FieldLabel>
@@ -150,7 +188,7 @@ export function MovementDialog({ item, onClose }: { item: InventoryItem; onClose
                 <FieldError>{errors['reason']}</FieldError>
               </Field>
             </div>
-            {direction === 'in' ? (
+            {direction === 'in' && (
               <div className="grid grid-cols-2 items-start gap-4">
                 <Field data-invalid={errors['lot'] !== undefined}>
                   <FieldLabel htmlFor="movement-lot">Lote (opcional)</FieldLabel>
@@ -171,26 +209,12 @@ export function MovementDialog({ item, onClose }: { item: InventoryItem; onClose
                     value={expiresOn}
                     onChange={(event) => setExpiresOn(event.target.value)}
                   />
+                  {expiresOn !== '' && expiresOn < today && errors['expires_on'] === undefined && (
+                    <p className="text-sm text-warning">Esa fecha ya pasó.</p>
+                  )}
                   <FieldError>{errors['expires_on']}</FieldError>
                 </Field>
               </div>
-            ) : (
-              <Field data-invalid={errors['lot_id'] !== undefined}>
-                <FieldLabel htmlFor="movement-lot-id">Lote</FieldLabel>
-                <Select value={chosenLot} onValueChange={setLotId}>
-                  <SelectTrigger id="movement-lot-id" aria-invalid={errors['lot_id'] !== undefined}>
-                    <SelectValue placeholder="Elige un lote" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {seen.lots.map((each) => (
-                      <SelectItem key={each.id} value={each.id}>
-                        {describeLot(each)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError>{errors['lot_id']}</FieldError>
-              </Field>
             )}
           </fieldset>
           <DialogFooter>

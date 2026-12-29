@@ -19,6 +19,7 @@ const toxin: InventoryItemFixture = {
   type: 'injectable',
   unit: 'viales',
   minimum: 4,
+  price: null,
   revision: 3,
   stock: 8,
   lots: [
@@ -32,6 +33,7 @@ const item = (overrides: Partial<InventoryItemFixture>): InventoryItemFixture =>
   type: 'cabin',
   unit: 'piezas',
   minimum: 3,
+  price: null,
   revision: 0,
   stock: 0,
   lots: [],
@@ -227,6 +229,40 @@ describe('inventory screen', () => {
     })
   })
 
+  it('proposes to take out an expired lot as expired, and warns not to use it', async () => {
+    const fetchMock = mockInventory({
+      list: () => [
+        {
+          ...toxin,
+          lots: [
+            { id: '10', lot: 'L-0001', expires_on: '2020-03-14', quantity: 2 },
+            { id: '12', lot: 'L-2350', expires_on: '2090-10-01', quantity: 6 },
+          ],
+        },
+      ],
+    })
+    const user = userEvent.setup()
+    const dialog = await openMovement(user, toxin.name)
+    await user.click(within(dialog).getByRole('tab', { name: 'Salida' }))
+    const warning = 'Este lote ya caducó. No lo uses con pacientes.'
+    expect(within(dialog).getByText(warning)).toBeInTheDocument()
+    expect(within(dialog).getByRole('combobox', { name: 'Motivo' })).toHaveTextContent('Caducado')
+
+    await choose(user, dialog, 'Lote', /L-2350/)
+    expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('combobox', { name: 'Motivo' })).toHaveTextContent('Uso en cabina')
+    expect(sent(fetchMock)).toEqual([])
+  })
+
+  it('warns that the expiry of an entry has passed', async () => {
+    mockInventory()
+    const user = userEvent.setup()
+    const dialog = await openMovement(user, toxin.name)
+    await user.type(within(dialog).getByLabelText('Caducidad (opcional)'), '2020-01-01')
+
+    expect(within(dialog).getByText('Esa fecha ya pasó.')).toBeInTheDocument()
+  })
+
   it('offers no way out of what has run out', async () => {
     mockInventory()
     const dialog = await openMovement(userEvent.setup(), sunscreen.name)
@@ -285,7 +321,7 @@ describe('inventory screen', () => {
     expect(await screen.findByText('Gasas estériles se agregó al inventario')).toBeInTheDocument()
     expect(sent(fetchMock)[1]).toEqual({
       url: '/api/inventory-items',
-      attributes: { name: 'Gasas estériles', type: 'cabin', unit: 'paquetes', minimum: 5 },
+      attributes: { name: 'Gasas estériles', type: 'cabin', unit: 'paquetes', minimum: 5, price: null },
     })
   })
 
@@ -305,9 +341,36 @@ describe('inventory screen', () => {
     expect(sent(fetchMock)).toEqual([
       {
         url: '/api/inventory-items/1',
-        attributes: { name: toxin.name, type: 'injectable', unit: 'viales', minimum: 10 },
+        attributes: { name: toxin.name, type: 'injectable', unit: 'viales', minimum: 10, price: null },
       },
     ])
+  })
+
+  it('asks the price only of what is sold', async () => {
+    const lotion = item({ id: 5, name: 'Crema hidratante', type: 'retail', price: 480 })
+    const fetchMock = mockInventory({
+      list: () => [lotion],
+      save: () => ({ status: 200, body: inventoryItemDocument(lotion) }),
+    })
+    const user = userEvent.setup()
+    renderApp('/inventario')
+    const open = async () => {
+      await user.click(await screen.findByRole('button', { name: lotion.name }))
+      return screen.findByRole('dialog', { name: 'Editar artículo' })
+    }
+    let dialog = await open()
+    const price = within(dialog).getByLabelText('Precio de venta (pesos)')
+    expect(price).toHaveValue(480)
+    await user.clear(price)
+    await user.type(price, '495.5')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+
+    dialog = await open()
+    await choose(user, dialog, 'Tipo', 'Cabina')
+    expect(within(dialog).queryByLabelText('Precio de venta (pesos)')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(sent(fetchMock).map(({ attributes }) => attributes['price'])).toEqual([495.5, null]))
   })
 
   it('only shows the stock to who cannot change it', async () => {

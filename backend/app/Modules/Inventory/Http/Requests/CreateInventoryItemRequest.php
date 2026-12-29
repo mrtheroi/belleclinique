@@ -41,6 +41,7 @@ class CreateInventoryItemRequest extends DocumentRequest
             'type' => ['required', Rule::enum(InventoryItemType::class)],
             'unit' => ['required', 'string', 'max:50'],
             'minimum' => ['required', 'integer', 'between:0,100000'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:1000000', 'decimal:0,2'],
         ];
     }
 
@@ -59,7 +60,26 @@ class CreateInventoryItemRequest extends DocumentRequest
             'unit.max' => 'Escribe una unidad más corta.',
             'minimum' => 'Escribe un número entero, desde cero.',
             'minimum.between' => $this->integer('minimum') > 0 ? 'Escribe un mínimo menor.' : 'Escribe un número entero, desde cero.',
+            'price' => 'Escribe un precio válido, en pesos.',
+            'price.min' => 'De $0 a $1,000,000.',
+            'price.max' => 'De $0 a $1,000,000.',
         ];
+    }
+
+    /**
+     * Only what was sent, as the article keeps it.
+     *
+     * @return array<string, mixed>
+     */
+    public function item(): array
+    {
+        $item = $this->validated();
+        if (array_key_exists('price', $item)) {
+            $item['price_cents'] = $item['price'] === null ? null : (int) round($this->float('price') * 100);
+            unset($item['price']);
+        }
+
+        return $item;
     }
 
     protected function correctedItem(): ?InventoryItem

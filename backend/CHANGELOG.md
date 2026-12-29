@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.43.0] - 2026-12-28
+
+### Agregado
+
+- **Inventario**: Precio de venta (`price`, en pesos) en los artículos que se venden
+  - Requiere correr las migraciones (columna `price_cents` en `inventory_items`)
+
+---
+
 ## [0.42.0] - 2026-12-28
 
 ### Cambiado

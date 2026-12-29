@@ -12,6 +12,8 @@ const itemResourceSchema = resourceSchema('inventory-items', {
   type: z.enum(ITEM_TYPES),
   unit: z.string(),
   minimum: z.number(),
+  // In pesos; null when it is not sold.
+  price: z.number().nullable(),
   // Goes up with every movement.
   revision: z.number(),
   stock: z.number(),
@@ -40,7 +42,13 @@ export const inventoryQuery = queryOptions({
 })
 
 /** What the dialog sends; a field left empty goes as `null`, so the server says what is missing. */
-export type ItemFields = { name: string; type: ItemType | null; unit: string; minimum: number | null }
+export type ItemFields = {
+  name: string
+  type: ItemType | null
+  unit: string
+  minimum: number | null
+  price: number | null
+}
 
 export async function addItem(fields: ItemFields): Promise<InventoryItem> {
   const body = requestDocument('inventory-items', fields)

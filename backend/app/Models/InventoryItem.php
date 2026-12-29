@@ -22,9 +22,10 @@ use Normalizer;
  * @property InventoryItemType $type
  * @property string $unit in plural, as «viales»
  * @property int $minimum with less than this it has to be bought again
+ * @property int|null $price_cents what it is sold at; null when it is not sold
  * @property int $revision how many movements it has had
  */
-#[Fillable(['name', 'type', 'unit', 'minimum'])]
+#[Fillable(['name', 'type', 'unit', 'minimum', 'price_cents'])]
 class InventoryItem extends Model
 {
     /** @use HasFactory<InventoryItemFactory> */
@@ -60,7 +61,7 @@ class InventoryItem extends Model
      */
     protected function casts(): array
     {
-        return ['type' => InventoryItemType::class, 'minimum' => 'integer', 'revision' => 'integer'];
+        return ['type' => InventoryItemType::class, 'minimum' => 'integer', 'price_cents' => 'integer', 'revision' => 'integer'];
     }
 
     /**
