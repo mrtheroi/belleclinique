@@ -20,10 +20,11 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
 | T1 | S1 | inline | done (0.43.0) | price of retail articles, API and dialog |
-| T2 | S4–S6 | inline · Risk item 4 | pending | backend: open and close the register |
-| T3 | S2, S3, S6, S7 | inline · Risk item 4 | pending | backend: charge a sale |
-| T4 | S2–S4, S7 | inline | pending | frontend: open the register, charge, sales of the day |
-| T5 | S5 | inline | pending | frontend: «Corte de caja» |
+| T2 | S4, S6 | inline · Risk item 4 | done (0.44.0) | backend: open the register and see it |
+| T3 | S2, S3, S6 | inline · Risk item 4 | pending | backend: charge a sale, sales of a day |
+| T4 | S5, S7 | inline · Risk items 1 and 4 | pending | backend: cancel a sale, close the register (needs the sales, so it goes after T3) |
+| T5 | S2–S4, S7 | inline | pending | frontend: open the register, charge, sales of the day, cancel |
+| T6 | S5 | inline | pending | frontend: «Corte de caja» |
 
 ## Log
 

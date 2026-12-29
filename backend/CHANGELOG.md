@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.44.0] - 2026-12-29
+
+### Agregado
+
+- **Caja**: Abrirla con su fondo inicial y consultar la que está abierta (`/api/cash-registers`); solo hay una abierta a la vez
+  - Requiere correr las migraciones (tabla `cash_registers`)
+
+---
+
 ## [0.43.0] - 2026-12-28
 
 ### Agregado

@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Requests;
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\InventoryItem;
 use App\Modules\Inventory\Enums\InventoryItemType;
+use App\Support\Pesos;
 use Closure;
 use Illuminate\Validation\Rule;
 
@@ -41,7 +42,7 @@ class CreateInventoryItemRequest extends DocumentRequest
             'type' => ['required', Rule::enum(InventoryItemType::class)],
             'unit' => ['required', 'string', 'max:50'],
             'minimum' => ['required', 'integer', 'between:0,100000'],
-            'price' => ['nullable', 'numeric', 'min:0', 'max:1000000', 'decimal:0,2'],
+            'price' => ['nullable', ...Pesos::RULES],
         ];
     }
 
@@ -75,7 +76,7 @@ class CreateInventoryItemRequest extends DocumentRequest
     {
         $item = $this->validated();
         if (array_key_exists('price', $item)) {
-            $item['price_cents'] = $item['price'] === null ? null : (int) round($this->float('price') * 100);
+            $item['price_cents'] = $item['price'] === null ? null : Pesos::toCents($this->float('price'));
             unset($item['price']);
         }
 
