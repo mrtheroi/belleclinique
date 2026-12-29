@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ModulePlaceholder } from '@/modules/shell/module-placeholder'
+import { SalesPage } from '@/modules/sales/sales-page'
 
 export const Route = createFileRoute('/_app/ventas')({
-  component: () => <ModulePlaceholder title="Ventas y caja" />,
+  component: SalesPage,
 })

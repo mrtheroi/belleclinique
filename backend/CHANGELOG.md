@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.47.0] - 2026-12-29
+
+### Cambiado
+
+- Sin cambios en el backend; la versión acompaña a la del frontend
+
+---
+
 ## [0.46.0] - 2026-12-29
 
 ### Agregado
