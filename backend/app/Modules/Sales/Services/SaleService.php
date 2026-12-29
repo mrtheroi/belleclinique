@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
 
 final class SaleService
 {
+    /** What a sale is shown with. */
+    private const array SHOWN = ['client', 'lines', 'cancelledBy'];
+
     public function __construct(private readonly InventoryService $inventory) {}
 
     /**
@@ -30,7 +33,7 @@ final class SaleService
      */
     public function day(string $day): Collection
     {
-        return Sale::query()->with(['client', 'lines'])->whereDate('sold_on', $day)->orderByDesc('id')->get();
+        return Sale::query()->with(self::SHOWN)->whereDate('sold_on', $day)->orderByDesc('id')->get();
     }
 
     /**
@@ -56,7 +59,7 @@ final class SaleService
     {
         return DB::transaction(function () use ($draft, $actor): Sale {
             $register = CashRegister::query()->where('is_open', true)->lockForNoKeyUpdate()->first();
-            $charged = Sale::query()->with(['client', 'lines'])->where('key', $draft->key)->first();
+            $charged = Sale::query()->with(self::SHOWN)->where('key', $draft->key)->first();
             if ($charged !== null) {
                 return $this->sameSale($charged, $draft);
             }
@@ -92,7 +95,38 @@ final class SaleService
                 $this->addLine($sale, $things[$index], $line['quantity'], $actor);
             }
 
-            return $sale->load(['client', 'lines']);
+            return $sale->load(self::SHOWN);
+        });
+    }
+
+    /**
+     * It stays, but no longer counts, and its products go back to the lots they came from. Only while its register is
+     * open: a cut never changes afterwards.
+     */
+    public function cancel(Sale $sale, string $reason, User $actor): Sale
+    {
+        return DB::transaction(function () use ($sale, $reason, $actor): Sale {
+            // The register first, as when charging: only one thing at a time happens in it.
+            $register = CashRegister::query()->lockForNoKeyUpdate()->findOrFail($sale->cash_register_id);
+            $sale = Sale::query()->with(self::SHOWN)->findOrFail($sale->id);
+            if ($sale->cancelled_at !== null) {
+                // The same cancellation sent again after losing the answer.
+                if ($sale->cancelled_by_id === $actor->id && $sale->cancellation_reason === $reason) {
+                    return $sale;
+                }
+                throw ValidationException::withMessages(['sale' => 'Esta venta ya está cancelada.']);
+            }
+            if ($register->is_open !== true) {
+                throw ValidationException::withMessages(['register' => 'La caja en la que se cobró ya está cerrada.']);
+            }
+
+            $this->inventory->putBack($sale->lines, $actor);
+            $sale->cancelled_at = now();
+            $sale->cancelled_by_id = $actor->id;
+            $sale->cancellation_reason = $reason;
+            $sale->save();
+
+            return $sale->load(self::SHOWN);
         });
     }
 

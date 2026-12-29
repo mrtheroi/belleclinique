@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Requests;
 use App\Http\JsonApi\DocumentRequest;
 use App\Models\InventoryItem;
 use App\Modules\Inventory\Enums\InventoryItemType;
+use App\Support\CleansText;
 use App\Support\Pesos;
 use Closure;
 use Illuminate\Validation\Rule;

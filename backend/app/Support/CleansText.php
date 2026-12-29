@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Inventory\Http\Requests;
+namespace App\Support;
 
 use Illuminate\Support\Str;
 use Normalizer;

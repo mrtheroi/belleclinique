@@ -24,6 +24,10 @@ use Illuminate\Support\Carbon;
  * @property int $total_cents
  * @property int $charged_by_id
  * @property Carbon $created_at
+ * @property Carbon|null $cancelled_at null while it stands
+ * @property int|null $cancelled_by_id
+ * @property string|null $cancellation_reason
+ * @property-read User|null $cancelledBy
  * @property-read Client $client
  */
 class Sale extends Model
@@ -40,6 +44,14 @@ class Sale extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by_id');
     }
 
     /**
@@ -61,6 +73,7 @@ class Sale extends Model
             'subtotal_cents' => 'integer',
             'discount_percent' => 'integer',
             'total_cents' => 'integer',
+            'cancelled_at' => 'datetime',
         ];
     }
 }

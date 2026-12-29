@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.46.0] - 2026-12-29
+
+### Agregado
+
+- **Cancelar una venta**: Con el permiso «Eliminar» de Ventas, un motivo y la caja en la que se cobró todavía abierta
+  - La venta sigue en la lista, deja de contar y sus productos vuelven a los lotes de los que salieron
+- **Corte de caja**: Totales por forma de pago, efectivo esperado y cierre con el efectivo contado
+  - Si se cobró o canceló una venta mientras se contaba, avisa antes de cerrar
+  - Requiere correr las migraciones (columnas nuevas en `sales` y `cash_registers`)
+
+---
+
 ## [0.45.0] - 2026-12-29
 
 ### Agregado

@@ -31,6 +31,7 @@ final class SaleResource extends Resource
     public function toAttributes(Request $request): array
     {
         $sale = $this->sale;
+        $cancelled = $sale->cancelled_at?->copy()->setTimezone(Client::clinicTimezone());
 
         return [
             'folio' => $sale->folio(),
@@ -49,6 +50,12 @@ final class SaleResource extends Resource
                 'quantity' => $line->quantity,
                 'is_product' => $line->inventory_item_id !== null,
             ])->all(),
+            'cancellation' => $cancelled === null ? null : [
+                'by_name' => $sale->cancelledBy?->name,
+                'on' => $cancelled->toDateString(),
+                'at' => $cancelled->format('H:i'),
+                'reason' => $sale->cancellation_reason,
+            ],
         ];
     }
 

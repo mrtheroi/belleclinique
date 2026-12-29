@@ -22,7 +22,7 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 | T1 | S1 | inline | done (0.43.0) | price of retail articles, API and dialog |
 | T2 | S4, S6 | inline · Risk item 4 | done (0.44.0) | backend: open the register and see it |
 | T3 | S2, S3, S6 | inline · Risk item 4 | done (0.45.0) | backend: charge a sale, sales of a day |
-| T4 | S5, S7 | inline · Risk items 1 and 4 | pending | backend: cancel a sale, close the register (needs the sales, so it goes after T3) |
+| T4 | S5, S7 | inline · Risk items 1 and 4 | done (0.46.0) | backend: cancel a sale, close the register (needs the sales, so it goes after T3) |
 | T5 | S2–S4, S7 | inline | pending | frontend: open the register, charge, sales of the day, cancel |
 | T6 | S5 | inline | pending | frontend: «Corte de caja» |
 
@@ -34,3 +34,5 @@ Branch: one branch per PR, straight to `main`; Codex review after every push. Ru
 - **L4 (2026-12-29):** T2 and T3 done, RED seen. Sales go one at a time, each holding the open register, so the same sale sent twice at once is found and none gets into a register being closed. SQLite cannot show two at once: an independent check on PostgreSQL covers it. Selling raises the `revision` of the article.
 - **L4b (2026-12-29):** Independent verifier on PostgreSQL 17 with 8 processes: the same sale 80 times is one, no overselling, no deadlocks, one register open, 756 money combinations right. Fixed after it, tests first: a quantity `true` was charged as 0, a date of the year 0 answered 500, the same key with another discount and equal total was taken as the same sale. Known: who has `sales.view` sees the patient's name in every sale, as in the design, also a specialist if she is given it.
 - **L4c (2026-12-29):** The user approved the native review of T3: approved, no blockers. Taken from it before the tables exist: indexes for the lines of a sale, its movements and the sales of a register.
+- **L5 (2026-12-29):** T4 done, RED seen. The cut is refused when the expected cash is no longer the one on screen. Cancelling and closing hold the register like charging does. Sending either again after losing the answer changes nothing.
+- **L5b (2026-12-29):** Independent verifier on PostgreSQL 17 with 8 processes: no defects in cancelling or closing. 252 registers closed under load with the exact expected cash, 80 sales cancelled 8 times at once return their products once. Known: rolling the migration back loses who cancelled and the counts.

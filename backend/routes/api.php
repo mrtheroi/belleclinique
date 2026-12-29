@@ -64,8 +64,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
 
     Route::get('/cash-registers/current', [CashRegisterController::class, 'current'])->middleware('can:sales.view');
     Route::post('/cash-registers', [CashRegisterController::class, 'store'])->middleware('can:sales.create');
+    Route::post('/cash-registers/{register}/closing', [CashRegisterController::class, 'close'])->middleware('can:sales.create')->whereNumber('register');
     Route::get('/sales', [SaleController::class, 'index'])->middleware('can:sales.view');
     Route::post('/sales', [SaleController::class, 'store'])->middleware('can:sales.create');
+    Route::post('/sales/{sale}/cancellation', [SaleController::class, 'cancel'])->middleware('can:sales.delete')->whereNumber('sale');
     Route::get('/sale-options', [SaleController::class, 'options'])->middleware('can:sales.create');
 
     Route::middleware('role:'.Role::Administrator->value)->group(function (): void {

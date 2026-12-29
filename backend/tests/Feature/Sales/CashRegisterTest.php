@@ -17,7 +17,8 @@ it('says there is no open register', function (): void {
 });
 
 it('opens the register with its starting cash and shows who opened it and when', function (): void {
-    $attributes = ['opening_cash' => 2000.5, 'opened_on' => '2026-12-29', 'opened_at' => '08:55', 'opened_by_name' => 'Claudia Mena'];
+    $attributes = ['opening_cash' => 2000.5, 'opened_on' => '2026-12-29', 'opened_at' => '08:55', 'opened_by_name' => 'Claudia Mena',
+        'totals' => ['card' => 0, 'transfer' => 0, 'cash' => 0], 'expected_cash' => 2000.5, 'closing' => null];
     $this->actingAs($this->admin)
         ->postJson('/api/cash-registers', document('cash-registers', ['opening_cash' => 2000.5]))
         ->assertCreated()->assertJsonPath('data.type', 'cash-registers')->assertJsonPath('data.attributes', $attributes);

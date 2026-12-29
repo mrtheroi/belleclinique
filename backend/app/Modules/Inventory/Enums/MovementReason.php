@@ -11,8 +11,9 @@ enum MovementReason: string
     case CabinUse = 'cabin_use';
     case Waste = 'waste';
     case Expired = 'expired';
-    /** Only by charging a sale, never by hand. */
+    /** Only by charging or cancelling a sale, never by hand. */
     case Sale = 'sale';
+    case SaleCancelled = 'sale_cancelled';
 
     /**
      * Those a person can choose.

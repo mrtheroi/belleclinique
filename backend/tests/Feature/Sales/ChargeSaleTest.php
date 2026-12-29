@@ -9,12 +9,10 @@ use App\Models\InventoryLot;
 use App\Models\InventoryMovement;
 use App\Models\Sale;
 use App\Models\Service;
-use App\Models\User;
 use App\Modules\Inventory\Enums\InventoryItemType;
 use App\Modules\Permissions\Services\RolePermissionService;
 use App\Modules\Users\Enums\Role;
 use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     $this->travelTo('2026-12-29 18:20:00');
@@ -27,24 +25,6 @@ beforeEach(function (): void {
     $this->soon = InventoryLot::factory()->for($this->cream, 'item')->create(['lot' => 'C-1', 'expires_on' => '2026-12-29', 'quantity' => 2]);
     $this->expired = InventoryLot::factory()->for($this->cream, 'item')->create(['lot' => 'C-0', 'expires_on' => '2026-12-28', 'quantity' => 9]);
 });
-
-/**
- * @param  array<string, mixed>  $changes
- */
-function charge(array $changes = [], ?User $actor = null): TestResponse
-{
-    $test = test();
-
-    return $test->actingAs($actor ?? $test->admin)->postJson('/api/sales', document('sales', [
-        'key' => (string) Str::uuid(),
-        'client_id' => (string) $test->client->id,
-        'payment_method' => 'card',
-        'discount_percent' => 0,
-        'total' => 5800,
-        'lines' => [['service_id' => (string) $test->filler->id, 'quantity' => 1]],
-        ...$changes,
-    ]));
-}
 
 it('charges services and products and shows the sale', function (): void {
     charge([
@@ -65,6 +45,7 @@ it('charges services and products and shows the sale', function (): void {
             ['name' => 'Relleno de labios', 'price' => 5800, 'quantity' => 1, 'is_product' => false],
             ['name' => 'Crema hidratante 50 ml', 'price' => 480.5, 'quantity' => 3, 'is_product' => true],
         ],
+        'cancellation' => null,
     ]);
 });
 
