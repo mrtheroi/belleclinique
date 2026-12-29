@@ -142,7 +142,11 @@ final class SaleService
                 $asked[$thing->id] = ($asked[$thing->id] ?? 0) + $line['quantity'];
                 $left = $thing->sellableStock();
                 if ($asked[$thing->id] > $left) {
-                    $errors["lines.{$index}"] = $left === 0 ? 'Ya no hay' : "Solo quedan {$left} {$thing->unit}";
+                    $errors["lines.{$index}"] = match ($left) {
+                        0 => 'Ya no hay',
+                        1 => 'Solo queda 1',
+                        default => "Solo quedan {$left} {$thing->unit}",
+                    };
                 }
             }
             $things[] = $thing;

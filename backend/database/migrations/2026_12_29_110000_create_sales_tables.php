@@ -14,7 +14,7 @@ return new class extends Migration
             $table->id();
             // Made by the screen for each sale, so charging it again after losing the answer finds this one.
             $table->uuid('key')->unique();
-            $table->foreignId('cash_register_id')->constrained();
+            $table->foreignId('cash_register_id')->index()->constrained();
             $table->foreignId('client_id')->constrained();
             // The day on the clinic's calendar.
             $table->date('sold_on')->index();
@@ -28,7 +28,8 @@ return new class extends Migration
 
         Schema::create('sale_lines', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('sale_id')->constrained();
+            // PostgreSQL does not index these by itself.
+            $table->foreignId('sale_id')->index()->constrained();
             // One or the other. The name, area and price are the ones it was sold with.
             $table->foreignId('service_id')->nullable()->constrained();
             $table->foreignId('inventory_item_id')->nullable()->constrained();
@@ -40,7 +41,7 @@ return new class extends Migration
 
         Schema::table('inventory_movements', function (Blueprint $table): void {
             // Set when a sale moved it.
-            $table->foreignId('sale_line_id')->nullable()->constrained();
+            $table->foreignId('sale_line_id')->nullable()->index()->constrained();
         });
     }
 

@@ -90,6 +90,12 @@ it('charges nothing when a product does not reach, and says how many are left', 
     expect(Sale::query()->count())->toBe(0)->and($this->soon->refresh()->quantity)->toBe(2);
 });
 
+it('says when only one is left', function (): void {
+    $this->late->forceFill(['quantity' => 0])->save();
+    $this->soon->forceFill(['quantity' => 1])->save();
+    charge(['lines' => [['item_id' => (string) $this->cream->id, 'quantity' => 2]]])->assertJsonApiValidationErrors(['lines/0' => 'Solo queda 1']);
+});
+
 it('counts together the lines of one product', function (): void {
     $line = ['item_id' => (string) $this->cream->id, 'quantity' => 4];
     charge(['lines' => [$line, $line]])->assertJsonApiValidationErrors(['lines/1' => 'Solo quedan 7 piezas']);
